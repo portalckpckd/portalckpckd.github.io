@@ -67,6 +67,8 @@ input[readonly]{background:var(--soft)}
 .pfx input{border-radius:0 10px 10px 0;border-left:0}
 .pfx.nopfx span{display:none}
 .pfx.nopfx input{border-radius:10px;border-left:1px solid var(--line)}
+.pfx.bad input,.pfx.bad input:focus{border-color:var(--badc);box-shadow:0 0 0 2px rgba(227,30,67,.15)}
+.referr{margin-top:6px;color:var(--badc);font-size:13px;font-weight:800}
 .days.three{grid-template-columns:repeat(3,1fr);margin-bottom:8px}
 .days.three .daybtn{padding:8px 6px;font-size:13px}
 .skucard{margin-top:8px;border:1px solid var(--line);border-left:4px solid var(--okc);border-radius:10px;padding:10px 12px;background:var(--okBg)}
@@ -181,6 +183,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
             <div class="pfx nopfx" id="refBox"><span>INV</span><input type="text" id="ref" placeholder="00xxxxxxxx" autocomplete="off" inputmode="numeric"></div>
             <button class="btn sq" id="scan_ref" onclick="scan('ref')" title="Scan barcode">📷</button>
           </div>
+          <div id="refErr" class="referr hide"></div>
           <button class="btn link hide" id="btnNoRef" onclick="setTemp(true)">Invoice tidak terbaca / paket rusak?</button>
         </div>
         <div id="tempNote" class="notice hide">
@@ -266,6 +269,7 @@ const REF = {
   CASE: {label: 'Case ID', re: /^00\d{8}$/, hint: '00 + 8 angka (10 digit)', ph: '00xxxxxxxx'},
   INV:  {label: 'Invoice', re: /^\d{4,}$/,  hint: 'angka setelah INV',        ph: '294205644'}
 };
+const looksCaseId = v => /^00/.test(v);     // anything starting with 00 is a Case ID, never an invoice
 const MODE_REF = {QC: 'CASE', RETUR: 'INV'};
 const SKU_RE = /^X?\d{4,}$/, SKU_HINT = '10486930 / X000000';
 
@@ -413,7 +417,7 @@ function setMode(m){
 }
 
 function setRefType(t){
-  if (S.refType !== t) el('ref').value = '';
+  if (S.refType !== t){ el('ref').value = ''; showRefErr(); }
   S.refType = t;
   el('refLbl').textContent = t === 'CASE' ? 'Case ID' : 'No. Invoice';
   el('refBox').classList.toggle('nopfx', t !== 'INV');
@@ -422,8 +426,28 @@ function setRefType(t){
 
 // keeps only digits; an "INV" typed out of habit is removed (the INV box is already shown)
 function onRefInput(){
-  const v = el('ref').value, d = digits(v);
-  if (v !== d) el('ref').value = d;
+  // Retur: the INV box is already shown, so a typed "INV" is simply removed.
+  // QC: nothing is removed — "INV" stays visible and is blocked below.
+  if (S.refType === 'INV'){ const v = el('ref').value, d = digits(v); if (v !== d) el('ref').value = d; }
+  showRefErr();
+}
+
+// strict: QC = Case ID only, Retur = invoice only. Returns the problem, or '' if fine.
+function refProblem(){
+  const v = el('ref').value.trim();
+  if (!v || S.temp) return '';
+  if (S.refType === 'CASE'){
+    if (/inv/i.test(v))       return '⛔ Dokumentasi QC pakai Case ID (00xxxxxxxx), bukan invoice';
+    if (/[^0-9\s]/.test(v))   return '⛔ Case ID hanya angka (00 + 8 angka)';
+  } else {
+    if (looksCaseId(digits(v))) return '⛔ Nomor 00… adalah Case ID — Unboxing Retur pakai nomor invoice';
+  }
+  return '';
+}
+function showRefErr(){
+  const m = refProblem();
+  el('refErr').textContent = m; el('refErr').classList.toggle('hide', !m);
+  el('refBox').classList.toggle('bad', !!m);
 }
 
 // retur: reference unreadable → server creates RTN-… id, label photo required
@@ -515,7 +539,7 @@ async function scan(target){
       if (val && val === prev){            // same value read twice in a row = no misread
         if (navigator.vibrate) navigator.vibrate(150);
         if (target === 'ref'){
-          el('ref').value = val; toast(REF[S.refType].label + ': ' + refText(S.refType, val));
+          el('ref').value = val; showRefErr(); toast(REF[S.refType].label + ': ' + refText(S.refType, val));
         } else {
           el('sku').value = val; resetSku(); confirmSku();
         }
@@ -615,9 +639,15 @@ async function startCase(){
   const sku = S.sku.sku, desc = S.sku.desc;
   let refType = S.temp ? 'TEMP' : S.refType, ref = '';
   if (!S.temp){
+    const problem = refProblem();
+    if (problem){ toast(problem, 6000); el('ref').focus(); return; }
     ref = digits(el('ref').value);
     if (!ref){ toast('Isi / scan nomor referensi dulu'); el('ref').focus(); return; }
     el('ref').value = ref;
+  }
+  if (!S.temp && refType === 'INV' && looksCaseId(ref)){
+    toast('⛔ Nomor 00… adalah Case ID — Unboxing Retur pakai nomor invoice', 6000);
+    el('ref').focus(); return;
   }
   if (!S.temp && !REF[refType].re.test(ref)){
     toast(REF[refType].label + ' "' + refText(refType, ref) + '" salah format — harus ' + REF[refType].hint, 6000);
@@ -725,7 +755,7 @@ async function finishCase(){
   catch(e){ toast('Log gagal: ' + e.message, 5000); }
   toast(failed ? (failed + ' file gagal upload — tekan "Simpan backup"!') : 'Selesai ✔ ' + c.ref, 5000);
   S.c = null; S.okOdd = ''; S.needLabel = false;
-  el('ref').value = ''; el('sku').value = ''; resetSku(); setTemp(false);
+  el('ref').value = ''; el('sku').value = ''; resetSku(); setTemp(false); showRefErr();
   el('labelNote').classList.add('hide');
   el('stepCase').classList.add('hide'); el('stepSetup').classList.remove('hide');
   el('btnFinish').disabled = false; el('btnFinish').textContent = '✅ Selesai';
@@ -895,9 +925,9 @@ async function loadSummary(force){
     const p = el('sPend'); p.classList.remove('hide'); p.innerHTML = '';
     if (r.pendingCount){
       p.className = 'pend';
-      const sp = document.createElement('span'); sp.textContent = '⚠ ' + r.pendingCount + ' retur belum ada invoice';
+      const sp = document.createElement('span'); sp.textContent = '⚠ ' + r.pendingCount + ' retur belum ada / salah invoice';
       const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Lihat';
-      b.onclick = () => renderResults(sumPending, 'Retur belum ada invoice');
+      b.onclick = () => renderResults(sumPending, 'Retur perlu invoice');
       p.appendChild(sp); p.appendChild(b);
     } else {
       p.className = 'pend ok'; p.textContent = '✔ Semua retur sudah ada invoice';
@@ -943,15 +973,15 @@ function renderResults(rows, title, note){
         '<div class="btns"><a class="btn sm" target="_blank" rel="noopener">Buka folder ↗</a><button class="btn sm pri">🔗 Link share</button></div>' +
         '<input type="text" readonly class="hide">';
       const t = d.querySelector('.tag');
-      t.textContent = r.mode + ' · ' + (r.refType === 'TEMP' ? 'INVOICE BELUM ADA' : (REF[r.refType] ? REF[r.refType].label : r.refType));
+      t.textContent = r.mode + ' · ' + (r.refType === 'TEMP' ? 'INVOICE BELUM ADA' : r.fix ? 'INVOICE SALAH (CASE ID)' : (REF[r.refType] ? REF[r.refType].label : r.refType));
       t.classList.add(r.mode === 'QC' ? 'qc' : 'retur');
       d.querySelector('b').textContent = r.name;
       d.querySelector('.muted').textContent = r.time + ' · ' + r.user + ' · ' + r.photos + ' foto, ' + r.videos + ' video · ' + r.status +
-        (r.tempId ? ' · dulu ' + r.tempId : '');
+        (r.tempId ? ' · dulu ' + r.tempId : '') + (r.fix ? ' · Case ID ' + r.ref.slice(3) + ' tercatat sebagai invoice' : '');
       d.querySelector('a').href = r.url;
       d.querySelector('button').onclick = () => share(r.folderId, r.sig, d.querySelector('input'));
-      if (r.refType === 'TEMP'){
-        const b = document.createElement('button'); b.className = 'btn sm navy'; b.textContent = '✏️ Lengkapi invoice';
+      if (r.refType === 'TEMP' || r.fix){
+        const b = document.createElement('button'); b.className = 'btn sm navy'; b.textContent = r.fix ? '✏️ Perbaiki invoice' : '✏️ Lengkapi invoice';
         b.onclick = () => openComplete(d, r, b);
         d.querySelector('.btns').appendChild(b);
       }
@@ -974,6 +1004,7 @@ function openComplete(d, r, trigger){
   save.onclick = async () => {
     const v = digits(inp.value);
     if (!REF.INV.re.test(v)){ toast('Isi nomor invoice (angka setelah INV)'); return; }
+    if (looksCaseId(v)){ toast('⛔ ' + v + ' adalah Case ID (00…), bukan invoice'); return; }
     save.disabled = true;
     try {
       const res = await api('complete', {row: r.row, folderId: r.folderId, sig: r.sig, refType: 'INV', ref: v});
