@@ -6,16 +6,26 @@
 <meta name="theme-color" content="#023876">
 <title>QC Docs · DC Cikupa</title>
 <link rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1TYIzvUuXlTrr_QlNVTkNmAWCFErv4nsw&sz=w64">
+<script>
+  (function(){ var t; try { t = localStorage.getItem('qc_theme'); } catch(e){}
+    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t; })();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
 <style>
 /* same palette & components as the DC Info Portal */
 :root{--navy:#023876;--navy2:#0a4a96;--red:#e31e43;--yellow:#f8d700;--bg:#f3f5f9;--card:#fff;--text:#14213d;--muted:#5f6b80;--line:#dde3ee;--soft:#eaf0f8;--warnBg:#fff7cc;--warnT:#6b5900;
-      --okc:#1a9b4a;--badc:#e31e43;--warnc:#b07d00}
+      --okc:#1a9b4a;--badc:#e31e43;--warnc:#b07d00;
+      --accent:#023876;--head:#023876;--field:#fff;--seg:#e4e9f2;--segOn:#fff;--okBg:#f2fbf5;--returBg:#fff3b0;--returT:#5c4b00;color-scheme:light}
+:root[data-theme=dark]{--bg:#0d1320;--card:#161f31;--text:#e6ebf5;--muted:#9aa6bd;--line:#29344d;--soft:#1e2940;--warnBg:#332c10;--warnT:#f1dc85;
+      --okc:#3ccf73;--badc:#ff5a76;--warnc:#f0c040;
+      --accent:#9cc3ff;--head:#0a2147;--field:#0f1726;--seg:#0f1726;--segOn:#26344f;--okBg:#11291b;--returBg:#463b0e;--returT:#ffe680;color-scheme:dark}
+button.chip{font:inherit;font-size:13px;cursor:pointer}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Nunito Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
 .wrap{max-width:880px;margin:0 auto;padding:0 16px 40px}
-header{background:var(--navy);color:#fff;padding:23px 0 58px;position:relative}
+header{background:var(--head);color:#fff;padding:23px 0 58px;position:relative}
 header::after{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--red) 0 33.3%,var(--yellow) 33.3% 66.6%,#fff 66.6%)}
 header .wrap{padding-bottom:0}
 .brand{display:flex;align-items:center;gap:14px}
@@ -29,7 +39,7 @@ header p{margin:2px 0 0;opacity:.85;font-size:14px}
 .chip.off i{background:#ffb648;box-shadow:0 0 0 3px rgba(255,182,72,.25)}
 .chip button{font:inherit;font-size:12px;font-weight:800;border:0;background:none;color:var(--yellow);cursor:pointer;padding:0 0 0 4px}
 nav{display:flex;gap:6px;margin:-34px 0 14px;position:relative;z-index:2}
-nav button{flex:1;min-width:84px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:11px 8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--navy);box-shadow:0 6px 18px rgba(2,56,118,.12)}
+nav button{flex:1;min-width:84px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:11px 8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--accent);box-shadow:0 6px 18px rgba(2,56,118,.12)}
 nav button.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:inset 0 -3px 0 var(--red)}
 .lift{margin-top:-34px;position:relative;z-index:2;box-shadow:0 6px 18px rgba(2,56,118,.12)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
@@ -39,14 +49,14 @@ nav button.on{background:var(--navy);color:#fff;border-color:var(--navy);box-sha
 small{color:var(--muted)}
 .lbl{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 5px}
 .lbl:first-child{margin-top:0}
-h2.sec{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--navy);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+h2.sec{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);margin:18px 0 8px;display:flex;align-items:center;gap:8px}
 h2.sec::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--red)}
 .row{display:flex;gap:8px}
 .row>*{flex:1}
-input[type=text],input[type=password],select{width:100%;min-width:0;padding:12px 14px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;outline:0;background:#fff;color:var(--text)}
-input:focus,select:focus{border-color:var(--navy)}
+input[type=text],input[type=password],select{width:100%;min-width:0;padding:12px 14px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;outline:0;background:var(--field);color:var(--text)}
+input:focus,select:focus{border-color:var(--accent)}
 input[readonly]{background:var(--soft)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:14px;font-weight:700;padding:11px 14px;border-radius:10px;text-decoration:none;border:1px solid var(--line);color:var(--navy);background:#fff;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:14px;font-weight:700;padding:11px 14px;border-radius:10px;text-decoration:none;border:1px solid var(--line);color:var(--accent);background:var(--card);cursor:pointer}
 .btn.pri{background:var(--red);border-color:var(--red);color:#fff}
 .btn.pri:hover{background:#c8173a}
 .btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -55,15 +65,33 @@ input[readonly]{background:var(--soft)}
 .pfx{display:flex;flex:1;min-width:0}
 .pfx span{display:flex;align-items:center;padding:0 12px;background:var(--navy);color:#fff;font-weight:800;font-size:16px;border-radius:10px 0 0 10px;letter-spacing:.03em}
 .pfx input{border-radius:0 10px 10px 0;border-left:0}
+.pfx.nopfx span{display:none}
+.pfx.nopfx input{border-radius:10px;border-left:1px solid var(--line)}
+.days.three{grid-template-columns:repeat(3,1fr);margin-bottom:8px}
+.days.three .daybtn{padding:8px 6px;font-size:13px}
+.skucard{margin-top:8px;border:1px solid var(--line);border-left:4px solid var(--okc);border-radius:10px;padding:10px 12px;background:var(--okBg)}
+.skucard.miss{border-left-color:var(--yellow);background:var(--warnBg)}
+.skucard b{color:var(--accent)}
+.skucard input{margin-top:8px;text-transform:uppercase}
+.skucard .row{margin-top:8px}
+.skucard .row input{margin-top:0}
+.qcbox{margin:4px 0 10px;padding:9px 12px;border-radius:8px;font-size:13.5px;background:var(--okBg);border-left:4px solid var(--okc)}
+.qcbox.miss{background:var(--warnBg);border-left-color:var(--yellow);color:var(--warnT)}
+.qcbox a{color:var(--accent);font-weight:700}
+.btn.link{border:0;background:none;padding:4px 0;color:var(--accent);text-decoration:underline;font-size:13px}
+.lk{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px}
 .btn.full{width:100%;margin-top:12px}
 .btn.sm{padding:6px 10px;font-size:12.5px}
 .btn:disabled{opacity:.45;cursor:default}
-.days{display:grid;grid-template-columns:1fr 1fr;background:#e4e9f2;border-radius:999px;padding:4px;gap:4px;margin:0 0 4px}
-.daybtn{font:inherit;border:0;background:0 0;border-radius:999px;padding:9px 16px;cursor:pointer;color:var(--navy);font-weight:800;font-size:14px;white-space:nowrap}
-.daybtn.on{background:#fff;box-shadow:0 1px 4px rgba(2,56,118,.15)}
-.tag{display:inline-block;font-size:11px;background:var(--soft);color:var(--navy);border-radius:999px;padding:2px 9px;font-weight:700}
+.days{display:grid;grid-template-columns:1fr 1fr;background:var(--seg);border-radius:999px;padding:4px;gap:4px;margin:0 0 4px}
+.daybtn{font:inherit;border:0;background:0 0;border-radius:999px;padding:9px 16px;cursor:pointer;color:var(--accent);font-weight:800;font-size:14px;white-space:nowrap}
+.daybtn.on{background:var(--segOn);box-shadow:0 1px 4px rgba(2,56,118,.15)}
+.tag{display:inline-block;font-size:11px;background:var(--soft);color:var(--accent);border-radius:999px;padding:2px 9px;font-weight:700}
 .tag.qc{background:var(--navy);color:#fff}
-.tag.retur{background:#fff3b0;color:#5c4b00}
+:root[data-theme=dark] .tag.qc,:root[data-theme=dark] .btn.navy,:root[data-theme=dark] .pfx span{background:#1f4f96;border-color:#1f4f96}
+:root[data-theme=dark] nav button.on{background:#1f4f96;border-color:#1f4f96}
+:root[data-theme=dark] .card,:root[data-theme=dark] nav button{box-shadow:none}
+.tag.retur{background:var(--returBg);color:var(--returT)}
 .now{border-left:4px solid var(--red)}
 .notice{background:var(--warnBg);color:var(--warnT);border-left:4px solid var(--yellow);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:13.5px}
 #cam{position:relative;background:#0b2447;border-radius:14px;overflow:hidden;display:none;margin-bottom:10px;transition:opacity .1s}
@@ -77,7 +105,7 @@ input[readonly]{background:var(--soft)}
 .st-ok{color:var(--okc)} .st-bad{color:var(--badc)} .st-run{color:var(--warnc)}
 .ord{padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
 .ord:last-child{border-bottom:0}
-.ord b{color:var(--navy);word-break:break-word}
+.ord b{color:var(--accent);word-break:break-word}
 .ord .btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .ord input{margin-top:8px;font-size:13px;padding:8px 10px}
 .hide{display:none!important}
@@ -95,6 +123,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
   </div>
   <div class="who">
     <span class="chip" id="netChip"><i></i><span id="net">Online</span></span>
+    <button class="chip" id="themeBtn" onclick="toggleTheme()"></button>
     <span class="chip hide" id="opChip">👤 <span id="who"></span><button id="btnLogout" onclick="logout()">ganti</button></span>
   </div>
 </div></header>
@@ -132,26 +161,35 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
           <button id="mQC" class="daybtn on" onclick="setMode('QC')">QC Marketplace DC</button>
           <button id="mRETUR" class="daybtn" onclick="setMode('RETUR')">Unboxing Retur</button>
         </div>
-        <span class="lbl">No. Invoice</span>
-        <div class="row">
-          <div class="pfx"><span>INV</span><input type="text" id="inv" placeholder="294205644" autocomplete="off" inputmode="numeric"></div>
-          <button class="btn sq" id="scan_inv" onclick="scan('inv')" title="Scan barcode">📷</button>
+        <div id="refBlock">
+          <span class="lbl" id="refLbl">Case ID</span>
+          <div class="row">
+            <div class="pfx nopfx" id="refBox"><span>INV</span><input type="text" id="ref" placeholder="00xxxxxxxx" autocomplete="off" inputmode="numeric"></div>
+            <button class="btn sq" id="scan_ref" onclick="scan('ref')" title="Scan barcode">📷</button>
+          </div>
+          <button class="btn link hide" id="btnNoRef" onclick="setTemp(true)">Invoice tidak terbaca / paket rusak?</button>
         </div>
+        <div id="tempNote" class="notice hide">
+          <b>Invoice tidak terbaca.</b> Sistem membuat ID sementara (RTN-…). Wajib foto close-up label / paket dulu.
+          Nomor invoice bisa dilengkapi nanti di <b>Cari Data</b>.
+          <br><button class="btn link" onclick="setTemp(false)">Batal, saya isi invoice</button>
+        </div>
+
         <span class="lbl">SKU</span>
         <div class="row">
           <input type="text" id="sku" placeholder="10486930 / X000000" autocomplete="off" autocapitalize="characters">
+          <button class="btn navy" style="flex:0 0 64px" id="btnSkuOk" onclick="confirmSku()">OK</button>
           <button class="btn sq" id="scan_sku" onclick="scan('sku')" title="Scan barcode">📷</button>
         </div>
-        <span class="lbl">Deskripsi barang</span>
-        <input type="text" id="desc" placeholder="Otomatis dari Master_SKU" autocomplete="off" readonly>
-        <small id="descInfo"></small>
-        <button id="btnStart" class="btn pri full" onclick="startCase()">Mulai dokumentasi</button>
+        <div id="skuCard" class="skucard hide"></div>
+        <button id="btnStart" class="btn pri full" onclick="startCase()" disabled>Mulai dokumentasi</button>
       </div>
 
       <div id="stepCase" class="card now hide">
         <span class="tag" id="caseTag"></span>
         <h3 id="caseTitle" style="margin-top:6px"></h3>
         <p class="muted" id="caseInfo" style="margin:0 0 10px;word-break:break-word"></p>
+        <div id="labelNote" class="notice hide">📸 Ambil <b>foto close-up label / paket</b> dulu — tombol Rekam &amp; Selesai aktif setelah foto pertama.</div>
         <div id="liveCtl" class="row">
           <button class="btn" id="btnPhoto" onclick="takePhoto()">📸 Foto</button>
           <button class="btn pri" id="btnRec" onclick="toggleRec()">⏺ Rekam</button>
@@ -160,13 +198,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
           <div class="notice">Kamera browser tidak tersedia — memakai kamera HP (tanpa stempel).</div>
           <div class="row">
             <button class="btn" onclick="el('fPhoto').click()">📸 Foto</button>
-            <button class="btn pri" onclick="el('fVideo').click()">🎥 Video</button>
+            <button class="btn pri" id="btnFVideo" onclick="el('fVideo').click()">🎥 Video</button>
           </div>
           <input type="file" id="fPhoto" accept="image/*" capture="environment" class="hide" onchange="nativeFile(this,'P')">
           <input type="file" id="fVideo" accept="video/*" capture="environment" class="hide" onchange="nativeFile(this,'V')">
         </div>
         <button id="btnFinish" class="btn navy full" onclick="finishCase()">✅ Selesai</button>
-        <div style="margin-top:10px;font-size:13px"><a id="folderLink" target="_blank" rel="noopener" style="color:var(--navy);font-weight:700">Buka folder Drive ↗</a></div>
+        <div style="margin-top:10px;font-size:13px"><a id="folderLink" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Buka folder Drive ↗</a></div>
       </div>
 
       <h2 class="sec">Upload <small id="upMode" style="text-transform:none;letter-spacing:0;font-weight:600"></small></h2>
@@ -176,9 +214,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
     <section id="pFind" class="hide">
       <div class="card">
         <h3>Cari dokumentasi</h3>
-        <p class="muted" style="margin:0 0 10px">Cari dengan nomor invoice, SKU, atau kata di deskripsi.</p>
+        <p class="muted" style="margin:0 0 10px">Cari dengan Case ID, invoice, RTN, SKU, atau kata di deskripsi.</p>
         <div class="row">
-          <input type="text" id="q" placeholder="INV0000000 · 10486930 · OBELIA" autocomplete="off">
+          <input type="text" id="q" placeholder="0012345678 · INV… · SKU" autocomplete="off">
           <button class="btn pri" style="flex:0 0 auto" onclick="find()">Cari</button>
         </div>
       </div>
@@ -197,16 +235,18 @@ const SITE    = 'DC CIKUPA';
 const CHUNK   = 5 * 1024 * 1024;   // upload piece size, must be a multiple of 256 KB
 const BITRATE = 1200000;           // ~1.2 Mbps ≈ 9 MB per minute of video
 const FPS     = 25;
-// expected formats — scanner ignores other barcodes; typing a different format asks for confirmation
-const FORMAT = {
-  inv: {re: /^\d{4,}$/, hint: 'angka saja, mis. 294205644'},
-  sku: {re: /^X?\d{4,}$/,  hint: '10486930 / X000000'}
+// strict: QC uses Case ID only, Unboxing Retur uses Invoice only
+const REF = {
+  CASE: {label: 'Case ID', re: /^00\d{8}$/, hint: '00 + 8 angka (10 digit)', ph: '00xxxxxxxx'},
+  INV:  {label: 'Invoice', re: /^\d{4,}$/,  hint: 'angka setelah INV',        ph: '294205644'}
 };
+const MODE_REF = {QC: 'CASE', RETUR: 'INV'};
+const SKU_RE = /^X?\d{4,}$/, SKU_HINT = '10486930 / X000000';
 
 /* ===== state ===== */
 const S = {mode:'QC', c:null, stream:null, raf:0, rec:null, recStart:0, recTimer:0,
            photos:0, videos:0, uploaders:[], pin:'', operator:'', scanning:false, wake:null,
-           proxy:false, directOk:false, okOdd:''};
+           proxy:false, directOk:false, okOdd:'', refType:'CASE', temp:false, sku:null, needLabel:false};
 const el = id => document.getElementById(id);
 
 /* ===== small helpers ===== */
@@ -214,8 +254,22 @@ function toast(m, ms){ const t = el('toast'); t.textContent = m; t.style.display
 function pad(n){ return String(n).padStart(2, '0'); }
 function nowStr(){ const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); }
 function modeLabel(m){ return m === 'QC' ? 'QC MARKETPLACE DC' : 'UNBOXING RETUR'; }
-// invoice number only: drops an INV prefix if typed/scanned, keeps the digits
-function invNum(v){ return cleanCode(v).replace(/^INV/, '').replace(/\D/g, ''); }
+// reference number only: drops an INV prefix if typed/scanned, keeps the digits (and leading zeros)
+function digits(v){ return cleanCode(v).replace(/^INV/, '').replace(/\D/g, ''); }
+// reads a scanned barcode as the expected reference type, or '' if it isn't one
+function readRef(raw, t){
+  const c = cleanCode(raw);
+  if (t === 'CASE') return REF.CASE.re.test(c) ? c : '';
+  if (/^INV\d{4,}$/.test(c)) return c.slice(3);
+  if (/^\d{4,}$/.test(c) && !REF.CASE.re.test(c) && !/^121\d{5}$/.test(c)) return c;   // bare invoice number, not a Case ID / SO
+  return '';
+}
+function refText(t, v){ return t === 'INV' ? 'INV' + v : v; }
+function refStamp(c){
+  return c.refType === 'CASE' ? 'CASE ID ' + c.ref
+       : c.refType === 'TEMP' ? c.ref + ' (INVOICE TIDAK TERBACA)'
+       : c.ref;
+}
 function cleanCode(v){ return String(v || '').trim().toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9\-_\/\.]/g, ''); }
 function mb(n){ return (n / 1048576).toFixed(1) + ' MB'; }
 function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
@@ -239,11 +293,13 @@ async function api(action, data){
 /* ===== start-up & login ===== */
 window.onload = async () => {
   el('pin').addEventListener('keydown', e => { if (e.key === 'Enter') checkPin(); });
-  el('inv').addEventListener('keydown', e => { if (e.key === 'Enter') el('sku').focus(); });
-  el('sku').addEventListener('keydown', e => { if (e.key === 'Enter') el('sku').blur(); });
-  el('sku').addEventListener('change', lookupSku);
-  el('desc').addEventListener('keydown', e => { if (e.key === 'Enter') startCase(); });
+  el('ref').addEventListener('input', onRefInput);
+  el('ref').addEventListener('keydown', e => { if (e.key === 'Enter') el('sku').focus(); });
+  el('sku').addEventListener('input', resetSku);
+  el('sku').addEventListener('keydown', e => { if (e.key === 'Enter') confirmSku(); });
+  setRefType(MODE_REF[S.mode]);
   el('q').addEventListener('keydown', e => { if (e.key === 'Enter') find(); });
+  applyTheme(document.documentElement.dataset.theme || 'light');
   updNet(); window.addEventListener('online', updNet); window.addEventListener('offline', updNet);
 
   if (API_URL.indexOf('https://') !== 0){ toast('API_URL belum diisi di index.html', 8000); return; }
@@ -295,6 +351,17 @@ function logout(){
   el('pApp').classList.add('hide'); el('pLogin').classList.remove('hide'); el('opChip').classList.add('hide');
 }
 
+// light / dark — remembered per phone
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  el('themeBtn').textContent = t === 'dark' ? '☀️ Terang' : '🌙 Gelap';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0a2147' : '#023876';
+}
+function toggleTheme(){
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  store('qc_theme', t); applyTheme(t);
+}
+
 function updNet(){ el('net').textContent = navigator.onLine ? 'Online' : 'Offline'; el('netChip').classList.toggle('off', !navigator.onLine); }
 
 window.addEventListener('beforeunload', e => {
@@ -313,6 +380,30 @@ function tab(t){
 function setMode(m){
   if (S.c) return;
   S.mode = m; el('mQC').classList.toggle('on', m === 'QC'); el('mRETUR').classList.toggle('on', m === 'RETUR');
+  el('btnNoRef').classList.toggle('hide', m !== 'RETUR');
+  if (m !== 'RETUR' && S.temp) setTemp(false);
+  setRefType(MODE_REF[m]);
+}
+
+function setRefType(t){
+  if (S.refType !== t) el('ref').value = '';
+  S.refType = t;
+  el('refLbl').textContent = t === 'CASE' ? 'Case ID' : 'No. Invoice';
+  el('refBox').classList.toggle('nopfx', t !== 'INV');
+  el('ref').placeholder = REF[t].ph;
+}
+
+// keeps only digits; an "INV" typed out of habit is removed (the INV box is already shown)
+function onRefInput(){
+  const v = el('ref').value, d = digits(v);
+  if (v !== d) el('ref').value = d;
+}
+
+// retur: reference unreadable → server creates RTN-… id, label photo required
+function setTemp(on){
+  S.temp = on;
+  el('refBlock').classList.toggle('hide', on); el('tempNote').classList.toggle('hide', !on);
+  if (on) el('ref').value = '';
 }
 
 /* ===== camera ===== */
@@ -320,11 +411,9 @@ async function openCamera(){
   if (S.stream) return true;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
   const v = {facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}};
-  try { S.stream = await navigator.mediaDevices.getUserMedia({video:v, audio:true}); }
-  catch(e){
-    try { S.stream = await navigator.mediaDevices.getUserMedia({video:v}); toast('Mikrofon tidak diizinkan — video tanpa suara', 4000); }
-    catch(e2){ console.warn(e2); return false; }
-  }
+  // video only: the microphone is never opened (operational safety — no voices recorded)
+  try { S.stream = await navigator.mediaDevices.getUserMedia({video: v, audio: false}); }
+  catch(e){ console.warn(e); return false; }
   const vid = el('video'); vid.srcObject = S.stream; try { await vid.play(); } catch(e){}
   el('cam').style.display = 'block';
   draw();
@@ -365,7 +454,7 @@ function stamp(x, w, h){
   const fs = Math.max(14, Math.round(h > w ? w / 22 : h / 24));
   x.font = 'bold ' + fs + 'px sans-serif';
   const p = Math.round(fs * 0.5), lh = Math.round(fs * 1.25), maxW = w - p * 2;
-  const src = [modeLabel(S.c.mode) + ' | ' + S.c.invoice,
+  const src = [modeLabel(S.c.mode) + ' | ' + refStamp(S.c),
                (S.c.sku + ' ' + S.c.desc).trim(),
                nowStr() + ' | ' + SITE,
                S.operator];
@@ -389,17 +478,26 @@ async function scan(target){
   while (S.scanning){
     try {
       const r = await det.detect(el('video'));
-      const codes = r.map(b => target === 'inv' ? invNum(b.rawValue) : cleanCode(b.rawValue)).filter(Boolean);
-      const val = codes.find(c => FORMAT[target].re.test(c));
+      const raw = r.map(b => b.rawValue);
+      let val = '';
+      if (target === 'ref'){
+        for (const x of raw){ const v = readRef(x, S.refType); if (v){ val = v; break; } }
+      } else {
+        val = raw.map(cleanCode).find(c => SKU_RE.test(c)) || '';
+      }
       if (val && val === prev){            // same value read twice in a row = no misread
-        el(target).value = val; if (navigator.vibrate) navigator.vibrate(150); toast(target.toUpperCase() + ': ' + val);
-        if (target === 'sku') lookupSku();
+        if (navigator.vibrate) navigator.vibrate(150);
+        if (target === 'ref'){
+          el('ref').value = val; toast(REF[S.refType].label + ': ' + refText(S.refType, val));
+        } else {
+          el('sku').value = val; resetSku(); confirmSku();
+        }
         break;
       }
-      prev = val || '';
-      if (!val && codes.length && Date.now() - lastHint > 2500){
+      prev = val;
+      if (!val && raw.length && Date.now() - lastHint > 2500){
         lastHint = Date.now();
-        toast('Barcode terbaca (' + codes[0] + ') tapi bukan format ' + FORMAT[target].hint);
+        toast('Barcode terbaca (' + cleanCode(raw[0]) + ') tapi bukan ' + (target === 'ref' ? REF[S.refType].label + ' (' + REF[S.refType].hint + ')' : 'format SKU'));
       }
     } catch(e){}
     await sleep(200);
@@ -407,57 +505,124 @@ async function scan(target){
   S.scanning = false; btn.textContent = '📷';
 }
 
-/* ===== SKU → description from Master_SKU ===== */
+/* ===== SKU: type/scan → OK → result card ===== */
 let skuReq = 0;
-async function lookupSku(){
-  const sku = cleanCode(el('sku').value), d = el('desc'), info = el('descInfo');
-  d.value = ''; d.readOnly = true; info.textContent = ''; info.style.color = '';
-  if (!sku) return;
-  const my = ++skuReq;
-  info.textContent = 'Mencari di Master_SKU…';
+function resetSku(){
+  S.sku = null; skuReq++;
+  el('skuCard').classList.add('hide'); el('skuCard').innerHTML = '';
+  el('btnSkuOk').disabled = false; el('btnSkuOk').textContent = 'OK';
+  updateStart();
+}
+
+async function confirmSku(){
+  const sku = cleanCode(el('sku').value);
+  if (!sku){ toast('Isi / scan SKU dulu'); return; }
+  el('sku').value = sku;
+  const my = ++skuReq, card = el('skuCard'), btn = el('btnSkuOk');
+  btn.disabled = true; btn.textContent = '…';
+  card.className = 'skucard'; card.textContent = 'Mencari SKU ' + sku + '…';
   try {
     const r = await api('sku', {sku});
-    if (my !== skuReq) return;               // a newer SKU was entered meanwhile
-    if (r.desc){ d.value = r.desc; info.textContent = '✔ dari Master_SKU'; info.style.color = 'var(--okc)'; }
-    else { d.readOnly = false; d.placeholder = 'Ketik deskripsi manual'; info.textContent = 'SKU tidak ada di Master_SKU — isi manual'; info.style.color = 'var(--warnc)'; d.focus(); }
+    if (my !== skuReq) return;               // SKU was changed meanwhile
+    if (r.desc){
+      S.sku = {sku, desc: r.desc, found: true};
+      card.innerHTML = '✔ <b></b><div></div>';
+      card.querySelector('b').textContent = sku;
+      card.querySelector('div').textContent = r.desc;
+    } else if (!SKU_RE.test(sku)){
+      card.className = 'skucard miss';
+      card.textContent = 'SKU "' + sku + '" tidak ditemukan dan formatnya tidak valid (harus ' + SKU_HINT + '). Cek lagi nomornya.';
+    } else {
+      // not in Master_SKU yet → add it right here
+      card.className = 'skucard miss';
+      card.innerHTML = '<b></b><div class="muted">Belum ada di Master_SKU. Tambahkan dengan deskripsi barang:</div>' +
+        '<input type="text" id="descNew" placeholder="mis. KURSI LIPAT HITAM" autocomplete="off" maxlength="80">' +
+        '<button class="btn navy full" id="btnAddSku" style="margin-top:8px">➕ Tambah ke Master_SKU</button>';
+      card.querySelector('b').textContent = 'SKU ' + sku;
+      el('btnAddSku').onclick = () => addSkuToMaster(sku, my);
+      el('descNew').addEventListener('keydown', e => { if (e.key === 'Enter') addSkuToMaster(sku, my); });
+      el('descNew').focus();
+    }
   } catch(e){
     if (my !== skuReq) return;
-    d.readOnly = false; info.textContent = 'Gagal cek Master_SKU — isi manual'; info.style.color = 'var(--badc)';
+    card.className = 'skucard miss'; card.textContent = 'Gagal cek SKU: ' + e.message + ' — tekan OK lagi';
+  } finally {
+    btn.disabled = false; btn.textContent = 'OK';
+    updateStart();
   }
+}
+
+async function addSkuToMaster(sku, my){
+  const inp = el('descNew'), btn = el('btnAddSku');
+  const desc = inp.value.trim().toUpperCase().replace(/\s+/g, ' ');
+  if (desc.length < 3){ toast('Isi deskripsi barang (min. 3 huruf)'); inp.focus(); return; }
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try {
+    const r = await api('addSku', {sku, desc, operator: S.operator});
+    if (my !== skuReq) return;               // SKU was changed meanwhile
+    S.sku = {sku: r.sku, desc: r.desc, found: true};
+    const card = el('skuCard');
+    card.className = 'skucard';
+    card.innerHTML = '✔ <b></b><div></div><div class="muted"></div>';
+    card.querySelector('b').textContent = r.sku;
+    card.querySelector('div').textContent = r.desc;
+    card.querySelector('.muted').textContent = r.existed ? 'Sudah ada di Master_SKU (baru ditambahkan operator lain).' : 'Ditambahkan ke Master_SKU.';
+    toast(r.existed ? 'SKU sudah ada di Master_SKU' : 'SKU ' + r.sku + ' ditambahkan ke Master_SKU ✔', 4000);
+  } catch(e){
+    toast('Gagal menambah SKU: ' + e.message, 5000);
+    btn.disabled = false; btn.textContent = '➕ Tambah ke Master_SKU';
+  }
+  updateStart();
+}
+
+// strict: Mulai only with an SKU that exists in Master_SKU
+function updateStart(){
+  el('btnStart').disabled = !!S.c || !(S.sku && S.sku.found);
 }
 
 /* ===== case flow ===== */
 async function startCase(){
   if (S.c) return;
-  const invNo = invNum(el('inv').value), sku = cleanCode(el('sku').value), desc = el('desc').value.trim();
-  if (!invNo){ toast('Isi / scan nomor invoice dulu'); return; }
-  el('inv').value = invNo;
-  const invoice = 'INV' + invNo;
-  if (!sku){ toast('Isi / scan SKU dulu'); return; }
-  const odd = [];
-  if (!FORMAT.inv.re.test(invNo)) odd.push('Invoice "' + invoice + '" (biasanya ' + FORMAT.inv.hint + ')');
-  if (!FORMAT.sku.re.test(sku))     odd.push('SKU "' + sku + '" (biasanya ' + FORMAT.sku.hint + ')');
-  const key = invoice + '|' + sku;
-  if (odd.length && S.okOdd !== key){
-    S.okOdd = key;
-    toast('Format tidak biasa: ' + odd.join(', ') + '. Tekan Mulai lagi jika memang benar.', 6000);
-    return;
+  if (!S.sku){ toast('Tekan OK di SKU dulu'); return; }
+  if (!S.sku.found){ toast('Tambahkan SKU ke Master_SKU dulu'); return; }
+  const sku = S.sku.sku, desc = S.sku.desc;
+  let refType = S.temp ? 'TEMP' : S.refType, ref = '';
+  if (!S.temp){
+    ref = digits(el('ref').value);
+    if (!ref){ toast('Isi / scan nomor referensi dulu'); el('ref').focus(); return; }
+    el('ref').value = ref;
+  }
+  if (!S.temp && !REF[refType].re.test(ref)){
+    toast(REF[refType].label + ' "' + refText(refType, ref) + '" salah format — harus ' + REF[refType].hint, 6000);
+    el('ref').focus(); return;
   }
   S.scanning = false; el('btnStart').disabled = true;
   try {
-    const r = await api('start', {invoice, sku, desc, mode: S.mode, operator: S.operator});
+    const r = await api('start', {refType, ref, sku, desc, mode: S.mode, operator: S.operator});
     S.c = r; S.photos = 0; S.videos = 0;
-    el('caseTag').textContent = modeLabel(r.mode);
+    el('caseTag').textContent = modeLabel(r.mode) + (r.refType === 'TEMP' ? ' · INVOICE BELUM ADA' : ' · ' + REF[r.refType].label.toUpperCase());
     el('caseTag').className = 'tag ' + (r.mode === 'QC' ? 'qc' : 'retur');
-    el('caseTitle').textContent = r.invoice + ' · ' + r.sku;
+    el('caseTitle').textContent = r.ref + ' · ' + r.sku;
     el('caseInfo').textContent = r.name;
     el('folderLink').href = r.folderUrl;
+    S.needLabel = r.refType === 'TEMP';
+    el('labelNote').classList.toggle('hide', !S.needLabel);
+    lockForLabel();
     el('stepSetup').classList.add('hide'); el('stepCase').classList.remove('hide');
     const ok = await openCamera();
     el('liveCtl').classList.toggle('hide', !ok); el('fallbackCtl').classList.toggle('hide', ok);
-    if (r.mode === 'RETUR') toast('Retur: mulai rekam SEBELUM paket dibuka, rekam tanpa putus', 5000);
+    if (r.mode === 'RETUR' && !S.needLabel) toast('Retur: mulai rekam SEBELUM paket dibuka, rekam tanpa putus', 5000);
   } catch(e){ toast('Gagal mulai: ' + e.message, 5000); }
-  el('btnStart').disabled = false;
+  updateStart();
+}
+
+// RTN cases: Rekam / Video / Selesai stay locked until the first (label) photo
+function lockForLabel(){
+  el('btnRec').disabled = S.needLabel; el('btnFVideo').disabled = S.needLabel; el('btnFinish').disabled = S.needLabel;
+}
+function labelPhotoTaken(){
+  if (!S.needLabel) return;
+  S.needLabel = false; el('labelNote').classList.add('hide'); lockForLabel();
 }
 
 function fname(tag, ext){ return S.c.name + '_' + tag + '.' + ext; }
@@ -469,13 +634,13 @@ function takePhoto(){
     if (!b || !S.c) return;
     S.photos++;
     const u = new Uploader(fname('P' + S.photos, 'jpg'), 'image/jpeg');
-    u.push(b); u.finish();
+    u.push(b); u.finish(); labelPhotoTaken();
     el('cam').style.opacity = .3; setTimeout(() => el('cam').style.opacity = 1, 120);
   }, 'image/jpeg', 0.88);
 }
 
 function pickMime(){
-  const list = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const list = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
   for (const m of list){ try { if (MediaRecorder.isTypeSupported(m)) return m; } catch(e){} }
   return '';
 }
@@ -485,7 +650,7 @@ function startRec(){
   if (!S.c || !S.stream) return;
   if (!window.MediaRecorder){ toast('Perekam video tidak didukung'); return; }
   const cs = el('canvas').captureStream(FPS);
-  const tracks = cs.getVideoTracks().concat(S.stream.getAudioTracks());
+  const tracks = cs.getVideoTracks();   // no audio track → silent video
   const mime = pickMime();
   const base = mime ? mime.split(';')[0] : 'video/webm';
   const ext = base === 'video/mp4' ? 'mp4' : 'webm';
@@ -518,6 +683,7 @@ function nativeFile(inp, kind){
   const n = kind === 'P' ? ++S.photos : ++S.videos;
   const u = new Uploader(fname(kind + n, ext), f.type || (kind === 'P' ? 'image/jpeg' : 'video/mp4'));
   u.push(f); u.finish();
+  if (kind === 'P') labelPhotoTaken();
 }
 
 async function finishCase(){
@@ -528,12 +694,12 @@ async function finishCase(){
   await Promise.all(mine.map(u => u.chain));
   const failed = mine.filter(u => u.failed).length;
   const status = failed ? ('GAGAL ' + failed + ' FILE') : (mine.length ? 'OK' : 'KOSONG');
-  try { await api('finish', {row: c.row, invoice: c.invoice, photos: S.photos, videos: S.videos, status}); }
+  try { await api('finish', {row: c.row, ref: c.ref, photos: S.photos, videos: S.videos, status}); }
   catch(e){ toast('Log gagal: ' + e.message, 5000); }
-  toast(failed ? (failed + ' file gagal upload — tekan "Simpan backup"!') : 'Selesai ✔ ' + c.invoice, 5000);
-  S.c = null; S.okOdd = '';
-  el('inv').value = ''; el('sku').value = ''; el('desc').value = '';
-  el('desc').readOnly = true; el('desc').placeholder = 'Otomatis dari Master_SKU'; el('descInfo').textContent = '';
+  toast(failed ? (failed + ' file gagal upload — tekan "Simpan backup"!') : 'Selesai ✔ ' + c.ref, 5000);
+  S.c = null; S.okOdd = ''; S.needLabel = false;
+  el('ref').value = ''; el('sku').value = ''; resetSku(); setTemp(false);
+  el('labelNote').classList.add('hide');
   el('stepCase').classList.add('hide'); el('stepSetup').classList.remove('hide');
   el('btnFinish').disabled = false; el('btnFinish').textContent = '✅ Selesai';
 }
@@ -701,15 +867,47 @@ async function find(){
       d.innerHTML = '<span class="tag"></span> <b></b><div class="muted" style="margin-top:3px"></div>' +
         '<div class="btns"><a class="btn sm" target="_blank" rel="noopener">Buka folder ↗</a><button class="btn sm pri">🔗 Link share</button></div>' +
         '<input type="text" readonly class="hide">';
-      const t = d.querySelector('.tag'); t.textContent = r.mode; t.classList.add(r.mode === 'QC' ? 'qc' : 'retur');
+      const t = d.querySelector('.tag');
+      t.textContent = r.mode + ' · ' + (r.refType === 'TEMP' ? 'INVOICE BELUM ADA' : (REF[r.refType] ? REF[r.refType].label : r.refType));
+      t.classList.add(r.mode === 'QC' ? 'qc' : 'retur');
       d.querySelector('b').textContent = r.name;
-      d.querySelector('.muted').textContent = r.time + ' · ' + r.user + ' · ' + r.photos + ' foto, ' + r.videos + ' video · ' + r.status;
+      d.querySelector('.muted').textContent = r.time + ' · ' + r.user + ' · ' + r.photos + ' foto, ' + r.videos + ' video · ' + r.status +
+        (r.tempId ? ' · dulu ' + r.tempId : '');
       d.querySelector('a').href = r.url;
       d.querySelector('button').onclick = () => share(r.folderId, r.sig, d.querySelector('input'));
+      if (r.refType === 'TEMP'){
+        const b = document.createElement('button'); b.className = 'btn sm navy'; b.textContent = '✏️ Lengkapi invoice';
+        b.onclick = () => openComplete(d, r, b);
+        d.querySelector('.btns').appendChild(b);
+      }
       card.appendChild(d);
     });
     out.innerHTML = ''; out.appendChild(card);
   } catch(e){ out.innerHTML = ''; toast('Gagal: ' + e.message); }
+}
+
+// replace a temporary RTN-… id with the real reference (renames folder + files, updates Log)
+function openComplete(d, r, trigger){
+  if (d.querySelector('.lk')) return;
+  const box = document.createElement('div'); box.className = 'lk';
+  box.innerHTML = '<span class="lbl">No. Invoice asli</span>' +
+    '<div class="row"><div class="pfx"><span>INV</span><input type="text" inputmode="numeric" autocomplete="off" placeholder="294205644"></div>' +
+    '<button class="btn pri" style="flex:0 0 auto">Simpan</button></div>';
+  const inp = box.querySelector('input'), save = box.querySelector('.row > button');
+  inp.oninput = () => { const v = digits(inp.value); if (inp.value !== v) inp.value = v; };
+  save.onclick = async () => {
+    const v = digits(inp.value);
+    if (!REF.INV.re.test(v)){ toast('Isi nomor invoice (angka setelah INV)'); return; }
+    save.disabled = true;
+    try {
+      const res = await api('complete', {row: r.row, folderId: r.folderId, sig: r.sig, refType: 'INV', ref: v});
+      d.querySelector('b').textContent = res.name;
+      d.querySelector('.tag').textContent = r.mode + ' · Invoice';
+      box.remove(); trigger.remove();
+      toast('Invoice disimpan: ' + res.ref, 5000);
+    } catch(e){ toast('Gagal: ' + e.message, 5000); save.disabled = false; }
+  };
+  d.appendChild(box); inp.focus();
 }
 
 async function share(id, sig, box){
