@@ -80,6 +80,20 @@ input[readonly]{background:var(--soft)}
 .qcbox a{color:var(--accent);font-weight:700}
 .btn.link{border:0;background:none;padding:4px 0;color:var(--accent);text-decoration:underline;font-size:13px}
 .lk{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px}
+.sumhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sumhead h3{margin:0}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sumbox{border:1px solid var(--line);border-radius:10px;padding:10px 12px;border-top:4px solid var(--navy)}
+.sumbox.ret{border-top-color:var(--yellow)}
+.sumbox .k{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.sumbtn{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:8px;padding:6px 8px;margin:4px -8px 0;width:calc(100% + 16px);cursor:pointer}
+.sumbtn:hover,.sumbtn:active{background:var(--soft)}
+.sumbtn .big{display:block;font-size:32px;font-weight:800;line-height:1.1;color:var(--accent)}
+.sumbtn .go{color:var(--muted);font-size:13px}
+.sumbtn.tot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:6px;padding-top:8px;font-size:13.5px;color:var(--muted)}
+.sumbtn.tot b{color:var(--text);font-size:15px}
+.pend{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;border-radius:10px;background:var(--warnBg);color:var(--warnT);font-size:13.5px;font-weight:700}
+.pend.ok{background:var(--okBg);color:var(--okc)}
 .btn.full{width:100%;margin-top:12px}
 .btn.sm{padding:6px 10px;font-size:12.5px}
 .btn:disabled{opacity:.45;cursor:default}
@@ -212,6 +226,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
     </section>
 
     <section id="pFind" class="hide">
+      <div class="card" id="sumCard">
+        <div class="sumhead"><h3>Ringkasan</h3><button class="btn sm" id="btnSum" onclick="loadSummary(true)">↻ <span id="sumAt">memuat…</span></button></div>
+        <div class="sumgrid">
+          <div class="sumbox"><div class="k">QC Marketplace DC</div>
+            <button class="sumbtn" onclick="openList('QC','today')"><span class="big" id="sQC_today">–</span><span class="go">hari ini ›</span></button>
+            <button class="sumbtn tot" onclick="openList('QC','all')"><span>Total</span><span><b id="sQC_all">–</b> ›</span></button></div>
+          <div class="sumbox ret"><div class="k">Unboxing Retur</div>
+            <button class="sumbtn" onclick="openList('RETUR','today')"><span class="big" id="sRETUR_today">–</span><span class="go">hari ini ›</span></button>
+            <button class="sumbtn tot" onclick="openList('RETUR','all')"><span>Total</span><span><b id="sRETUR_all">–</b> ›</span></button></div>
+        </div>
+        <div class="pend hide" id="sPend"></div>
+      </div>
       <div class="card">
         <h3>Cari dokumentasi</h3>
         <p class="muted" style="margin:0 0 10px">Cari dengan Case ID, invoice, RTN, SKU, atau kata di deskripsi.</p>
@@ -376,6 +402,7 @@ document.addEventListener('visibilitychange', async () => {
 function tab(t){
   el('pCap').classList.toggle('hide', t !== 'cap'); el('pFind').classList.toggle('hide', t !== 'find');
   el('tabCap').classList.toggle('on', t === 'cap'); el('tabFind').classList.toggle('on', t === 'find');
+  if (t === 'find') loadSummary(false);
 }
 function setMode(m){
   if (S.c) return;
@@ -854,14 +881,62 @@ function addUpRow(name){
 }
 
 /* ===== search ===== */
+/* ===== summary (loads by itself when "Cari Data" opens) ===== */
+let sumBusy = false, sumAt = 0, sumPending = [];
+async function loadSummary(force){
+  if (sumBusy || (!force && Date.now() - sumAt < 30000)) return;   // at most every 30 s unless ↻
+  sumBusy = true; el('sumAt').textContent = 'memuat…';
+  try {
+    const r = await api('summary');
+    ['QC', 'RETUR'].forEach(m => ['today', 'all'].forEach(k => {
+      el('s' + m + '_' + k).textContent = Number(r[m][k]).toLocaleString('id-ID');
+    }));
+    sumPending = r.pending || [];
+    const p = el('sPend'); p.classList.remove('hide'); p.innerHTML = '';
+    if (r.pendingCount){
+      p.className = 'pend';
+      const sp = document.createElement('span'); sp.textContent = '⚠ ' + r.pendingCount + ' retur belum ada invoice';
+      const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Lihat';
+      b.onclick = () => renderResults(sumPending, 'Retur belum ada invoice');
+      p.appendChild(sp); p.appendChild(b);
+    } else {
+      p.className = 'pend ok'; p.textContent = '✔ Semua retur sudah ada invoice';
+    }
+    sumAt = Date.now(); el('sumAt').textContent = 'update ' + r.at;
+  } catch(e){ el('sumAt').textContent = 'gagal — coba lagi'; }
+  sumBusy = false;
+}
+
+// tap a number in the summary → list those cases
+async function openList(mode, period){
+  const out = el('results');
+  out.innerHTML = '<div class="card muted">Memuat…</div>';
+  out.scrollIntoView({behavior: 'smooth', block: 'start'});
+  const name = mode === 'QC' ? 'QC Marketplace DC' : 'Unboxing Retur';
+  try {
+    const r = await api('list', {mode, period});
+    renderResults(r.rows, name + ' · ' + (period === 'today' ? 'hari ini' : 'total'),
+                  r.more ? 'Menampilkan ' + r.rows.length + ' terbaru — pakai pencarian untuk data lebih lama.' : '');
+  } catch(e){ out.innerHTML = ''; toast('Gagal: ' + e.message); }
+}
+
 async function find(){
   const q = el('q').value.trim(); if (q.length < 3){ toast('Minimal 3 karakter'); return; }
   const out = el('results');
   out.innerHTML = '<div class="card muted">Mencari…</div>';
   try {
     const rows = await api('search', {q});
-    if (!rows.length){ out.innerHTML = '<div class="card muted">Tidak ditemukan.</div>'; return; }
+    renderResults(rows);
+  } catch(e){ out.innerHTML = ''; toast('Gagal: ' + e.message); }
+}
+
+function renderResults(rows, title, note){
+  const out = el('results');
+  if (!rows.length){ out.innerHTML = '<div class="card muted">' + (title ? 'Belum ada data.' : 'Tidak ditemukan.') + '</div>'; return; }
+  {
     const card = document.createElement('div'); card.className = 'card';
+    if (title){ const h = document.createElement('h3'); h.textContent = title + ' (' + rows.length + ')'; card.appendChild(h); }
+    if (note){ const n = document.createElement('div'); n.className = 'muted'; n.textContent = note; card.appendChild(n); }
     rows.forEach(r => {
       const d = document.createElement('div'); d.className = 'ord';
       d.innerHTML = '<span class="tag"></span> <b></b><div class="muted" style="margin-top:3px"></div>' +
@@ -883,7 +958,8 @@ async function find(){
       card.appendChild(d);
     });
     out.innerHTML = ''; out.appendChild(card);
-  } catch(e){ out.innerHTML = ''; toast('Gagal: ' + e.message); }
+    out.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
 }
 
 // replace a temporary RTN-… id with the real reference (renames folder + files, updates Log)
@@ -905,6 +981,7 @@ function openComplete(d, r, trigger){
       d.querySelector('.tag').textContent = r.mode + ' · Invoice';
       box.remove(); trigger.remove();
       toast('Invoice disimpan: ' + res.ref, 5000);
+      loadSummary(true);
     } catch(e){ toast('Gagal: ' + e.message, 5000); save.disabled = false; }
   };
   d.appendChild(box); inp.focus();
