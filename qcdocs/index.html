@@ -82,6 +82,16 @@ input[readonly]{background:var(--soft)}
 .qcbox a{color:var(--accent);font-weight:700}
 .btn.link{border:0;background:none;padding:4px 0;color:var(--accent);text-decoration:underline;font-size:13px}
 .lk{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px}
+.parts{margin:6px 0 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px}
+.prow:last-child{border-bottom:0}
+.prow b{color:var(--accent);white-space:nowrap}
+.prow .d{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.prow .c{white-space:nowrap;font-weight:700;color:var(--okc)}
+.prow.act{background:var(--okBg)}
+.prow.act .c{color:var(--warnc)}
+.prow.empty{color:var(--muted);justify-content:center}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .sumhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .sumhead h3{margin:0}
 .sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -192,13 +202,24 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
           <br><button class="btn link" onclick="setTemp(false)">Batal, saya isi invoice</button>
         </div>
 
-        <span class="lbl">SKU</span>
-        <div class="row">
-          <input type="text" id="sku" placeholder="10486930 / X000000" autocomplete="off" autocapitalize="characters">
-          <button class="btn navy" style="flex:0 0 64px" id="btnSkuOk" onclick="confirmSku()">OK</button>
-          <button class="btn sq" id="scan_sku" onclick="scan('sku')" title="Scan barcode">📷</button>
+        <div id="multiBlock" class="hide">
+          <span class="lbl">Isi paket</span>
+          <div class="days">
+            <button id="q1" class="daybtn on" onclick="setMulti(false)">1 SKU</button>
+            <button id="qN" class="daybtn" onclick="setMulti(true)">Beberapa SKU part</button>
+          </div>
+          <div id="multiNote" class="hint hide">1 invoice dengan beberapa SKU part (mis. P1/3, P2/3, P3/3). Setiap PART didokumentasikan sendiri: foto + video unboxing.</div>
         </div>
-        <div id="skuCard" class="skucard hide"></div>
+
+        <div id="skuBlock">
+          <span class="lbl">SKU</span>
+          <div class="row">
+            <input type="text" id="sku" placeholder="10486930 / X000000" autocomplete="off" autocapitalize="characters">
+            <button class="btn navy" style="flex:0 0 64px" id="btnSkuOk" onclick="confirmSku()">OK</button>
+            <button class="btn sq" id="scan_sku" onclick="scan('sku')" title="Scan barcode">📷</button>
+          </div>
+          <div id="skuCard" class="skucard hide"></div>
+        </div>
         <button id="btnStart" class="btn pri full" onclick="startCase()" disabled>Mulai dokumentasi</button>
       </div>
 
@@ -219,6 +240,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
           </div>
           <input type="file" id="fPhoto" accept="image/*" capture="environment" class="hide" onchange="nativeFile(this,'P')">
           <input type="file" id="fVideo" accept="video/*" capture="environment" class="hide" onchange="nativeFile(this,'V')">
+        </div>
+        <div id="pkgBox" class="hide">
+          <span class="lbl">SKU part dalam invoice ini</span>
+          <div class="parts" id="partList"></div>
+          <div id="addPart" class="lk hide">
+            <div class="row" style="align-items:center;margin-bottom:4px"><b id="addPartTitle" style="color:var(--accent)">PART 1</b>
+              <button class="btn link" style="flex:0 0 auto" onclick="cancelAddPart()">Batal</button></div>
+          </div>
+          <button id="btnAddPart" class="btn navy full" onclick="openAddPart()">＋ Tambah SKU (PART 1)</button>
+          <p id="pkgHint" class="hint"></p>
+          <button id="btnCloseInv" class="btn ok full" onclick="closeInvoice()">✅ Selesai invoice</button>
         </div>
         <button id="btnFinish" class="btn navy full" onclick="finishCase()">✅ Selesai</button>
         <div style="margin-top:10px;font-size:13px"><a id="folderLink" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Buka folder Drive ↗</a></div>
@@ -276,7 +308,8 @@ const SKU_RE = /^X?\d{4,}$/, SKU_HINT = '10486930 / X000000';
 /* ===== state ===== */
 const S = {mode:'QC', c:null, stream:null, raf:0, rec:null, recStart:0, recTimer:0,
            photos:0, videos:0, uploaders:[], pin:'', operator:'', scanning:false, wake:null,
-           proxy:false, directOk:false, okOdd:'', refType:'CASE', temp:false, sku:null, needLabel:false};
+           proxy:false, directOk:false, okOdd:'', refType:'CASE', temp:false, sku:null, needLabel:false,
+           multi:false, pkg:null, pkgCtx:null, adding:false, closeArm:0};
 const el = id => document.getElementById(id);
 
 /* ===== small helpers ===== */
@@ -412,8 +445,21 @@ function setMode(m){
   if (S.c) return;
   S.mode = m; el('mQC').classList.toggle('on', m === 'QC'); el('mRETUR').classList.toggle('on', m === 'RETUR');
   el('btnNoRef').classList.toggle('hide', m !== 'RETUR');
+  el('multiBlock').classList.toggle('hide', m !== 'RETUR');
   if (m !== 'RETUR' && S.temp) setTemp(false);
+  if (m !== 'RETUR' && S.multi) setMulti(false);
   setRefType(MODE_REF[m]);
+}
+
+// retur: one SKU (normal case) or one package with several SKUs (PART 1, PART 2, …)
+function setMulti(on){
+  if (S.c) return;
+  S.multi = on;
+  el('q1').classList.toggle('on', !on); el('qN').classList.toggle('on', on);
+  el('multiNote').classList.toggle('hide', !on);
+  el('skuBlock').classList.toggle('hide', on);
+  el('btnStart').textContent = on ? 'Mulai invoice (beberapa part)' : 'Mulai dokumentasi';
+  updateStart();
 }
 
 function setRefType(t){
@@ -506,7 +552,7 @@ function stamp(x, w, h){
   x.font = 'bold ' + fs + 'px sans-serif';
   const p = Math.round(fs * 0.5), lh = Math.round(fs * 1.25), maxW = w - p * 2;
   const src = [modeLabel(S.c.mode) + ' | ' + refStamp(S.c),
-               (S.c.sku + ' ' + S.c.desc).trim(),
+               S.c.isPkg ? (S.needLabel ? 'FOTO LABEL · INVOICE TIDAK TERBACA' : 'BEBERAPA SKU PART') : ((S.c.part ? 'PART ' + S.c.part + ' · ' : '') + (S.c.sku + ' ' + S.c.desc).trim()),
                nowStr() + ' | ' + SITE,
                S.operator];
   const lines = [].concat(...src.map(t => wrapText(x, t, maxW)));
@@ -628,31 +674,41 @@ async function addSkuToMaster(sku, my){
 
 // strict: Mulai only with an SKU that exists in Master_SKU
 function updateStart(){
+  if (S.adding){ el('btnStart').disabled = !(S.sku && S.sku.found); return; }       // adding a PART
+  if (S.mode === 'RETUR' && S.multi){ el('btnStart').disabled = !!S.c; return; }     // package: no SKU yet
   el('btnStart').disabled = !!S.c || !(S.sku && S.sku.found);
 }
 
 /* ===== case flow ===== */
+// checks the reference field; returns {refType, ref} or null (after showing why)
+function readRefInput(){
+  let refType = S.temp ? 'TEMP' : S.refType, ref = '';
+  if (S.temp) return {refType, ref};
+  const problem = refProblem();
+  if (problem){ toast(problem, 6000); el('ref').focus(); return null; }
+  ref = digits(el('ref').value);
+  if (!ref){ toast('Isi / scan nomor referensi dulu'); el('ref').focus(); return null; }
+  el('ref').value = ref;
+  if (refType === 'INV' && looksCaseId(ref)){
+    toast('⛔ Nomor 00… adalah Case ID — Unboxing Retur pakai nomor invoice', 6000);
+    el('ref').focus(); return null;
+  }
+  if (!REF[refType].re.test(ref)){
+    toast(REF[refType].label + ' "' + refText(refType, ref) + '" salah format — harus ' + REF[refType].hint, 6000);
+    el('ref').focus(); return null;
+  }
+  return {refType, ref};
+}
+
 async function startCase(){
+  if (S.adding) return startPart();
   if (S.c) return;
+  if (S.mode === 'RETUR' && S.multi) return startPackage();
   if (!S.sku){ toast('Tekan OK di SKU dulu'); return; }
   if (!S.sku.found){ toast('Tambahkan SKU ke Master_SKU dulu'); return; }
   const sku = S.sku.sku, desc = S.sku.desc;
-  let refType = S.temp ? 'TEMP' : S.refType, ref = '';
-  if (!S.temp){
-    const problem = refProblem();
-    if (problem){ toast(problem, 6000); el('ref').focus(); return; }
-    ref = digits(el('ref').value);
-    if (!ref){ toast('Isi / scan nomor referensi dulu'); el('ref').focus(); return; }
-    el('ref').value = ref;
-  }
-  if (!S.temp && refType === 'INV' && looksCaseId(ref)){
-    toast('⛔ Nomor 00… adalah Case ID — Unboxing Retur pakai nomor invoice', 6000);
-    el('ref').focus(); return;
-  }
-  if (!S.temp && !REF[refType].re.test(ref)){
-    toast(REF[refType].label + ' "' + refText(refType, ref) + '" salah format — harus ' + REF[refType].hint, 6000);
-    el('ref').focus(); return;
-  }
+  const rr = readRefInput(); if (!rr) return;
+  const refType = rr.refType, ref = rr.ref;
   S.scanning = false; el('btnStart').disabled = true;
   try {
     const r = await api('start', {refType, ref, sku, desc, mode: S.mode, operator: S.operator});
@@ -666,8 +722,7 @@ async function startCase(){
     el('labelNote').classList.toggle('hide', !S.needLabel);
     lockForLabel();
     el('stepSetup').classList.add('hide'); el('stepCase').classList.remove('hide');
-    const ok = await openCamera();
-    el('liveCtl').classList.toggle('hide', !ok); el('fallbackCtl').classList.toggle('hide', ok);
+    S.camOk = await openCamera(); camControls();
     if (r.mode === 'RETUR' && !S.needLabel) toast('Retur: mulai rekam SEBELUM paket dibuka, rekam tanpa putus', 5000);
   } catch(e){ toast('Gagal mulai: ' + e.message, 5000); }
   updateStart();
@@ -676,10 +731,181 @@ async function startCase(){
 // RTN cases: Rekam / Video / Selesai stay locked until the first (label) photo
 function lockForLabel(){
   el('btnRec').disabled = S.needLabel; el('btnFVideo').disabled = S.needLabel; el('btnFinish').disabled = S.needLabel;
+  pkgButtons();
 }
 function labelPhotoTaken(){
   if (!S.needLabel) return;
   S.needLabel = false; el('labelNote').classList.add('hide'); lockForLabel();
+  if (S.pkg && S.c === S.pkgCtx){ camControls(); if (!S.pkg.parts.length) openAddPart(); }
+}
+
+/* ===== retur package: several SKUs in one invoice ===== */
+function showCaseHeader(c, tag){
+  el('caseTag').textContent = tag;
+  el('caseTag').className = 'tag retur';
+  el('caseTitle').textContent = c.isPkg ? c.ref + ' · ' + S.pkg.parts.length + ' part' : c.ref + ' · PART ' + c.part;
+  el('caseInfo').textContent = c.isPkg ? S.pkg.name : c.name;
+  el('folderLink').href = c.folderUrl;
+}
+
+async function startPackage(){
+  const rr = readRefInput(); if (!rr) return;
+  S.scanning = false; el('btnStart').disabled = true;
+  try {
+    const r = await api('startPkg', {refType: rr.refType, ref: rr.ref, operator: S.operator});
+    S.pkg = r;
+    // package-level files: "<ref> (RETUR) - <tanggal> - PAKET_V1.mp4"
+    S.pkgCtx = {isPkg: true, mode: 'RETUR', ref: r.ref, refType: r.refType, row: r.row, name: r.name + ' - PAKET',
+                folderId: r.folderId, folderUrl: r.folderUrl, sig: r.sig, sku: '', desc: ''};
+    S.c = S.pkgCtx; S.photos = r.photos || 0; S.videos = r.videos || 0;
+    showCaseHeader(S.c, 'UNBOXING RETUR · BEBERAPA SKU PART' + (r.refType === 'TEMP' ? ' · INVOICE BELUM ADA' : ''));
+    S.needLabel = r.refType === 'TEMP' && !r.resumed;      // unreadable invoice: one label photo in the invoice folder first
+    el('labelNote').classList.toggle('hide', !S.needLabel);
+    el('pkgBox').classList.remove('hide'); el('btnFinish').classList.add('hide');
+    renderParts(); lockForLabel();
+    el('stepSetup').classList.add('hide'); el('stepCase').classList.remove('hide');
+    S.camOk = await openCamera();
+    camControls();
+    toast(r.resumed ? 'Melanjutkan ' + r.ref + ' — ' + r.parts.length + ' part sudah tercatat'
+                    : r.ref + ': tambahkan PART 1', 4000);
+    if (!S.needLabel && !r.parts.length) openAddPart();    // straight to the first part
+  } catch(e){ toast('Gagal mulai: ' + e.message, 6000); }
+  updateStart();
+}
+
+function renderParts(){
+  const box = el('partList'); box.innerHTML = '';
+  const parts = S.pkg ? S.pkg.parts : [];
+  if (!parts.length){ const d = document.createElement('div'); d.className = 'prow empty'; d.textContent = 'Belum ada part'; box.appendChild(d); }
+  parts.forEach(p => {
+    const d = document.createElement('div');
+    const active = S.c && S.c.part === p.n;
+    d.className = 'prow' + (active ? ' act' : '');
+    d.innerHTML = '<b></b><span class="d"></span><span class="c"></span>';
+    d.querySelector('b').textContent = 'PART ' + p.n;
+    d.querySelector('.d').textContent = p.sku + ' ' + p.desc;
+    d.querySelector('.c').textContent = active ? 'sedang difoto' : '✔ ' + p.photos + ' foto · ' + p.videos + ' video';
+    box.appendChild(d);
+  });
+  el('btnAddPart').textContent = '＋ Tambah SKU part (PART ' + (parts.length + 1) + ')';
+  pkgButtons();
+}
+
+// camera buttons: always for a PART; on the invoice level only the label photo of an unreadable invoice
+function camControls(){
+  const onPkg = S.pkg && S.c === S.pkgCtx;
+  const show = !onPkg || S.needLabel;
+  el('liveCtl').classList.toggle('hide', !show || !S.camOk); el('fallbackCtl').classList.toggle('hide', !show || S.camOk);
+  el('btnRec').classList.toggle('hide', onPkg); el('btnFVideo').classList.toggle('hide', onPkg);
+}
+
+// which package buttons are usable right now
+function pkgButtons(){
+  if (!S.pkg) return;
+  const onPkg = S.c === S.pkgCtx;
+  const parts = S.pkg.parts.length;
+  const showMain = onPkg && !S.adding;
+  el('btnAddPart').classList.toggle('hide', !showMain); el('btnCloseInv').classList.toggle('hide', !showMain);
+  let hint = '';
+  if (S.needLabel) hint = 'Ambil foto label / paket dulu.';
+  else if (S.rec) hint = 'Stop rekaman dulu.';
+  else if (!parts) hint = 'Tambahkan SKU part pertama.';
+  el('btnAddPart').disabled = !!(S.needLabel || S.rec);
+  el('btnCloseInv').disabled = !!(S.needLabel || S.rec || !parts);
+  el('pkgHint').textContent = showMain ? hint : '';
+}
+
+function openAddPart(){
+  if (!S.pkg || S.c !== S.pkgCtx || S.rec) return;
+  S.adding = true;
+  const box = el('addPart');
+  box.appendChild(el('skuBlock')); box.appendChild(el('btnStart'));        // reuse the SKU + OK block
+  el('skuBlock').classList.remove('hide');
+  el('addPartTitle').textContent = 'PART ' + (S.pkg.parts.length + 1) + ' — SKU berikutnya';
+  el('btnStart').textContent = 'Mulai PART ' + (S.pkg.parts.length + 1);
+  el('sku').value = ''; resetSku();
+  box.classList.remove('hide'); pkgButtons(); el('sku').focus();
+}
+
+function closeAddPart(){
+  S.adding = false;
+  const setup = el('stepSetup');
+  setup.appendChild(el('skuBlock')); setup.appendChild(el('btnStart'));    // back to the form
+  el('skuBlock').classList.toggle('hide', S.multi);
+  el('btnStart').textContent = S.multi ? 'Mulai invoice (beberapa part)' : 'Mulai dokumentasi';
+  el('addPart').classList.add('hide');
+  el('sku').value = ''; resetSku();
+}
+function cancelAddPart(){ closeAddPart(); pkgButtons(); }
+
+async function startPart(){
+  if (!S.sku || !S.sku.found){ toast('Tekan OK di SKU dulu'); return; }
+  el('btnStart').disabled = true;
+  try {
+    const p = await api('startPart', {row: S.pkg.row, folderId: S.pkg.folderId, sig: S.pkg.sig, sku: S.sku.sku, operator: S.operator});
+    S.pkg._p = S.photos; S.pkg._v = S.videos;                              // keep the package counters
+    S.c = Object.assign(p, {mode: 'RETUR'}); S.photos = 0; S.videos = 0;
+    S.pkg.parts.push({n: p.part, sku: p.sku, desc: p.desc, photos: 0, videos: 0});
+    closeAddPart();
+    showCaseHeader(S.c, 'UNBOXING RETUR · PART ' + p.part); camControls();
+    el('btnFinish').textContent = '✅ Selesai PART ' + p.part; el('btnFinish').classList.remove('hide'); el('btnFinish').disabled = false;
+    renderParts();
+    toast('PART ' + p.part + ': foto & video ' + p.sku, 4000);
+  } catch(e){ toast('Gagal: ' + e.message, 6000); updateStart(); }
+}
+
+async function finishPart(){
+  const c = S.c;
+  el('btnFinish').disabled = true; el('btnFinish').textContent = 'Menunggu upload selesai…';
+  const mine = S.uploaders.filter(u => u.c === c);
+  await Promise.all(mine.map(u => u.chain));
+  const failed = mine.filter(u => u.failed).length;
+  const status = failed ? ('GAGAL ' + failed + ' FILE') : (mine.length ? 'OK' : 'KOSONG');
+  try { await api('finish', {row: c.row, ref: c.ref, photos: S.photos, videos: S.videos, status}); }
+  catch(e){ toast('Log gagal: ' + e.message, 5000); }
+  const part = S.pkg.parts.find(x => x.n === c.part);
+  if (part){ part.photos = S.photos; part.videos = S.videos; }
+  S.c = S.pkgCtx; S.photos = S.pkg._p || 0; S.videos = S.pkg._v || 0;  // back to the package
+  showCaseHeader(S.c, 'UNBOXING RETUR · BEBERAPA SKU PART' + (S.pkg.refType === 'TEMP' ? ' · INVOICE BELUM ADA' : ''));
+  el('btnFinish').classList.add('hide'); el('btnFinish').textContent = '✅ Selesai'; camControls();
+  renderParts();
+  toast(failed ? failed + ' file gagal upload — tekan "Simpan backup"!' : 'PART ' + c.part + ' selesai ✔', 4000);
+}
+
+// "Selesai invoice": tap twice — locks the invoice and names the parts "PART k dari N"
+async function closeInvoice(){
+  if (!S.pkg || S.c !== S.pkgCtx || S.rec) return;
+  const n = S.pkg.parts.length;
+  if (!n){ toast('Tambahkan minimal 1 SKU dulu'); return; }
+  if (Date.now() - S.closeArm > 5000){
+    S.closeArm = Date.now();
+    toast('Tekan "Selesai invoice" sekali lagi untuk mengunci ' + S.pkg.ref + ' dengan ' + n + ' part. Setelah ini tidak bisa ditambah.', 5000);
+    return;
+  }
+  S.closeArm = 0;
+  el('btnCloseInv').disabled = true; el('btnCloseInv').textContent = 'Menyimpan…';
+  const mine = S.uploaders.filter(u => u.c === S.pkgCtx);
+  await Promise.all(S.uploaders.map(u => u.chain));
+  const failed = mine.filter(u => u.failed).length;
+  try {
+    const r = await api('closePkg', {row: S.pkg.row, folderId: S.pkg.folderId, sig: S.pkg.sig, photos: S.photos, videos: S.videos,
+                                     status: failed ? 'GAGAL ' + failed + ' FILE' : 'OK'});
+    toast('Selesai ✔ ' + S.pkg.ref + ' — ' + r.parts + ' part', 5000);
+    S.pkg = null; S.pkgCtx = null; S.c = null;
+    el('pkgBox').classList.add('hide'); el('btnFinish').classList.remove('hide');
+    S.pkg = null; camControls();
+    resetForm();
+  } catch(e){ toast('Gagal: ' + e.message, 6000); }
+  el('btnCloseInv').textContent = '✅ Selesai invoice'; pkgButtons();
+}
+
+function resetForm(){
+  S.okOdd = ''; S.needLabel = false;
+  el('ref').value = ''; el('sku').value = ''; resetSku(); setTemp(false); showRefErr();
+  el('labelNote').classList.add('hide');
+  el('stepCase').classList.add('hide'); el('stepSetup').classList.remove('hide');
+  el('btnFinish').disabled = false; el('btnFinish').textContent = '✅ Selesai';
+  updateStart();
 }
 
 function fname(tag, ext){ return S.c.name + '_' + tag + '.' + ext; }
@@ -720,7 +946,7 @@ function startRec(){
   rec.onstop = () => { u.finish(); cs.getTracks().forEach(t => t.stop()); };
   rec.start(1000);  // hand a piece to the uploader every second
   S.rec = rec; S.recStart = Date.now();
-  el('btnRec').textContent = '⏹ Stop'; el('recDot').style.display = 'block'; el('btnFinish').disabled = true;
+  el('btnRec').textContent = '⏹ Stop'; el('recDot').style.display = 'block'; el('btnFinish').disabled = true; pkgButtons();
   S.recTimer = setInterval(() => {
     const s = Math.floor((Date.now() - S.recStart) / 1000);
     el('recDot').textContent = '● REC ' + pad(Math.floor(s / 60)) + ':' + pad(s % 60);
@@ -730,7 +956,7 @@ function startRec(){
 function stopRec(){
   if (!S.rec) return;
   S.rec.stop(); S.rec = null; clearInterval(S.recTimer);
-  el('btnRec').textContent = '⏺ Rekam'; el('recDot').style.display = 'none'; el('btnFinish').disabled = false;
+  el('btnRec').textContent = '⏺ Rekam'; el('recDot').style.display = 'none'; el('btnFinish').disabled = false; pkgButtons();
 }
 
 function nativeFile(inp, kind){
@@ -740,11 +966,13 @@ function nativeFile(inp, kind){
   const n = kind === 'P' ? ++S.photos : ++S.videos;
   const u = new Uploader(fname(kind + n, ext), f.type || (kind === 'P' ? 'image/jpeg' : 'video/mp4'));
   u.push(f); u.finish();
-  if (kind === 'P') labelPhotoTaken();
+  if (kind === 'P') labelPhotoTaken(); else pkgButtons();
 }
 
 async function finishCase(){
   if (!S.c || S.rec) return;
+  if (S.c.part) return finishPart();
+  if (S.c.isPkg) return;
   const c = S.c;
   el('btnFinish').disabled = true; el('btnFinish').textContent = 'Menunggu upload selesai…';
   const mine = S.uploaders.filter(u => u.c === c);
@@ -754,11 +982,8 @@ async function finishCase(){
   try { await api('finish', {row: c.row, ref: c.ref, photos: S.photos, videos: S.videos, status}); }
   catch(e){ toast('Log gagal: ' + e.message, 5000); }
   toast(failed ? (failed + ' file gagal upload — tekan "Simpan backup"!') : 'Selesai ✔ ' + c.ref, 5000);
-  S.c = null; S.okOdd = ''; S.needLabel = false;
-  el('ref').value = ''; el('sku').value = ''; resetSku(); setTemp(false); showRefErr();
-  el('labelNote').classList.add('hide');
-  el('stepCase').classList.add('hide'); el('stepSetup').classList.remove('hide');
-  el('btnFinish').disabled = false; el('btnFinish').textContent = '✅ Selesai';
+  S.c = null;
+  resetForm();
 }
 
 /* ===== uploader =====
@@ -976,10 +1201,15 @@ function renderResults(rows, title, note){
       t.textContent = r.mode + ' · ' + (r.refType === 'TEMP' ? 'INVOICE BELUM ADA' : r.fix ? 'INVOICE SALAH (CASE ID)' : (REF[r.refType] ? REF[r.refType].label : r.refType));
       t.classList.add(r.mode === 'QC' ? 'qc' : 'retur');
       d.querySelector('b').textContent = r.name;
-      d.querySelector('.muted').textContent = r.time + ' · ' + r.user + ' · ' + r.photos + ' foto, ' + r.videos + ' video · ' + r.status +
+      d.querySelector('.muted').textContent = (r.part ? r.part + ' · ' : '') + r.time + ' · ' + r.user + ' · ' + r.photos + ' foto, ' + r.videos + ' video · ' + r.status +
         (r.tempId ? ' · dulu ' + r.tempId : '') + (r.fix ? ' · Case ID ' + r.ref.slice(3) + ' tercatat sebagai invoice' : '');
       d.querySelector('a').href = r.url;
       d.querySelector('button').onclick = () => share(r.folderId, r.sig, d.querySelector('input'));
+      if (r.parentUrl){
+        const a = document.createElement('a'); a.className = 'btn sm'; a.target = '_blank'; a.rel = 'noopener';
+        a.href = r.parentUrl; a.textContent = 'Folder invoice ↗';
+        d.querySelector('.btns').insertBefore(a, d.querySelector('.btns').children[1]);
+      }
       if (r.refType === 'TEMP' || r.fix){
         const b = document.createElement('button'); b.className = 'btn sm navy'; b.textContent = r.fix ? '✏️ Perbaiki invoice' : '✏️ Lengkapi invoice';
         b.onclick = () => openComplete(d, r, b);
