@@ -2104,6 +2104,12 @@ function renderResults(rows, title, note) {
         b.textContent = r.fix ? '✏️ Perbaiki invoice' : '✏️ Lengkapi invoice';
         b.onclick = () => openComplete(d, r, b);
         d.querySelector('.btns').appendChild(b);
+      } else if (!/^PART/.test(r.part) && r.status !== 'DUPLIKAT') {
+        const b = document.createElement('button');
+        b.className = 'btn sm';
+        b.textContent = '✏️ Edit ' + (r.mode === 'QC' ? 'Case ID' : 'invoice');
+        b.onclick = () => openComplete(d, r, b, true);
+        d.querySelector('.btns').appendChild(b);
       }
       card.appendChild(d);
     });
@@ -2404,24 +2410,42 @@ function addClaimBtn(d, r) {
   if (btns) btns.appendChild(b);
 }
 
-function openComplete(d, r, trigger) {
+function openComplete(d, r, trigger, edit) {
   if (d.querySelector('.lk')) return;
+  const type = MODE_REF[r.mode], R = REF[type], isInv = type === 'INV';
   const box = document.createElement('div');
   box.className = 'lk';
-  box.innerHTML = '<span class="lbl">No. Invoice asli</span>' + '<div class="row"><div class="pfx"><span>INV</span><input type="text" inputmode="numeric" autocomplete="off" placeholder="294205644"></div>' + '<button class="btn pri" style="flex:0 0 auto">Simpan</button></div>';
-  const inp = box.querySelector('input'), save = box.querySelector('.row > button');
+  box.innerHTML = '<span class="lbl"></span>' + '<div class="row"><div class="pfx"><span></span><input type="text" inputmode="numeric" autocomplete="off"></div>' + '<button class="btn pri" style="flex:0 0 auto">Simpan</button></div><div class="hint"></div>';
+  box.querySelector('.lbl').textContent = edit ? isInv ? 'Invoice yang benar' : 'Case ID yang benar' : 'No. Invoice asli';
+  const pfx = box.querySelector('.pfx span');
+  if (isInv) pfx.textContent = 'INV'; else pfx.remove();
+  const inp = box.querySelector('input'), save = box.querySelector('.row > button'), hint = box.querySelector('.hint');
+  inp.placeholder = R.ph;
+  if (edit) inp.value = isInv ? String(r.ref).replace(/^INV/, '') : r.ref;
+  hint.textContent = edit ? 'Folder, nama file & Log ikut diganti' + (/^PAKET/.test(r.part) ? ' (semua part)' : '') + '. Teks stamp di foto/video tidak berubah.' : '';
   inp.oninput = () => {
     const v = digits(inp.value);
     if (inp.value !== v) inp.value = v;
   };
   save.onclick = async () => {
     const v = digits(inp.value);
-    if (!REF.INV.re.test(v)) {
-      toast('Isi nomor invoice (angka setelah INV)');
+    if (!R.re.test(v)) {
+      toast((isInv ? 'Isi nomor invoice (' : 'Isi Case ID (') + R.hint + ')');
       return;
     }
-    if (looksCaseId(v)) {
+    if (isInv && looksCaseId(v)) {
       toast('⛔ ' + v + ' adalah Case ID (00…), bukan invoice');
+      return;
+    }
+    const full = (isInv ? 'INV' : '') + v;
+    if (edit && full === r.ref) {
+      toast('Nomor masih sama');
+      return;
+    }
+    if (edit && save.dataset.arm !== full) {
+      save.dataset.arm = full;
+      save.textContent = 'Yakin? Simpan';
+      toast(r.ref + ' → ' + full + ' — tekan sekali lagi untuk simpan', 4e3);
       return;
     }
     save.disabled = true;
@@ -2430,18 +2454,23 @@ function openComplete(d, r, trigger) {
         row: r.row,
         folderId: r.folderId,
         sig: r.sig,
-        refType: 'INV',
-        ref: v
+        refType: type,
+        ref: v,
+        edit: !!edit
       });
       d.querySelector('b').textContent = res.name;
-      d.querySelector('.tag').textContent = r.mode + ' · Invoice';
+      d.querySelector('.tag').textContent = r.mode + ' · ' + R.label;
+      r.ref = res.ref;
+      r.name = res.name;
       box.remove();
-      trigger.remove();
-      toast('Invoice disimpan: ' + res.ref, 5e3);
+      if (!edit) trigger.remove();
+      toast((isInv ? 'Invoice' : 'Case ID') + ' disimpan: ' + res.ref + (res.rows > 1 ? ' (' + res.rows + ' baris)' : ''), 5e3);
       loadSummary(true);
     } catch (e) {
-      toast('Gagal: ' + e.message, 5e3);
+      toast('Gagal: ' + e.message, 6e3);
       save.disabled = false;
+      save.textContent = 'Simpan';
+      delete save.dataset.arm;
     }
   };
   d.appendChild(box);
