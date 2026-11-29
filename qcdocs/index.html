@@ -7,14 +7,18 @@
 <title>QC Docs · DC Cikupa</title>
 <link rel="icon" type="image/png" href="https://drive.google.com/thumbnail?id=1TYIzvUuXlTrr_QlNVTkNmAWCFErv4nsw&sz=w64">
 <script>
-  (function(){ var t; try { t = localStorage.getItem('qc_theme'); } catch(e){}
-    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    document.documentElement.dataset.theme = t; })();
+(function() {
+  var t;
+  try {
+    t = localStorage.getItem('qc_theme');
+  } catch (e) {}
+  if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
 <style>
-/* same palette & components as the DC Info Portal */
 :root{--navy:#023876;--navy2:#0a4a96;--red:#e31e43;--yellow:#f8d700;--bg:#f3f5f9;--card:#fff;--text:#14213d;--muted:#5f6b80;--line:#dde3ee;--soft:#eaf0f8;--warnBg:#fff7cc;--warnT:#6b5900;
       --okc:#1a9b4a;--badc:#e31e43;--warnc:#b07d00;
       --accent:#023876;--head:#023876;--field:#fff;--seg:#e4e9f2;--segOn:#fff;--okBg:#f2fbf5;--returBg:#fff3b0;--returT:#5c4b00;color-scheme:light}
@@ -109,6 +113,23 @@ input[readonly]{background:var(--soft)}
 .claim{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px}
 .claim .row{margin-top:4px}
 .claim input{font-size:12.5px;padding:8px 10px}
+.shots{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px}
+.shot{position:relative;flex:0 0 64px;height:64px;border-radius:8px;overflow:hidden;border:2px solid var(--line);cursor:pointer;padding:0;background:var(--soft)}
+.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.shot span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:10px;font-weight:800;text-align:center;padding:1px}
+.shot.new{border-color:var(--red)}
+.shot .mk{position:absolute;top:2px;right:2px;background:var(--red);color:#fff;font-size:9px;font-weight:800;border-radius:4px;padding:0 3px}
+.med{position:fixed;inset:0;z-index:30;background:#0b1220;color:#fff;display:flex;flex-direction:column;gap:8px;padding:10px}
+.med .medtop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.med .medtop small{color:#9aa6bd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.medcv{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#medCanvas{max-width:100%;max-height:100%;touch-action:none;border-radius:8px;background:#000}
+.medtools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.medtools button{font:inherit;font-size:13px;font-weight:700;padding:10px 4px;border-radius:10px;border:1px solid #2b3a55;background:#16213a;color:#dbe6ff;cursor:pointer}
+.medtools button.on{background:var(--red);border-color:var(--red);color:#fff}
+.med .row .btn{background:#16213a;border-color:#2b3a55;color:#dbe6ff}
+.med .row .btn.ok{background:var(--okc);border-color:var(--okc);color:#fff}
+.med input{background:#0f1726;color:#fff;border-color:#2b3a55}
 .sumhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .sumhead h3{margin:0}
 .sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -173,8 +194,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
 
 <div class="wrap">
 
-  <!-- login: PIN + operator -->
-  <section id="pLogin" class="card codebox lift">
+    <section id="pLogin" class="card codebox lift">
     <h3>Masuk</h3>
     <p class="muted" style="margin:0 0 10px">Masukkan PIN DC, lalu pilih nama operator. Cukup sekali per HP.</p>
     <span class="lbl">PIN DC</span>
@@ -246,6 +266,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
         <h3 id="caseTitle" style="margin-top:6px"></h3>
         <p class="muted" id="caseInfo" style="margin:0 0 10px;word-break:break-word"></p>
         <div id="labelNote" class="notice hide">📸 Ambil <b>foto close-up label / paket</b> dulu — tombol Rekam &amp; Selesai aktif setelah foto pertama.</div>
+        <div id="shotBox" class="hide">
+          <span class="lbl">Foto retur — ketuk untuk memberi tanda</span>
+          <div class="shots" id="shotStrip"></div>
+          <button class="btn navy full" style="margin:4px 0 8px" onclick="markLast()">✏️ Tandai foto terakhir</button>
+        </div>
         <div id="liveCtl" class="row">
           <button class="btn" id="btnPhoto" onclick="takePhoto()">📸 Foto</button>
           <button class="btn pri" id="btnRec" onclick="toggleRec()">⏺ Rekam</button>
@@ -306,65 +331,163 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
 
   <footer>QC Docs · DC Cikupa</footer>
 </div>
+<div id="markEd" class="med hide">
+  <div class="medtop"><b>Tandai foto</b><small id="medName"></small></div>
+  <div class="medcv"><canvas id="medCanvas"></canvas></div>
+  <div id="medText" class="row hide"><input type="text" id="medTextIn" placeholder="Ketik teks, lalu OK" maxlength="40" autocomplete="off">
+    <button class="btn navy" style="flex:0 0 auto" onclick="medAddText()">OK</button></div>
+  <div class="medtools" id="medTools">
+    <button data-t="circle" class="on">◯ Lingkar</button><button data-t="arrow">↗ Panah</button>
+    <button data-t="pen">✎ Coret</button><button data-t="text">T Teks</button>
+  </div>
+  <div class="row"><button class="btn" onclick="medUndo()">↶ Undo</button><button class="btn" onclick="medClose()">Batal</button>
+    <button class="btn ok" onclick="medSave()">✔ Simpan tanda</button></div>
+</div>
 <div id="toast"></div>
 
 <script>
-/* ===== settings ===== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwyCQ8MkkoeWSVQ5MeZFBWK9LyMCAnDxtC92yrzQG1t1XpuSa12FiaGRO3GxeansKW51g/exec';  // https://script.google.com/macros/s/…/exec
-const SITE    = 'DC CIKUPA';
-const CHUNK   = 5 * 1024 * 1024;   // upload piece size, must be a multiple of 256 KB
-const BITRATE = 1200000;           // ~1.2 Mbps ≈ 9 MB per minute of video
-const FPS     = 25;
-// strict: QC uses Case ID only, Unboxing Retur uses Invoice only
+const API_URL = 'https://script.google.com/macros/s/AKfycbwyCQ8MkkoeWSVQ5MeZFBWK9LyMCAnDxtC92yrzQG1t1XpuSa12FiaGRO3GxeansKW51g/exec';
+
+const SITE = 'DC CIKUPA';
+
+const CHUNK = 5 * 1024 * 1024;
+
+const BITRATE = 12e5;
+
+const FPS = 25;
+
 const REF = {
-  CASE: {label: 'Case ID', re: /^00\d{8}$/, hint: '00 + 8 angka (10 digit)', ph: '00xxxxxxxx'},
-  INV:  {label: 'Invoice', re: /^\d{4,}$/,  hint: 'angka setelah INV',        ph: '294205644'}
+  CASE: {
+    label: 'Case ID',
+    re: /^00\d{8}$/,
+    hint: '00 + 8 angka (10 digit)',
+    ph: '00xxxxxxxx'
+  },
+  INV: {
+    label: 'Invoice',
+    re: /^\d{4,}$/,
+    hint: 'angka setelah INV',
+    ph: '294205644'
+  }
 };
-const looksCaseId = v => /^00/.test(v);     // anything starting with 00 is a Case ID, never an invoice
-const MODE_REF = {QC: 'CASE', RETUR: 'INV'};
+
+const looksCaseId = v => /^00/.test(v);
+
+const MODE_REF = {
+  QC: 'CASE',
+  RETUR: 'INV'
+};
+
 const SKU_RE = /^X?\d{4,}$/, SKU_HINT = '10486930 / X000000';
 
-/* ===== state ===== */
-const S = {mode:'QC', c:null, stream:null, raf:0, rec:null, recStart:0, recTimer:0,
-           photos:0, videos:0, uploaders:[], pin:'', operator:'', scanning:false, wake:null,
-           proxy:false, directOk:false, okOdd:'', refType:'CASE', temp:false, sku:null, needLabel:false,
-           multi:false, pkg:null, pkgCtx:null, adding:false, closeArm:0};
+const S = {
+  mode: 'QC',
+  c: null,
+  stream: null,
+  raf: 0,
+  rec: null,
+  recStart: 0,
+  recTimer: 0,
+  photos: 0,
+  videos: 0,
+  uploaders: [],
+  pin: '',
+  operator: '',
+  scanning: false,
+  wake: null,
+  proxy: false,
+  directOk: false,
+  okOdd: '',
+  refType: 'CASE',
+  temp: false,
+  sku: null,
+  needLabel: false,
+  multi: false,
+  pkg: null,
+  pkgCtx: null,
+  adding: false,
+  closeArm: 0
+};
+
 const el = id => document.getElementById(id);
 
-/* ===== small helpers ===== */
-function toast(m, ms){ const t = el('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms || 3000); }
-function pad(n){ return String(n).padStart(2, '0'); }
-function nowStr(){ const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); }
-function modeLabel(m){ return m === 'QC' ? 'QC MARKETPLACE DC' : 'UNBOXING RETUR'; }
-// reference number only: drops an INV prefix if typed/scanned, keeps the digits (and leading zeros)
-function digits(v){ return cleanCode(v).replace(/^INV/, '').replace(/\D/g, ''); }
-// reads a scanned barcode as the expected reference type, or '' if it isn't one
-function readRef(raw, t){
+function toast(m, ms) {
+  const t = el('toast');
+  t.textContent = m;
+  t.style.display = 'block';
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.style.display = 'none', ms || 3e3);
+}
+
+function pad(n) {
+  return String(n).padStart(2, '0');
+}
+
+function nowStr() {
+  const d = new Date;
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+function modeLabel(m) {
+  return m === 'QC' ? 'QC MARKETPLACE DC' : 'UNBOXING RETUR';
+}
+
+function digits(v) {
+  return cleanCode(v).replace(/^INV/, '').replace(/\D/g, '');
+}
+
+function readRef(raw, t) {
   const c = cleanCode(raw);
   if (t === 'CASE') return REF.CASE.re.test(c) ? c : '';
   if (/^INV\d{4,}$/.test(c)) return c.slice(3);
-  if (/^\d{4,}$/.test(c) && !REF.CASE.re.test(c) && !/^121\d{5}$/.test(c)) return c;   // bare invoice number, not a Case ID / SO
+  if (/^\d{4,}$/.test(c) && !REF.CASE.re.test(c) && !/^121\d{5}$/.test(c)) return c;
   return '';
 }
-function refText(t, v){ return t === 'INV' ? 'INV' + v : v; }
-function refStamp(c){
-  return c.refType === 'CASE' ? 'CASE ID ' + c.ref
-       : c.refType === 'TEMP' ? c.ref + ' (INVOICE TIDAK TERBACA)'
-       : c.ref;
-}
-function cleanCode(v){ return String(v || '').trim().toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9\-_\/\.]/g, ''); }
-function mb(n){ return (n / 1048576).toFixed(1) + ' MB'; }
-function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
-function store(k, v){ try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} }
-function load(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
 
-/* ===== backend call ===== */
-async function api(action, data){
-  // text/plain keeps this a "simple" request, so Apps Script needs no CORS preflight
+function refText(t, v) {
+  return t === 'INV' ? 'INV' + v : v;
+}
+
+function refStamp(c) {
+  return c.refType === 'CASE' ? 'CASE ID ' + c.ref : c.refType === 'TEMP' ? c.ref + ' (INVOICE TIDAK TERBACA)' : c.ref;
+}
+
+function cleanCode(v) {
+  return String(v || '').trim().toUpperCase().replace(/\s+/g, '').replace(/[^A-Z0-9\-_\/\.]/g, '');
+}
+
+function mb(n) {
+  return (n / 1048576).toFixed(1) + ' MB';
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function store(k, v) {
+  try {
+    v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+  } catch (e) {}
+}
+
+function load(k) {
+  try {
+    return localStorage.getItem(k) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+async function api(action, data) {
   const r = await fetch(API_URL, {
     method: 'POST',
-    headers: {'Content-Type': 'text/plain;charset=utf-8'},
-    body: JSON.stringify(Object.assign({action: action, pin: S.pin}, data || {}))
+    headers: {
+      'Content-Type': 'text/plain;charset=utf-8'
+    },
+    body: JSON.stringify(Object.assign({
+      action: action,
+      pin: S.pin
+    }, data || {}))
   });
   if (!r.ok) throw new Error('Server ' + r.status);
   const j = await r.json();
@@ -372,97 +495,153 @@ async function api(action, data){
   return j.data;
 }
 
-/* ===== start-up & login ===== */
 window.onload = async () => {
-  el('pin').addEventListener('keydown', e => { if (e.key === 'Enter') checkPin(); });
+  el('pin').addEventListener('keydown', e => {
+    if (e.key === 'Enter') checkPin();
+  });
   el('ref').addEventListener('input', onRefInput);
-  el('ref').addEventListener('keydown', e => { if (e.key === 'Enter') el('sku').focus(); });
+  el('ref').addEventListener('keydown', e => {
+    if (e.key === 'Enter') el('sku').focus();
+  });
   el('sku').addEventListener('input', resetSku);
-  el('sku').addEventListener('keydown', e => { if (e.key === 'Enter') confirmSku(); });
+  el('sku').addEventListener('keydown', e => {
+    if (e.key === 'Enter') confirmSku();
+  });
   setRefType(MODE_REF[S.mode]);
-  el('q').addEventListener('keydown', e => { if (e.key === 'Enter') find(); });
+  el('q').addEventListener('keydown', e => {
+    if (e.key === 'Enter') find();
+  });
   applyTheme(document.documentElement.dataset.theme || 'light');
-  updNet(); window.addEventListener('online', updNet); window.addEventListener('offline', updNet);
-
-  if (API_URL.indexOf('https://') !== 0){ toast('API_URL belum diisi di index.html', 8000); return; }
+  updNet();
+  window.addEventListener('online', updNet);
+  window.addEventListener('offline', updNet);
+  if (API_URL.indexOf('https://') !== 0) {
+    toast('API_URL belum diisi di index.html', 8e3);
+    return;
+  }
   const pin = load('qc_pin'), op = load('qc_operator');
-  if (pin){
-    S.pin = pin; el('pin').value = pin;
+  if (pin) {
+    S.pin = pin;
+    el('pin').value = pin;
     try {
       const info = await api('info');
-      if (op && info.operators.indexOf(op) >= 0){ enterApp(op); return; }
+      if (op && info.operators.indexOf(op) >= 0) {
+        enterApp(op);
+        return;
+      }
       showOperators(info.operators);
-    } catch(e){ toast(e.message, 5000); }
+    } catch (e) {
+      toast(e.message, 5e3);
+    }
   }
 };
 
-async function checkPin(){
+async function checkPin() {
   S.pin = el('pin').value.trim();
-  if (!S.pin){ toast('Isi PIN'); return; }
+  if (!S.pin) {
+    toast('Isi PIN');
+    return;
+  }
   el('btnPin').disabled = true;
   try {
     const info = await api('info');
     store('qc_pin', S.pin);
     showOperators(info.operators);
-  } catch(e){ toast(e.message, 5000); }
+  } catch (e) {
+    toast(e.message, 5e3);
+  }
   el('btnPin').disabled = false;
 }
 
-function showOperators(list){
-  const sel = el('opSel'); sel.innerHTML = '';
-  if (!list.length){ toast('Daftar operator kosong — isi tab "Operator" di spreadsheet', 6000); return; }
-  list.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); });
-  const last = load('qc_operator'); if (list.indexOf(last) >= 0) sel.value = last;
+function showOperators(list) {
+  const sel = el('opSel');
+  sel.innerHTML = '';
+  if (!list.length) {
+    toast('Daftar operator kosong — isi tab "Operator" di spreadsheet', 6e3);
+    return;
+  }
+  list.forEach(n => {
+    const o = document.createElement('option');
+    o.value = o.textContent = n;
+    sel.appendChild(o);
+  });
+  const last = load('qc_operator');
+  if (list.indexOf(last) >= 0) sel.value = last;
   el('opBox').classList.remove('hide');
 }
 
-function chooseOperator(){
-  const op = el('opSel').value; if (!op) return;
-  store('qc_operator', op); enterApp(op);
+function chooseOperator() {
+  const op = el('opSel').value;
+  if (!op) return;
+  store('qc_operator', op);
+  enterApp(op);
 }
 
-function enterApp(op){
+function enterApp(op) {
   S.operator = op;
-  el('who').textContent = op; el('opChip').classList.remove('hide');
-  el('pLogin').classList.add('hide'); el('pApp').classList.remove('hide');
+  el('who').textContent = op;
+  el('opChip').classList.remove('hide');
+  el('pLogin').classList.add('hide');
+  el('pApp').classList.remove('hide');
 }
 
-function logout(){
-  if (S.c){ toast('Selesaikan dokumentasi dulu'); return; }
+function logout() {
+  if (S.c) {
+    toast('Selesaikan dokumentasi dulu');
+    return;
+  }
   store('qc_operator', null);
-  el('pApp').classList.add('hide'); el('pLogin').classList.remove('hide'); el('opChip').classList.add('hide');
+  el('pApp').classList.add('hide');
+  el('pLogin').classList.remove('hide');
+  el('opChip').classList.add('hide');
 }
 
-// light / dark — remembered per phone
-function applyTheme(t){
+function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   el('themeBtn').textContent = t === 'dark' ? '☀️ Terang' : '🌙 Gelap';
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0a2147' : '#023876';
-}
-function toggleTheme(){
-  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  store('qc_theme', t); applyTheme(t);
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.content = t === 'dark' ? '#0a2147' : '#023876';
 }
 
-function updNet(){ el('net').textContent = navigator.onLine ? 'Online' : 'Offline'; el('netChip').classList.toggle('off', !navigator.onLine); }
+function toggleTheme() {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  store('qc_theme', t);
+  applyTheme(t);
+}
+
+function updNet() {
+  el('net').textContent = navigator.onLine ? 'Online' : 'Offline';
+  el('netChip').classList.toggle('off', !navigator.onLine);
+}
 
 window.addEventListener('beforeunload', e => {
-  if (S.rec || S.uploaders.some(u => !u.done && !u.failed)) { e.preventDefault(); e.returnValue = ''; }
-});
-document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState === 'visible' && S.stream && 'wakeLock' in navigator) {
-    try { S.wake = await navigator.wakeLock.request('screen'); } catch(e){}
+  if (S.rec || S.uploaders.some(u => !u.done && !u.failed)) {
+    e.preventDefault();
+    e.returnValue = '';
   }
 });
 
-function tab(t){
-  el('pCap').classList.toggle('hide', t !== 'cap'); el('pFind').classList.toggle('hide', t !== 'find');
-  el('tabCap').classList.toggle('on', t === 'cap'); el('tabFind').classList.toggle('on', t === 'find');
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && S.stream && 'wakeLock' in navigator) {
+    try {
+      S.wake = await navigator.wakeLock.request('screen');
+    } catch (e) {}
+  }
+});
+
+function tab(t) {
+  el('pCap').classList.toggle('hide', t !== 'cap');
+  el('pFind').classList.toggle('hide', t !== 'find');
+  el('tabCap').classList.toggle('on', t === 'cap');
+  el('tabFind').classList.toggle('on', t === 'find');
   if (t === 'find') loadSummary(false);
 }
-function setMode(m){
+
+function setMode(m) {
   if (S.c) return;
-  S.mode = m; el('mQC').classList.toggle('on', m === 'QC'); el('mRETUR').classList.toggle('on', m === 'RETUR');
+  S.mode = m;
+  el('mQC').classList.toggle('on', m === 'QC');
+  el('mRETUR').classList.toggle('on', m === 'RETUR');
   el('btnNoRef').classList.toggle('hide', m !== 'RETUR');
   el('multiBlock').classList.toggle('hide', m !== 'RETUR');
   if (m !== 'RETUR' && S.temp) setTemp(false);
@@ -470,94 +649,126 @@ function setMode(m){
   setRefType(MODE_REF[m]);
 }
 
-// retur: one SKU (normal case) or one package with several SKUs (PART 1, PART 2, …)
-function setMulti(on){
+function setMulti(on) {
   if (S.c) return;
   S.multi = on;
-  el('q1').classList.toggle('on', !on); el('qN').classList.toggle('on', on);
+  el('q1').classList.toggle('on', !on);
+  el('qN').classList.toggle('on', on);
   el('multiNote').classList.toggle('hide', !on);
   el('skuBlock').classList.toggle('hide', on);
   el('btnStart').textContent = on ? 'Mulai invoice (beberapa part)' : 'Mulai dokumentasi';
   updateStart();
 }
 
-function setRefType(t){
-  if (S.refType !== t){ el('ref').value = ''; showRefErr(); }
+function setRefType(t) {
+  if (S.refType !== t) {
+    el('ref').value = '';
+    showRefErr();
+  }
   S.refType = t;
   el('refLbl').textContent = t === 'CASE' ? 'Case ID' : 'No. Invoice';
   el('refBox').classList.toggle('nopfx', t !== 'INV');
   el('ref').placeholder = REF[t].ph;
 }
 
-// keeps only digits; an "INV" typed out of habit is removed (the INV box is already shown)
-function onRefInput(){
-  // Retur: the INV box is already shown, so a typed "INV" is simply removed.
-  // QC: nothing is removed — "INV" stays visible and is blocked below.
-  if (S.refType === 'INV'){ const v = el('ref').value, d = digits(v); if (v !== d) el('ref').value = d; }
+function onRefInput() {
+  if (S.refType === 'INV') {
+    const v = el('ref').value, d = digits(v);
+    if (v !== d) el('ref').value = d;
+  }
   showRefErr();
 }
 
-// strict: QC = Case ID only, Retur = invoice only. Returns the problem, or '' if fine.
-function refProblem(){
+function refProblem() {
   const v = el('ref').value.trim();
   if (!v || S.temp) return '';
-  if (S.refType === 'CASE'){
-    if (/inv/i.test(v))       return '⛔ Dokumentasi QC pakai Case ID (00xxxxxxxx), bukan invoice';
-    if (/[^0-9\s]/.test(v))   return '⛔ Case ID hanya angka (00 + 8 angka)';
+  if (S.refType === 'CASE') {
+    if (/inv/i.test(v)) return '⛔ Dokumentasi QC pakai Case ID (00xxxxxxxx), bukan invoice';
+    if (/[^0-9\s]/.test(v)) return '⛔ Case ID hanya angka (00 + 8 angka)';
   } else {
     if (looksCaseId(digits(v))) return '⛔ Nomor 00… adalah Case ID — Unboxing Retur pakai nomor invoice';
   }
   return '';
 }
-function showRefErr(){
+
+function showRefErr() {
   const m = refProblem();
-  el('refErr').textContent = m; el('refErr').classList.toggle('hide', !m);
+  el('refErr').textContent = m;
+  el('refErr').classList.toggle('hide', !m);
   el('refBox').classList.toggle('bad', !!m);
 }
 
-// retur: reference unreadable → server creates RTN-… id, label photo required
-function setTemp(on){
+function setTemp(on) {
   S.temp = on;
-  el('refBlock').classList.toggle('hide', on); el('tempNote').classList.toggle('hide', !on);
+  el('refBlock').classList.toggle('hide', on);
+  el('tempNote').classList.toggle('hide', !on);
   if (on) el('ref').value = '';
 }
 
-/* ===== camera ===== */
-async function openCamera(){
+async function openCamera() {
   if (S.stream) return true;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
-  const v = {facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720}};
-  // video only: the microphone is never opened (operational safety — no voices recorded)
-  try { S.stream = await navigator.mediaDevices.getUserMedia({video: v, audio: false}); }
-  catch(e){ console.warn(e); return false; }
-  const vid = el('video'); vid.srcObject = S.stream; try { await vid.play(); } catch(e){}
+  const v = {
+    facingMode: {
+      ideal: 'environment'
+    },
+    width: {
+      ideal: 1280
+    },
+    height: {
+      ideal: 720
+    }
+  };
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({
+      video: v,
+      audio: false
+    });
+  } catch (e) {
+    console.warn(e);
+    return false;
+  }
+  const vid = el('video');
+  vid.srcObject = S.stream;
+  try {
+    await vid.play();
+  } catch (e) {}
   el('cam').style.display = 'block';
   draw();
-  try { if ('wakeLock' in navigator) S.wake = await navigator.wakeLock.request('screen'); } catch(e){}
+  try {
+    if ('wakeLock' in navigator) S.wake = await navigator.wakeLock.request('screen');
+  } catch (e) {}
   return true;
 }
 
-function draw(){
+function draw() {
   const v = el('video'), c = el('canvas'), x = c.getContext('2d');
-  if (v.videoWidth){
-    if (c.width !== v.videoWidth || c.height !== v.videoHeight){ c.width = v.videoWidth; c.height = v.videoHeight; }
+  if (v.videoWidth) {
+    if (c.width !== v.videoWidth || c.height !== v.videoHeight) {
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+    }
     x.drawImage(v, 0, 0, c.width, c.height);
     if (S.c) stamp(x, c.width, c.height);
   }
   S.raf = requestAnimationFrame(draw);
 }
 
-// splits text into lines that fit maxW (breaks at spaces / " | ", or mid-word if a word is too long)
-function wrapText(x, text, maxW){
+function wrapText(x, text, maxW) {
   const words = String(text).split(' '), out = [];
   let line = '';
-  for (let wd of words){
+  for (let wd of words) {
     const test = line ? line + ' ' + wd : wd;
-    if (x.measureText(test).width <= maxW){ line = test; continue; }
+    if (x.measureText(test).width <= maxW) {
+      line = test;
+      continue;
+    }
     if (line) out.push(line);
-    while (x.measureText(wd).width > maxW && wd.length > 1){   // very long word
-      let k = wd.length; while (k > 1 && x.measureText(wd.slice(0, k)).width > maxW) k--;
-      out.push(wd.slice(0, k)); wd = wd.slice(k);
+    while (x.measureText(wd).width > maxW && wd.length > 1) {
+      let k = wd.length;
+      while (k > 1 && x.measureText(wd.slice(0, k)).width > maxW) k--;
+      out.push(wd.slice(0, k));
+      wd = wd.slice(k);
     }
     line = wd;
   }
@@ -565,173 +776,261 @@ function wrapText(x, text, maxW){
   return out;
 }
 
-function stamp(x, w, h){
-  // portrait: base the size on the width so text stays readable but fits
+function stamp(x, w, h) {
   const fs = Math.max(14, Math.round(h > w ? w / 22 : h / 24));
   x.font = 'bold ' + fs + 'px sans-serif';
-  const p = Math.round(fs * 0.5), lh = Math.round(fs * 1.25), maxW = w - p * 2;
-  const src = [modeLabel(S.c.mode) + ' | ' + refStamp(S.c),
-               S.c.isPkg ? (S.needLabel ? 'FOTO LABEL · INVOICE TIDAK TERBACA' : 'BEBERAPA SKU PART') : ((S.c.part ? 'PART ' + S.c.part + ' · ' : '') + (S.c.sku + ' ' + S.c.desc).trim()),
-               nowStr() + ' | ' + SITE,
-               S.operator];
+  const p = Math.round(fs * .5), lh = Math.round(fs * 1.25), maxW = w - p * 2;
+  const src = [ modeLabel(S.c.mode) + ' | ' + refStamp(S.c), S.c.isPkg ? S.needLabel ? 'FOTO LABEL · INVOICE TIDAK TERBACA' : 'BEBERAPA SKU PART' : (S.c.part ? 'PART ' + S.c.part + ' · ' : '') + (S.c.sku + ' ' + S.c.desc).trim(), nowStr() + ' | ' + SITE, S.operator ];
   const lines = [].concat(...src.map(t => wrapText(x, t, maxW)));
   const bh = lines.length * lh + p * 2;
-  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, h - bh, w, bh);
-  x.fillStyle = '#fff'; x.textBaseline = 'top';
+  x.fillStyle = 'rgba(0,0,0,.55)';
+  x.fillRect(0, h - bh, w, bh);
+  x.fillStyle = '#fff';
+  x.textBaseline = 'top';
   lines.forEach((l, i) => x.fillText(l, p, h - bh + p + i * lh));
 }
 
-/* ===== barcode scan ===== */
-async function scan(target){
-  if (S.scanning){ S.scanning = false; return; }
+async function scan(target) {
+  if (S.scanning) {
+    S.scanning = false;
+    return;
+  }
   const btn = el('scan_' + target);
-  if (!('BarcodeDetector' in window)){ toast('Scanner tidak didukung di HP ini — ketik manual', 4000); return; }
-  if (!await openCamera()){ toast('Kamera tidak bisa dibuka'); return; }
-  let formats; try { formats = await BarcodeDetector.getSupportedFormats(); } catch(e){}
-  const det = new BarcodeDetector(formats && formats.length ? {formats} : undefined);
-  S.scanning = true; btn.textContent = '✖';
+  if (!('BarcodeDetector' in window)) {
+    toast('Scanner tidak didukung di HP ini — ketik manual', 4e3);
+    return;
+  }
+  if (!await openCamera()) {
+    toast('Kamera tidak bisa dibuka');
+    return;
+  }
+  let formats;
+  try {
+    formats = await BarcodeDetector.getSupportedFormats();
+  } catch (e) {}
+  const det = new BarcodeDetector(formats && formats.length ? {
+    formats: formats
+  } : undefined);
+  S.scanning = true;
+  btn.textContent = '✖';
   let lastHint = 0, prev = '';
-  while (S.scanning){
+  while (S.scanning) {
     try {
       const r = await det.detect(el('video'));
       const raw = r.map(b => b.rawValue);
       let val = '';
-      if (target === 'ref'){
-        for (const x of raw){ const v = readRef(x, S.refType); if (v){ val = v; break; } }
+      if (target === 'ref') {
+        for (const x of raw) {
+          const v = readRef(x, S.refType);
+          if (v) {
+            val = v;
+            break;
+          }
+        }
       } else {
         val = raw.map(cleanCode).find(c => SKU_RE.test(c)) || '';
       }
-      if (val && val === prev){            // same value read twice in a row = no misread
+      if (val && val === prev) {
         if (navigator.vibrate) navigator.vibrate(150);
-        if (target === 'ref'){
-          el('ref').value = val; showRefErr(); toast(REF[S.refType].label + ': ' + refText(S.refType, val));
+        if (target === 'ref') {
+          el('ref').value = val;
+          showRefErr();
+          toast(REF[S.refType].label + ': ' + refText(S.refType, val));
         } else {
-          el('sku').value = val; resetSku(); confirmSku();
+          el('sku').value = val;
+          resetSku();
+          confirmSku();
         }
         break;
       }
       prev = val;
-      if (!val && raw.length && Date.now() - lastHint > 2500){
+      if (!val && raw.length && Date.now() - lastHint > 2500) {
         lastHint = Date.now();
         toast('Barcode terbaca (' + cleanCode(raw[0]) + ') tapi bukan ' + (target === 'ref' ? REF[S.refType].label + ' (' + REF[S.refType].hint + ')' : 'format SKU'));
       }
-    } catch(e){}
+    } catch (e) {}
     await sleep(200);
   }
-  S.scanning = false; btn.textContent = '📷';
+  S.scanning = false;
+  btn.textContent = '📷';
 }
 
-/* ===== SKU: type/scan → OK → result card ===== */
 let skuReq = 0;
-function resetSku(){
-  S.sku = null; skuReq++;
-  el('skuCard').classList.add('hide'); el('skuCard').innerHTML = '';
-  el('btnSkuOk').disabled = false; el('btnSkuOk').textContent = 'OK';
+
+function resetSku() {
+  S.sku = null;
+  skuReq++;
+  el('skuCard').classList.add('hide');
+  el('skuCard').innerHTML = '';
+  el('btnSkuOk').disabled = false;
+  el('btnSkuOk').textContent = 'OK';
   updateStart();
 }
 
-async function confirmSku(){
+async function confirmSku() {
   const sku = cleanCode(el('sku').value);
-  if (!sku){ toast('Isi / scan SKU dulu'); return; }
+  if (!sku) {
+    toast('Isi / scan SKU dulu');
+    return;
+  }
   el('sku').value = sku;
   const my = ++skuReq, card = el('skuCard'), btn = el('btnSkuOk');
-  btn.disabled = true; btn.textContent = '…';
-  card.className = 'skucard'; card.textContent = 'Mencari SKU ' + sku + '…';
+  btn.disabled = true;
+  btn.textContent = '…';
+  card.className = 'skucard';
+  card.textContent = 'Mencari SKU ' + sku + '…';
   try {
-    const r = await api('sku', {sku});
-    if (my !== skuReq) return;               // SKU was changed meanwhile
-    if (r.desc){
-      S.sku = {sku, desc: r.desc, found: true};
+    const r = await api('sku', {
+      sku: sku
+    });
+    if (my !== skuReq) return;
+    if (r.desc) {
+      S.sku = {
+        sku: sku,
+        desc: r.desc,
+        found: true
+      };
       card.innerHTML = '✔ <b></b><div></div>';
       card.querySelector('b').textContent = sku;
       card.querySelector('div').textContent = r.desc;
-    } else if (!SKU_RE.test(sku)){
+    } else if (!SKU_RE.test(sku)) {
       card.className = 'skucard miss';
       card.textContent = 'SKU "' + sku + '" tidak ditemukan dan formatnya tidak valid (harus ' + SKU_HINT + '). Cek lagi nomornya.';
     } else {
-      // not in Master_SKU yet → add it right here
       card.className = 'skucard miss';
-      card.innerHTML = '<b></b><div class="muted">Belum ada di Master_SKU. Tambahkan dengan deskripsi barang:</div>' +
-        '<input type="text" id="descNew" placeholder="mis. KURSI LIPAT HITAM" autocomplete="off" maxlength="80">' +
-        '<button class="btn navy full" id="btnAddSku" style="margin-top:8px">➕ Tambah ke Master_SKU</button>';
+      card.innerHTML = '<b></b><div class="muted">Belum ada di Master_SKU. Tambahkan dengan deskripsi barang:</div>' + '<input type="text" id="descNew" placeholder="mis. KURSI LIPAT HITAM" autocomplete="off" maxlength="80">' + '<button class="btn navy full" id="btnAddSku" style="margin-top:8px">➕ Tambah ke Master_SKU</button>';
       card.querySelector('b').textContent = 'SKU ' + sku;
       el('btnAddSku').onclick = () => addSkuToMaster(sku, my);
-      el('descNew').addEventListener('keydown', e => { if (e.key === 'Enter') addSkuToMaster(sku, my); });
+      el('descNew').addEventListener('keydown', e => {
+        if (e.key === 'Enter') addSkuToMaster(sku, my);
+      });
       el('descNew').focus();
     }
-  } catch(e){
+  } catch (e) {
     if (my !== skuReq) return;
-    card.className = 'skucard miss'; card.textContent = 'Gagal cek SKU: ' + e.message + ' — tekan OK lagi';
+    card.className = 'skucard miss';
+    card.textContent = 'Gagal cek SKU: ' + e.message + ' — tekan OK lagi';
   } finally {
-    btn.disabled = false; btn.textContent = 'OK';
+    btn.disabled = false;
+    btn.textContent = 'OK';
     updateStart();
   }
 }
 
-async function addSkuToMaster(sku, my){
+async function addSkuToMaster(sku, my) {
   const inp = el('descNew'), btn = el('btnAddSku');
   const desc = inp.value.trim().toUpperCase().replace(/\s+/g, ' ');
-  if (desc.length < 3){ toast('Isi deskripsi barang (min. 3 huruf)'); inp.focus(); return; }
-  btn.disabled = true; btn.textContent = 'Menyimpan…';
+  if (desc.length < 3) {
+    toast('Isi deskripsi barang (min. 3 huruf)');
+    inp.focus();
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Menyimpan…';
   try {
-    const r = await api('addSku', {sku, desc, operator: S.operator});
-    if (my !== skuReq) return;               // SKU was changed meanwhile
-    S.sku = {sku: r.sku, desc: r.desc, found: true};
+    const r = await api('addSku', {
+      sku: sku,
+      desc: desc,
+      operator: S.operator
+    });
+    if (my !== skuReq) return;
+    S.sku = {
+      sku: r.sku,
+      desc: r.desc,
+      found: true
+    };
     const card = el('skuCard');
     card.className = 'skucard';
     card.innerHTML = '✔ <b></b><div></div><div class="muted"></div>';
     card.querySelector('b').textContent = r.sku;
     card.querySelector('div').textContent = r.desc;
     card.querySelector('.muted').textContent = r.existed ? 'Sudah ada di Master_SKU (baru ditambahkan operator lain).' : 'Ditambahkan ke Master_SKU.';
-    toast(r.existed ? 'SKU sudah ada di Master_SKU' : 'SKU ' + r.sku + ' ditambahkan ke Master_SKU ✔', 4000);
-  } catch(e){
-    toast('Gagal menambah SKU: ' + e.message, 5000);
-    btn.disabled = false; btn.textContent = '➕ Tambah ke Master_SKU';
+    toast(r.existed ? 'SKU sudah ada di Master_SKU' : 'SKU ' + r.sku + ' ditambahkan ke Master_SKU ✔', 4e3);
+  } catch (e) {
+    toast('Gagal menambah SKU: ' + e.message, 5e3);
+    btn.disabled = false;
+    btn.textContent = '➕ Tambah ke Master_SKU';
   }
   updateStart();
 }
 
-// strict: Mulai only with an SKU that exists in Master_SKU
-function updateStart(){
-  if (S.adding){ el('btnStart').disabled = !(S.sku && S.sku.found); return; }       // adding a PART
-  if (S.mode === 'RETUR' && S.multi){ el('btnStart').disabled = !!S.c; return; }     // package: no SKU yet
+function updateStart() {
+  if (S.adding) {
+    el('btnStart').disabled = !(S.sku && S.sku.found);
+    return;
+  }
+  if (S.mode === 'RETUR' && S.multi) {
+    el('btnStart').disabled = !!S.c;
+    return;
+  }
   el('btnStart').disabled = !!S.c || !(S.sku && S.sku.found);
 }
 
-/* ===== case flow ===== */
-// checks the reference field; returns {refType, ref} or null (after showing why)
-function readRefInput(){
+function readRefInput() {
   let refType = S.temp ? 'TEMP' : S.refType, ref = '';
-  if (S.temp) return {refType, ref};
+  if (S.temp) return {
+    refType: refType,
+    ref: ref
+  };
   const problem = refProblem();
-  if (problem){ toast(problem, 6000); el('ref').focus(); return null; }
+  if (problem) {
+    toast(problem, 6e3);
+    el('ref').focus();
+    return null;
+  }
   ref = digits(el('ref').value);
-  if (!ref){ toast('Isi / scan nomor referensi dulu'); el('ref').focus(); return null; }
+  if (!ref) {
+    toast('Isi / scan nomor referensi dulu');
+    el('ref').focus();
+    return null;
+  }
   el('ref').value = ref;
-  if (refType === 'INV' && looksCaseId(ref)){
-    toast('⛔ Nomor 00… adalah Case ID — Unboxing Retur pakai nomor invoice', 6000);
-    el('ref').focus(); return null;
+  if (refType === 'INV' && looksCaseId(ref)) {
+    toast('⛔ Nomor 00… adalah Case ID — Unboxing Retur pakai nomor invoice', 6e3);
+    el('ref').focus();
+    return null;
   }
-  if (!REF[refType].re.test(ref)){
-    toast(REF[refType].label + ' "' + refText(refType, ref) + '" salah format — harus ' + REF[refType].hint, 6000);
-    el('ref').focus(); return null;
+  if (!REF[refType].re.test(ref)) {
+    toast(REF[refType].label + ' "' + refText(refType, ref) + '" salah format — harus ' + REF[refType].hint, 6e3);
+    el('ref').focus();
+    return null;
   }
-  return {refType, ref};
+  return {
+    refType: refType,
+    ref: ref
+  };
 }
 
-async function startCase(){
+async function startCase() {
   if (S.adding) return startPart();
   if (S.c) return;
   if (S.mode === 'RETUR' && S.multi) return startPackage();
-  if (!S.sku){ toast('Tekan OK di SKU dulu'); return; }
-  if (!S.sku.found){ toast('Tambahkan SKU ke Master_SKU dulu'); return; }
+  if (!S.sku) {
+    toast('Tekan OK di SKU dulu');
+    return;
+  }
+  if (!S.sku.found) {
+    toast('Tambahkan SKU ke Master_SKU dulu');
+    return;
+  }
   const sku = S.sku.sku, desc = S.sku.desc;
-  const rr = readRefInput(); if (!rr) return;
+  const rr = readRefInput();
+  if (!rr) return;
   const refType = rr.refType, ref = rr.ref;
-  S.scanning = false; el('btnStart').disabled = true;
+  S.scanning = false;
+  el('btnStart').disabled = true;
   try {
-    const r = await api('start', {refType, ref, sku, desc, mode: S.mode, operator: S.operator});
-    S.c = r; S.photos = r.photos || 0; S.videos = r.videos || 0;      // same case again → numbering continues
+    const r = await api('start', {
+      refType: refType,
+      ref: ref,
+      sku: sku,
+      desc: desc,
+      mode: S.mode,
+      operator: S.operator
+    });
+    S.c = r;
+    S.photos = r.photos || 0;
+    S.videos = r.videos || 0;
     el('caseTag').textContent = modeLabel(r.mode) + (r.refType === 'TEMP' ? ' · INVOICE BELUM ADA' : ' · ' + REF[r.refType].label.toUpperCase());
     el('caseTag').className = 'tag ' + (r.mode === 'QC' ? 'qc' : 'retur');
     el('caseTitle').textContent = r.ref + ' · ' + r.sku;
@@ -740,28 +1039,267 @@ async function startCase(){
     S.needLabel = r.refType === 'TEMP';
     el('labelNote').classList.toggle('hide', !S.needLabel);
     lockForLabel();
-    el('stepSetup').classList.add('hide'); el('stepCase').classList.remove('hide');
-    S.camOk = await openCamera(); camControls();
-    if (r.resumed) toast((r.mode === 'QC' ? 'Case ID' : 'Retur') + ' ini sudah ada hari ini — melanjutkan dokumentasi yang sama (' +
-                         S.photos + ' foto, ' + S.videos + ' video sudah ada)', 6000);
-    else if (r.mode === 'RETUR' && !S.needLabel) toast('Retur: mulai rekam SEBELUM paket dibuka, rekam tanpa putus', 5000);
-  } catch(e){ toast('Gagal mulai: ' + e.message, 5000); }
+    el('stepSetup').classList.add('hide');
+    el('stepCase').classList.remove('hide');
+    S.camOk = await openCamera();
+    camControls();
+    renderShots();
+    if (r.resumed) toast((r.mode === 'QC' ? 'Case ID' : 'Retur') + ' ini sudah ada hari ini — melanjutkan dokumentasi yang sama (' + S.photos + ' foto, ' + S.videos + ' video sudah ada)', 6e3); else if (r.mode === 'RETUR' && !S.needLabel) toast('Retur: mulai rekam SEBELUM paket dibuka, rekam tanpa putus', 5e3);
+  } catch (e) {
+    toast('Gagal mulai: ' + e.message, 5e3);
+  }
   updateStart();
 }
 
-// RTN cases: Rekam / Video / Selesai stay locked until the first (label) photo
-function lockForLabel(){
-  el('btnRec').disabled = S.needLabel; el('btnFVideo').disabled = S.needLabel; el('btnFinish').disabled = S.needLabel;
+function lockForLabel() {
+  el('btnRec').disabled = S.needLabel;
+  el('btnFVideo').disabled = S.needLabel;
+  el('btnFinish').disabled = S.needLabel;
   pkgButtons();
 }
-function labelPhotoTaken(){
+
+function labelPhotoTaken() {
   if (!S.needLabel) return;
-  S.needLabel = false; el('labelNote').classList.add('hide'); lockForLabel();
-  if (S.pkg && S.c === S.pkgCtx){ camControls(); if (!S.pkg.parts.length) openAddPart(); }
+  S.needLabel = false;
+  el('labelNote').classList.add('hide');
+  lockForLabel();
+  if (S.pkg && S.c === S.pkgCtx) {
+    camControls();
+    if (!S.pkg.parts.length) openAddPart();
+  }
 }
 
-/* ===== retur package: several SKUs in one invoice ===== */
-function showCaseHeader(c, tag){
+function keepShot(blob, tag) {
+  if (!S.c || S.c.mode !== 'RETUR') return;
+  const c = S.c;
+  c.shots = c.shots || [];
+  c.shots.push({
+    blob: blob,
+    tag: tag,
+    url: URL.createObjectURL(blob),
+    marks: 0
+  });
+  renderShots();
+}
+
+function renderShots() {
+  const c = S.c, box = el('shotBox'), strip = el('shotStrip');
+  const shots = c && c.mode === 'RETUR' && c.shots ? c.shots : [];
+  box.classList.toggle('hide', !shots.length);
+  strip.innerHTML = '';
+  shots.forEach((sh, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'shot' + (i === shots.length - 1 ? ' new' : '');
+    b.innerHTML = '<img alt=""><span></span>' + (sh.marks ? '<i class="mk">✏️ ' + sh.marks + '</i>' : '');
+    b.querySelector('img').src = sh.url;
+    b.querySelector('span').textContent = sh.tag;
+    b.onclick = () => openMarker(c, sh);
+    strip.appendChild(b);
+  });
+  strip.scrollLeft = strip.scrollWidth;
+}
+
+function markLast() {
+  const c = S.c;
+  if (c && c.shots && c.shots.length) openMarker(c, c.shots[c.shots.length - 1]);
+}
+
+const MED = {
+  c: null,
+  shot: null,
+  img: null,
+  shapes: [],
+  tool: 'circle',
+  drag: null,
+  textAt: null
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  el('medTools').querySelectorAll('button').forEach(b => b.onclick = () => {
+    MED.tool = b.dataset.t;
+    el('medTools').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    el('medText').classList.add('hide');
+    MED.textAt = null;
+    if (MED.tool === 'text') toast('Ketuk bagian foto untuk menaruh teks', 2500);
+  });
+  const cv = el('medCanvas');
+  cv.addEventListener('pointerdown', medDown);
+  cv.addEventListener('pointermove', medMove);
+  cv.addEventListener('pointerup', medUp);
+  cv.addEventListener('pointercancel', medUp);
+  el('medTextIn').addEventListener('keydown', e => {
+    if (e.key === 'Enter') medAddText();
+  });
+});
+
+function openMarker(c, shot) {
+  if (S.rec) {
+    toast('Stop rekaman dulu');
+    return;
+  }
+  const img = new Image;
+  img.onload = () => {
+    Object.assign(MED, {
+      c: c,
+      shot: shot,
+      img: img,
+      shapes: [],
+      drag: null,
+      textAt: null
+    });
+    const cv = el('medCanvas');
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    el('medName').textContent = shot.tag + ' · ' + c.ref + (c.part ? ' · PART ' + c.part : '');
+    el('medText').classList.add('hide');
+    el('markEd').classList.remove('hide');
+    medDraw();
+  };
+  img.src = shot.url;
+}
+
+function medPoint(e) {
+  const cv = el('medCanvas'), r = cv.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * cv.width / r.width,
+    y: (e.clientY - r.top) * cv.height / r.height
+  };
+}
+
+function medDown(e) {
+  e.preventDefault();
+  const p = medPoint(e);
+  if (MED.tool === 'text') {
+    MED.textAt = p;
+    el('medText').classList.remove('hide');
+    el('medTextIn').value = '';
+    el('medTextIn').focus();
+    return;
+  }
+  el('medCanvas').setPointerCapture(e.pointerId);
+  MED.drag = MED.tool === 'pen' ? {
+    t: 'pen',
+    pts: [ p ]
+  } : {
+    t: MED.tool,
+    x1: p.x,
+    y1: p.y,
+    x2: p.x,
+    y2: p.y
+  };
+  medDraw();
+}
+
+function medMove(e) {
+  if (!MED.drag) return;
+  const p = medPoint(e);
+  if (MED.drag.t === 'pen') MED.drag.pts.push(p); else {
+    MED.drag.x2 = p.x;
+    MED.drag.y2 = p.y;
+  }
+  medDraw();
+}
+
+function medUp() {
+  const d = MED.drag;
+  MED.drag = null;
+  if (!d) return;
+  const big = d.t === 'pen' ? d.pts.length > 2 : Math.hypot(d.x2 - d.x1, d.y2 - d.y1) > 8;
+  if (big) MED.shapes.push(d);
+  medDraw();
+}
+
+function medAddText() {
+  const t = el('medTextIn').value.trim();
+  if (t && MED.textAt) MED.shapes.push({
+    t: 'text',
+    x: MED.textAt.x,
+    y: MED.textAt.y,
+    s: t.toUpperCase()
+  });
+  MED.textAt = null;
+  el('medText').classList.add('hide');
+  medDraw();
+}
+
+function medUndo() {
+  MED.shapes.pop();
+  medDraw();
+}
+
+function medClose() {
+  el('markEd').classList.add('hide');
+  MED.img = null;
+}
+
+function medDraw() {
+  const cv = el('medCanvas'), x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  if (!MED.img) return;
+  x.drawImage(MED.img, 0, 0, W, H);
+  const lw = Math.max(4, Math.round(Math.min(W, H) / 110)), red = '#e31e43';
+  x.lineCap = 'round';
+  x.lineJoin = 'round';
+  [ ...MED.shapes, ...MED.drag ? [ MED.drag ] : [] ].forEach(s => {
+    x.strokeStyle = red;
+    x.fillStyle = red;
+    x.lineWidth = lw;
+    if (s.t === 'circle') {
+      const cx = (s.x1 + s.x2) / 2, cy = (s.y1 + s.y2) / 2, rx = Math.abs(s.x2 - s.x1) / 2, ry = Math.abs(s.y2 - s.y1) / 2;
+      x.beginPath();
+      x.ellipse(cx, cy, Math.max(rx, 1), Math.max(ry, 1), 0, 0, Math.PI * 2);
+      x.stroke();
+    } else if (s.t === 'arrow') {
+      const a = Math.atan2(s.y2 - s.y1, s.x2 - s.x1), h = lw * 5;
+      x.beginPath();
+      x.moveTo(s.x1, s.y1);
+      x.lineTo(s.x2, s.y2);
+      x.stroke();
+      x.beginPath();
+      x.moveTo(s.x2, s.y2);
+      x.lineTo(s.x2 - h * Math.cos(a - .45), s.y2 - h * Math.sin(a - .45));
+      x.lineTo(s.x2 - h * Math.cos(a + .45), s.y2 - h * Math.sin(a + .45));
+      x.closePath();
+      x.fill();
+    } else if (s.t === 'pen') {
+      x.beginPath();
+      s.pts.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y));
+      x.stroke();
+    } else if (s.t === 'text') {
+      const fs = Math.max(18, Math.round(Math.min(W, H) / 20)), pad = fs * .35;
+      x.font = 'bold ' + fs + 'px sans-serif';
+      x.textBaseline = 'middle';
+      const tw = x.measureText(s.s).width;
+      const bx = Math.min(Math.max(0, s.x - tw / 2 - pad), W - tw - pad * 2), by = Math.min(Math.max(0, s.y - fs / 2 - pad), H - fs - pad * 2);
+      x.fillStyle = red;
+      x.fillRect(bx, by, tw + pad * 2, fs + pad * 2);
+      x.fillStyle = '#fff';
+      x.fillText(s.s, bx + pad, by + pad + fs / 2);
+    }
+  });
+}
+
+function medSave() {
+  if (!MED.img) return;
+  if (!MED.shapes.length) {
+    toast('Belum ada tanda — gambar lingkaran, panah, coretan, atau teks dulu');
+    return;
+  }
+  const {c: c, shot: shot} = MED;
+  el('medCanvas').toBlob(b => {
+    if (!b) return;
+    shot.marks++;
+    const tag = shot.tag + '_TANDA' + (shot.marks > 1 ? shot.marks : '');
+    const u = new Uploader(c.name + '_' + tag + '.jpg', 'image/jpeg', c);
+    u.push(b);
+    u.finish();
+    medClose();
+    renderShots();
+    toast('Foto bertanda disimpan (' + tag + ') — foto asli tetap utuh', 3500);
+  }, 'image/jpeg', .9);
+}
+
+function showCaseHeader(c, tag) {
   el('caseTag').textContent = tag;
   el('caseTag').className = 'tag retur';
   el('caseTitle').textContent = c.isPkg ? c.ref + ' · ' + S.pkg.parts.length + ' part' : c.ref + ' · PART ' + c.part;
@@ -769,35 +1307,63 @@ function showCaseHeader(c, tag){
   el('folderLink').href = c.folderUrl;
 }
 
-async function startPackage(){
-  const rr = readRefInput(); if (!rr) return;
-  S.scanning = false; el('btnStart').disabled = true;
+async function startPackage() {
+  const rr = readRefInput();
+  if (!rr) return;
+  S.scanning = false;
+  el('btnStart').disabled = true;
   try {
-    const r = await api('startPkg', {refType: rr.refType, ref: rr.ref, operator: S.operator});
+    const r = await api('startPkg', {
+      refType: rr.refType,
+      ref: rr.ref,
+      operator: S.operator
+    });
     S.pkg = r;
-    // package-level files: "<ref> (RETUR) - <tanggal> - PAKET_V1.mp4"
-    S.pkgCtx = {isPkg: true, mode: 'RETUR', ref: r.ref, refType: r.refType, row: r.row, name: r.name + ' - PAKET',
-                folderId: r.folderId, folderUrl: r.folderUrl, sig: r.sig, sku: '', desc: ''};
-    S.c = S.pkgCtx; S.photos = r.photos || 0; S.videos = r.videos || 0;
+    S.pkgCtx = {
+      isPkg: true,
+      mode: 'RETUR',
+      ref: r.ref,
+      refType: r.refType,
+      row: r.row,
+      name: r.name + ' - PAKET',
+      folderId: r.folderId,
+      folderUrl: r.folderUrl,
+      sig: r.sig,
+      sku: '',
+      desc: ''
+    };
+    S.c = S.pkgCtx;
+    S.photos = r.photos || 0;
+    S.videos = r.videos || 0;
     showCaseHeader(S.c, 'UNBOXING RETUR · BEBERAPA SKU PART' + (r.refType === 'TEMP' ? ' · INVOICE BELUM ADA' : ''));
-    S.needLabel = r.refType === 'TEMP' && !r.resumed;      // unreadable invoice: one label photo in the invoice folder first
+    S.needLabel = r.refType === 'TEMP' && !r.resumed;
     el('labelNote').classList.toggle('hide', !S.needLabel);
-    el('pkgBox').classList.remove('hide'); el('btnFinish').classList.add('hide');
-    renderParts(); lockForLabel();
-    el('stepSetup').classList.add('hide'); el('stepCase').classList.remove('hide');
+    el('pkgBox').classList.remove('hide');
+    el('btnFinish').classList.add('hide');
+    renderParts();
+    lockForLabel();
+    el('stepSetup').classList.add('hide');
+    el('stepCase').classList.remove('hide');
     S.camOk = await openCamera();
     camControls();
-    toast(r.resumed ? 'Melanjutkan ' + r.ref + ' — ' + r.parts.length + ' part sudah tercatat'
-                    : r.ref + ': tambahkan PART 1', 4000);
-    if (!S.needLabel && !r.parts.length) openAddPart();    // straight to the first part
-  } catch(e){ toast('Gagal mulai: ' + e.message, 6000); }
+    toast(r.resumed ? 'Melanjutkan ' + r.ref + ' — ' + r.parts.length + ' part sudah tercatat' : r.ref + ': tambahkan PART 1', 4e3);
+    if (!S.needLabel && !r.parts.length) openAddPart();
+  } catch (e) {
+    toast('Gagal mulai: ' + e.message, 6e3);
+  }
   updateStart();
 }
 
-function renderParts(){
-  const box = el('partList'); box.innerHTML = '';
+function renderParts() {
+  const box = el('partList');
+  box.innerHTML = '';
   const parts = S.pkg ? S.pkg.parts : [];
-  if (!parts.length){ const d = document.createElement('div'); d.className = 'prow empty'; d.textContent = 'Belum ada part'; box.appendChild(d); }
+  if (!parts.length) {
+    const d = document.createElement('div');
+    d.className = 'prow empty';
+    d.textContent = 'Belum ada part';
+    box.appendChild(d);
+  }
   parts.forEach(p => {
     const d = document.createElement('div');
     const active = S.c && S.c.part === p.n;
@@ -812,215 +1378,345 @@ function renderParts(){
   pkgButtons();
 }
 
-// camera buttons: always for a PART; on the invoice level only the label photo of an unreadable invoice
-function camControls(){
+function camControls() {
   const onPkg = S.pkg && S.c === S.pkgCtx;
   const show = !onPkg || S.needLabel;
-  el('liveCtl').classList.toggle('hide', !show || !S.camOk); el('fallbackCtl').classList.toggle('hide', !show || S.camOk);
-  el('btnRec').classList.toggle('hide', onPkg); el('btnFVideo').classList.toggle('hide', onPkg);
+  el('liveCtl').classList.toggle('hide', !show || !S.camOk);
+  el('fallbackCtl').classList.toggle('hide', !show || S.camOk);
+  el('btnRec').classList.toggle('hide', onPkg);
+  el('btnFVideo').classList.toggle('hide', onPkg);
 }
 
-// which package buttons are usable right now
-function pkgButtons(){
+function pkgButtons() {
   if (!S.pkg) return;
   const onPkg = S.c === S.pkgCtx;
   const parts = S.pkg.parts.length;
   const showMain = onPkg && !S.adding;
-  el('btnAddPart').classList.toggle('hide', !showMain); el('btnCloseInv').classList.toggle('hide', !showMain);
+  el('btnAddPart').classList.toggle('hide', !showMain);
+  el('btnCloseInv').classList.toggle('hide', !showMain);
   let hint = '';
-  if (S.needLabel) hint = 'Ambil foto label / paket dulu.';
-  else if (S.rec) hint = 'Stop rekaman dulu.';
-  else if (!parts) hint = 'Tambahkan SKU part pertama.';
+  if (S.needLabel) hint = 'Ambil foto label / paket dulu.'; else if (S.rec) hint = 'Stop rekaman dulu.'; else if (!parts) hint = 'Tambahkan SKU part pertama.';
   el('btnAddPart').disabled = !!(S.needLabel || S.rec);
   el('btnCloseInv').disabled = !!(S.needLabel || S.rec || !parts);
   el('pkgHint').textContent = showMain ? hint : '';
 }
 
-function openAddPart(){
+function openAddPart() {
   if (!S.pkg || S.c !== S.pkgCtx || S.rec) return;
   S.adding = true;
   const box = el('addPart');
-  box.appendChild(el('skuBlock')); box.appendChild(el('btnStart'));        // reuse the SKU + OK block
+  box.appendChild(el('skuBlock'));
+  box.appendChild(el('btnStart'));
   el('skuBlock').classList.remove('hide');
   el('addPartTitle').textContent = 'PART ' + (S.pkg.parts.length + 1) + ' — SKU berikutnya';
   el('btnStart').textContent = 'Mulai PART ' + (S.pkg.parts.length + 1);
-  el('sku').value = ''; resetSku();
-  box.classList.remove('hide'); pkgButtons(); el('sku').focus();
+  el('sku').value = '';
+  resetSku();
+  box.classList.remove('hide');
+  pkgButtons();
+  el('sku').focus();
 }
 
-function closeAddPart(){
+function closeAddPart() {
   S.adding = false;
   const setup = el('stepSetup');
-  setup.appendChild(el('skuBlock')); setup.appendChild(el('btnStart'));    // back to the form
+  setup.appendChild(el('skuBlock'));
+  setup.appendChild(el('btnStart'));
   el('skuBlock').classList.toggle('hide', S.multi);
   el('btnStart').textContent = S.multi ? 'Mulai invoice (beberapa part)' : 'Mulai dokumentasi';
   el('addPart').classList.add('hide');
-  el('sku').value = ''; resetSku();
+  el('sku').value = '';
+  resetSku();
 }
-function cancelAddPart(){ closeAddPart(); pkgButtons(); }
 
-async function startPart(){
-  if (!S.sku || !S.sku.found){ toast('Tekan OK di SKU dulu'); return; }
+function cancelAddPart() {
+  closeAddPart();
+  pkgButtons();
+}
+
+async function startPart() {
+  if (!S.sku || !S.sku.found) {
+    toast('Tekan OK di SKU dulu');
+    return;
+  }
   el('btnStart').disabled = true;
   try {
-    const p = await api('startPart', {row: S.pkg.row, folderId: S.pkg.folderId, sig: S.pkg.sig, sku: S.sku.sku, operator: S.operator});
-    S.pkg._p = S.photos; S.pkg._v = S.videos;                              // keep the package counters
-    S.c = Object.assign(p, {mode: 'RETUR'}); S.photos = 0; S.videos = 0;
-    S.pkg.parts.push({n: p.part, sku: p.sku, desc: p.desc, photos: 0, videos: 0});
+    const p = await api('startPart', {
+      row: S.pkg.row,
+      folderId: S.pkg.folderId,
+      sig: S.pkg.sig,
+      sku: S.sku.sku,
+      operator: S.operator
+    });
+    S.pkg._p = S.photos;
+    S.pkg._v = S.videos;
+    S.c = Object.assign(p, {
+      mode: 'RETUR'
+    });
+    S.photos = 0;
+    S.videos = 0;
+    S.pkg.parts.push({
+      n: p.part,
+      sku: p.sku,
+      desc: p.desc,
+      photos: 0,
+      videos: 0
+    });
     closeAddPart();
-    showCaseHeader(S.c, 'UNBOXING RETUR · PART ' + p.part); camControls();
-    el('btnFinish').textContent = '✅ Selesai PART ' + p.part; el('btnFinish').classList.remove('hide'); el('btnFinish').disabled = false;
+    showCaseHeader(S.c, 'UNBOXING RETUR · PART ' + p.part);
+    camControls();
+    renderShots();
+    el('btnFinish').textContent = '✅ Selesai PART ' + p.part;
+    el('btnFinish').classList.remove('hide');
+    el('btnFinish').disabled = false;
     renderParts();
-    toast('PART ' + p.part + ': foto & video ' + p.sku, 4000);
-  } catch(e){ toast('Gagal: ' + e.message, 6000); updateStart(); }
+    toast('PART ' + p.part + ': foto & video ' + p.sku, 4e3);
+  } catch (e) {
+    toast('Gagal: ' + e.message, 6e3);
+    updateStart();
+  }
 }
 
-async function finishPart(){
+async function finishPart() {
   const c = S.c;
-  el('btnFinish').disabled = true; el('btnFinish').textContent = 'Menunggu upload selesai…';
+  el('btnFinish').disabled = true;
+  el('btnFinish').textContent = 'Menunggu upload selesai…';
   const mine = S.uploaders.filter(u => u.c === c);
   await Promise.all(mine.map(u => u.chain));
   const failed = mine.filter(u => u.failed).length;
-  const status = failed ? ('GAGAL ' + failed + ' FILE') : (mine.length ? 'OK' : 'KOSONG');
-  try { await api('finish', {row: c.row, ref: c.ref, photos: S.photos, videos: S.videos, status}); }
-  catch(e){ toast('Log gagal: ' + e.message, 5000); }
+  const status = failed ? 'GAGAL ' + failed + ' FILE' : mine.length ? 'OK' : 'KOSONG';
+  try {
+    await api('finish', {
+      row: c.row,
+      ref: c.ref,
+      photos: S.photos,
+      videos: S.videos,
+      status: status
+    });
+  } catch (e) {
+    toast('Log gagal: ' + e.message, 5e3);
+  }
   const part = S.pkg.parts.find(x => x.n === c.part);
-  if (part){ part.photos = S.photos; part.videos = S.videos; }
-  S.c = S.pkgCtx; S.photos = S.pkg._p || 0; S.videos = S.pkg._v || 0;  // back to the package
+  if (part) {
+    part.photos = S.photos;
+    part.videos = S.videos;
+  }
+  S.c = S.pkgCtx;
+  S.photos = S.pkg._p || 0;
+  S.videos = S.pkg._v || 0;
   showCaseHeader(S.c, 'UNBOXING RETUR · BEBERAPA SKU PART' + (S.pkg.refType === 'TEMP' ? ' · INVOICE BELUM ADA' : ''));
-  el('btnFinish').classList.add('hide'); el('btnFinish').textContent = '✅ Selesai'; camControls();
+  el('btnFinish').classList.add('hide');
+  el('btnFinish').textContent = '✅ Selesai';
+  camControls();
+  renderShots();
   renderParts();
-  toast(failed ? failed + ' file gagal upload — tekan "Simpan backup"!' : 'PART ' + c.part + ' selesai ✔', 4000);
+  toast(failed ? failed + ' file gagal upload — tekan "Simpan backup"!' : 'PART ' + c.part + ' selesai ✔', 4e3);
   offerQc(c);
 }
 
-// "Selesai invoice": tap twice — locks the invoice and names the parts "PART k dari N"
-async function closeInvoice(){
+async function closeInvoice() {
   if (!S.pkg || S.c !== S.pkgCtx || S.rec) return;
   const n = S.pkg.parts.length;
-  if (!n){ toast('Tambahkan minimal 1 SKU dulu'); return; }
-  if (Date.now() - S.closeArm > 5000){
+  if (!n) {
+    toast('Tambahkan minimal 1 SKU dulu');
+    return;
+  }
+  if (Date.now() - S.closeArm > 5e3) {
     S.closeArm = Date.now();
-    toast('Tekan "Selesai invoice" sekali lagi untuk mengunci ' + S.pkg.ref + ' dengan ' + n + ' part. Setelah ini tidak bisa ditambah.', 5000);
+    toast('Tekan "Selesai invoice" sekali lagi untuk mengunci ' + S.pkg.ref + ' dengan ' + n + ' part. Setelah ini tidak bisa ditambah.', 5e3);
     return;
   }
   S.closeArm = 0;
-  el('btnCloseInv').disabled = true; el('btnCloseInv').textContent = 'Menyimpan…';
+  el('btnCloseInv').disabled = true;
+  el('btnCloseInv').textContent = 'Menyimpan…';
   const mine = S.uploaders.filter(u => u.c === S.pkgCtx);
   await Promise.all(S.uploaders.map(u => u.chain));
   const failed = mine.filter(u => u.failed).length;
   try {
-    const r = await api('closePkg', {row: S.pkg.row, folderId: S.pkg.folderId, sig: S.pkg.sig, photos: S.photos, videos: S.videos,
-                                     status: failed ? 'GAGAL ' + failed + ' FILE' : 'OK'});
-    toast('Selesai ✔ ' + S.pkg.ref + ' — ' + r.parts + ' part', 5000);
-    S.pkg = null; S.pkgCtx = null; S.c = null;
-    el('pkgBox').classList.add('hide'); el('btnFinish').classList.remove('hide');
-    S.pkg = null; camControls();
+    const r = await api('closePkg', {
+      row: S.pkg.row,
+      folderId: S.pkg.folderId,
+      sig: S.pkg.sig,
+      photos: S.photos,
+      videos: S.videos,
+      status: failed ? 'GAGAL ' + failed + ' FILE' : 'OK'
+    });
+    toast('Selesai ✔ ' + S.pkg.ref + ' — ' + r.parts + ' part', 5e3);
+    S.pkg = null;
+    S.pkgCtx = null;
+    S.c = null;
+    el('pkgBox').classList.add('hide');
+    el('btnFinish').classList.remove('hide');
+    S.pkg = null;
+    camControls();
     resetForm();
-  } catch(e){ toast('Gagal: ' + e.message, 6000); }
-  el('btnCloseInv').textContent = '✅ Selesai invoice'; pkgButtons();
+  } catch (e) {
+    toast('Gagal: ' + e.message, 6e3);
+  }
+  el('btnCloseInv').textContent = '✅ Selesai invoice';
+  pkgButtons();
 }
 
-function resetForm(){
-  S.okOdd = ''; S.needLabel = false;
-  el('ref').value = ''; el('sku').value = ''; resetSku(); setTemp(false); showRefErr();
+function resetForm() {
+  S.okOdd = '';
+  S.needLabel = false;
+  renderShots();
+  el('ref').value = '';
+  el('sku').value = '';
+  resetSku();
+  setTemp(false);
+  showRefErr();
   el('labelNote').classList.add('hide');
-  el('stepCase').classList.add('hide'); el('stepSetup').classList.remove('hide');
-  el('btnFinish').disabled = false; el('btnFinish').textContent = '✅ Selesai';
+  el('stepCase').classList.add('hide');
+  el('stepSetup').classList.remove('hide');
+  el('btnFinish').disabled = false;
+  el('btnFinish').textContent = '✅ Selesai';
   updateStart();
 }
 
-function fname(tag, ext){ return S.c.name + '_' + tag + '.' + ext; }
+function fname(tag, ext) {
+  return S.c.name + '_' + tag + '.' + ext;
+}
 
-function takePhoto(){
+function takePhoto() {
   if (!S.c) return;
-  const c = el('canvas'); if (!c.width){ toast('Kamera belum siap'); return; }
+  const c = el('canvas');
+  if (!c.width) {
+    toast('Kamera belum siap');
+    return;
+  }
   c.toBlob(b => {
     if (!b || !S.c) return;
     S.photos++;
     const u = new Uploader(fname('P' + S.photos, 'jpg'), 'image/jpeg');
-    u.push(b); u.finish(); labelPhotoTaken();
-    el('cam').style.opacity = .3; setTimeout(() => el('cam').style.opacity = 1, 120);
-  }, 'image/jpeg', 0.88);
+    u.push(b);
+    u.finish();
+    labelPhotoTaken();
+    keepShot(b, 'P' + S.photos);
+    el('cam').style.opacity = .3;
+    setTimeout(() => el('cam').style.opacity = 1, 120);
+  }, 'image/jpeg', .88);
 }
 
-function pickMime(){
-  const list = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
-  for (const m of list){ try { if (MediaRecorder.isTypeSupported(m)) return m; } catch(e){} }
+function pickMime() {
+  const list = [ 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm' ];
+  for (const m of list) {
+    try {
+      if (MediaRecorder.isTypeSupported(m)) return m;
+    } catch (e) {}
+  }
   return '';
 }
-function toggleRec(){ S.rec ? stopRec() : startRec(); }
 
-function startRec(){
+function toggleRec() {
+  S.rec ? stopRec() : startRec();
+}
+
+function startRec() {
   if (!S.c || !S.stream) return;
-  if (!window.MediaRecorder){ toast('Perekam video tidak didukung'); return; }
+  if (!window.MediaRecorder) {
+    toast('Perekam video tidak didukung');
+    return;
+  }
   const cs = el('canvas').captureStream(FPS);
-  const tracks = cs.getVideoTracks();   // no audio track → silent video
+  const tracks = cs.getVideoTracks();
   const mime = pickMime();
   const base = mime ? mime.split(';')[0] : 'video/webm';
   const ext = base === 'video/mp4' ? 'mp4' : 'webm';
   let rec;
-  try { rec = new MediaRecorder(new MediaStream(tracks), mime ? {mimeType:mime, videoBitsPerSecond:BITRATE} : {videoBitsPerSecond:BITRATE}); }
-  catch(e){ toast('Gagal merekam: ' + e.message); return; }
+  try {
+    rec = new MediaRecorder(new MediaStream(tracks), mime ? {
+      mimeType: mime,
+      videoBitsPerSecond: BITRATE
+    } : {
+      videoBitsPerSecond: BITRATE
+    });
+  } catch (e) {
+    toast('Gagal merekam: ' + e.message);
+    return;
+  }
   S.videos++;
   const u = new Uploader(fname('V' + S.videos, ext), base);
-  rec.ondataavailable = e => { if (e.data && e.data.size) u.push(e.data); };
-  rec.onstop = () => { u.finish(); cs.getTracks().forEach(t => t.stop()); };
-  rec.start(1000);  // hand a piece to the uploader every second
-  S.rec = rec; S.recStart = Date.now();
-  el('btnRec').textContent = '⏹ Stop'; el('recDot').style.display = 'block'; el('btnFinish').disabled = true; pkgButtons();
+  rec.ondataavailable = e => {
+    if (e.data && e.data.size) u.push(e.data);
+  };
+  rec.onstop = () => {
+    u.finish();
+    cs.getTracks().forEach(t => t.stop());
+  };
+  rec.start(1e3);
+  S.rec = rec;
+  S.recStart = Date.now();
+  el('btnRec').textContent = '⏹ Stop';
+  el('recDot').style.display = 'block';
+  el('btnFinish').disabled = true;
+  pkgButtons();
   S.recTimer = setInterval(() => {
-    const s = Math.floor((Date.now() - S.recStart) / 1000);
+    const s = Math.floor((Date.now() - S.recStart) / 1e3);
     el('recDot').textContent = '● REC ' + pad(Math.floor(s / 60)) + ':' + pad(s % 60);
   }, 500);
 }
 
-function stopRec(){
+function stopRec() {
   if (!S.rec) return;
-  S.rec.stop(); S.rec = null; clearInterval(S.recTimer);
-  el('btnRec').textContent = '⏺ Rekam'; el('recDot').style.display = 'none'; el('btnFinish').disabled = false; pkgButtons();
+  S.rec.stop();
+  S.rec = null;
+  clearInterval(S.recTimer);
+  el('btnRec').textContent = '⏺ Rekam';
+  el('recDot').style.display = 'none';
+  el('btnFinish').disabled = false;
+  pkgButtons();
 }
 
-function nativeFile(inp, kind){
-  const f = inp.files && inp.files[0]; inp.value = '';
+function nativeFile(inp, kind) {
+  const f = inp.files && inp.files[0];
+  inp.value = '';
   if (!f || !S.c) return;
   const ext = (f.name.split('.').pop() || (kind === 'P' ? 'jpg' : 'mp4')).toLowerCase();
   const n = kind === 'P' ? ++S.photos : ++S.videos;
   const u = new Uploader(fname(kind + n, ext), f.type || (kind === 'P' ? 'image/jpeg' : 'video/mp4'));
-  u.push(f); u.finish();
-  if (kind === 'P') labelPhotoTaken(); else pkgButtons();
+  u.push(f);
+  u.finish();
+  if (kind === 'P') {
+    labelPhotoTaken();
+    keepShot(f, 'P' + n);
+  } else pkgButtons();
 }
 
-async function finishCase(){
+async function finishCase() {
   if (!S.c || S.rec) return;
   if (S.c.part) return finishPart();
   if (S.c.isPkg) return;
   const c = S.c;
-  el('btnFinish').disabled = true; el('btnFinish').textContent = 'Menunggu upload selesai…';
+  el('btnFinish').disabled = true;
+  el('btnFinish').textContent = 'Menunggu upload selesai…';
   const mine = S.uploaders.filter(u => u.c === c);
   await Promise.all(mine.map(u => u.chain));
   const failed = mine.filter(u => u.failed).length;
-  const status = failed ? ('GAGAL ' + failed + ' FILE') : (mine.length ? 'OK' : 'KOSONG');
-  try { await api('finish', {row: c.row, ref: c.ref, photos: S.photos, videos: S.videos, status}); }
-  catch(e){ toast('Log gagal: ' + e.message, 5000); }
-  toast(failed ? (failed + ' file gagal upload — tekan "Simpan backup"!') : 'Selesai ✔ ' + c.ref, 5000);
+  const status = failed ? 'GAGAL ' + failed + ' FILE' : mine.length ? 'OK' : 'KOSONG';
+  try {
+    await api('finish', {
+      row: c.row,
+      ref: c.ref,
+      photos: S.photos,
+      videos: S.videos,
+      status: status
+    });
+  } catch (e) {
+    toast('Log gagal: ' + e.message, 5e3);
+  }
+  toast(failed ? failed + ' file gagal upload — tekan "Simpan backup"!' : 'Selesai ✔ ' + c.ref, 5e3);
   S.c = null;
   resetForm();
   if (c.mode === 'RETUR') offerQc(c);
 }
 
-/* ===== uploader =====
- * Apps Script opens a resumable upload session in the case folder.
- * The phone then sends the file in 5 MB pieces straight to Google Drive.
- * If the browser is not allowed to talk to Drive directly, it switches
- * automatically to sending the pieces through Apps Script.
- */
-function xhrPut(url, body, range, onProg){
+function xhrPut(url, body, range, onProg) {
   return new Promise((res, rej) => {
-    const x = new XMLHttpRequest();
+    const x = new XMLHttpRequest;
     x.open('PUT', url, true);
     x.setRequestHeader('Content-Range', range);
-    x.timeout = 180000;
+    x.timeout = 18e4;
     if (onProg) x.upload.onprogress = e => onProg(e.loaded);
     x.onload = () => res(x);
     x.onerror = () => rej(new Error('Jaringan putus'));
@@ -1029,343 +1725,537 @@ function xhrPut(url, body, range, onProg){
   });
 }
 
-function toBase64(blob){
+function toBase64(blob) {
   return new Promise((res, rej) => {
-    const fr = new FileReader();
+    const fr = new FileReader;
     fr.onload = () => res(String(fr.result).split(',')[1] || '');
     fr.onerror = () => rej(fr.error);
     fr.readAsDataURL(blob);
   });
 }
 
-function showUpMode(){ el('upMode').textContent = S.proxy ? '(via Apps Script)' : (S.directOk ? '(langsung ke Drive)' : ''); }
+function showUpMode() {
+  el('upMode').textContent = S.proxy ? '(via Apps Script)' : S.directOk ? '(langsung ke Drive)' : '';
+}
 
 class Uploader {
-  // ctx: the folder to upload into (default: the case on screen); rowEl: where the progress shows
-  constructor(name, mime, ctx, rowEl){
-    this.name = name; this.mime = mime; this.c = ctx || S.c;
-    this.buf = []; this.bufSize = 0; this.offset = 0; this.sent = 0; this.total = 0;
-    this.parts = []; this.url = null; this.done = false; this.failed = false; this.closed = false; this.retrying = false;
+  constructor(name, mime, ctx, rowEl) {
+    this.name = name;
+    this.mime = mime;
+    this.c = ctx || S.c;
+    this.buf = [];
+    this.bufSize = 0;
+    this.offset = 0;
+    this.sent = 0;
+    this.total = 0;
+    this.parts = [];
+    this.url = null;
+    this.done = false;
+    this.failed = false;
+    this.closed = false;
+    this.retrying = false;
     this.row = rowEl || addUpRow(name);
     S.uploaders.push(this);
     this.chain = this._retry(() => this._init());
   }
-  push(blob){
+  push(blob) {
     if (this.closed) return;
-    this.parts.push(blob); this.buf.push(blob); this.bufSize += blob.size; this.total += blob.size;
-    while (this.bufSize >= CHUNK){
+    this.parts.push(blob);
+    this.buf.push(blob);
+    this.bufSize += blob.size;
+    this.total += blob.size;
+    while (this.bufSize >= CHUNK) {
       const all = new Blob(this.buf);
       const rest = all.slice(CHUNK);
       this._queue(all.slice(0, CHUNK), false);
-      this.buf = [rest]; this.bufSize = rest.size;
+      this.buf = [ rest ];
+      this.bufSize = rest.size;
     }
     this._ui();
   }
-  finish(){
+  finish() {
     if (this.closed) return this.chain;
     this.closed = true;
-    const rest = new Blob(this.buf); this.buf = []; this.bufSize = 0;
+    const rest = new Blob(this.buf);
+    this.buf = [];
+    this.bufSize = 0;
     this._queue(rest, true);
-    this.chain = this.chain.then(() => { if (!this.failed){ this.done = true; this.parts = []; } this._ui(); });
+    this.chain = this.chain.then(() => {
+      if (!this.failed) {
+        this.done = true;
+        this.parts = [];
+      }
+      this._ui();
+    });
     return this.chain;
   }
-  _queue(chunk, last){
-    this.chain = this.chain.then(() => { if (!this.failed) return this._retry(() => this._put(chunk, last)); });
+  _queue(chunk, last) {
+    this.chain = this.chain.then(() => {
+      if (!this.failed) return this._retry(() => this._put(chunk, last));
+    });
   }
-  async _retry(fn){
-    for (let i = 0; i < 8; i++){
-      try { return await fn(); }
-      catch(e){
-        console.warn(this.name, e); this.err = e.message; this.retrying = true; this._ui();
-        await sleep(Math.min(30000, 1500 * Math.pow(2, i)));
+  async _retry(fn) {
+    for (let i = 0; i < 8; i++) {
+      try {
+        return await fn();
+      } catch (e) {
+        console.warn(this.name, e);
+        this.err = e.message;
+        this.retrying = true;
+        this._ui();
+        await sleep(Math.min(3e4, 1500 * Math.pow(2, i)));
       }
     }
-    this.failed = true; this._ui();
+    this.failed = true;
+    this._ui();
   }
-  async _init(){
-    const r = await api('session', {folderId: this.c.folderId, sig: this.c.sig, name: this.name, mime: this.mime, origin: location.origin});
-    this.url = r.url; this.retrying = false;
+  async _init() {
+    const r = await api('session', {
+      folderId: this.c.folderId,
+      sig: this.c.sig,
+      name: this.name,
+      mime: this.mime,
+      origin: location.origin
+    });
+    this.url = r.url;
+    this.retrying = false;
   }
-  // one PUT to the upload session, directly or via Apps Script; returns {status, range}
-  async _send(body, range, onProg){
-    if (!S.proxy){
+  async _send(body, range, onProg) {
+    if (!S.proxy) {
       try {
         const x = await xhrPut(this.url, body, range, onProg);
-        if (!S.directOk){ S.directOk = true; showUpMode(); }
-        return {status: x.status, range: x.getResponseHeader('Range') || ''};
-      } catch(e){
+        if (!S.directOk) {
+          S.directOk = true;
+          showUpMode();
+        }
+        return {
+          status: x.status,
+          range: x.getResponseHeader('Range') || ''
+        };
+      } catch (e) {
         if (S.directOk || !navigator.onLine) throw e;
-        S.proxy = true; showUpMode();   // direct route blocked → use Apps Script from now on
+        S.proxy = true;
+        showUpMode();
         throw new Error('Pindah ke jalur Apps Script');
       }
     }
     const data = body && body.size ? await toBase64(body) : '';
-    const r = await api('chunk', {url: this.url, data, range});
+    const r = await api('chunk', {
+      url: this.url,
+      data: data,
+      range: range
+    });
     if (onProg && body) onProg(body.size);
     return r;
   }
-  async _status(){  // how many bytes Drive already has (null = unknown)
+  async _status() {
     try {
       const r = await this._send(null, 'bytes */*');
       if (r.status === 200 || r.status === 201) return Infinity;
-      if (r.status === 308){ const m = String(r.range).match(/bytes=0-(\d+)/); return m ? Number(m[1]) + 1 : 0; }
-    } catch(e){}
+      if (r.status === 308) {
+        const m = String(r.range).match(/bytes=0-(\d+)/);
+        return m ? Number(m[1]) + 1 : 0;
+      }
+    } catch (e) {}
     return null;
   }
-  async _put(chunk, last){
+  async _put(chunk, last) {
     let start = this.offset, body = chunk;
-    if (this.retrying){
+    if (this.retrying) {
       const got = await this._status();
-      if (got !== null && got > start){
+      if (got !== null && got > start) {
         const skip = Math.min(got - start, chunk.size);
-        body = chunk.slice(skip); start += skip;
-        if (!last && body.size === 0){ this.offset = start; this.retrying = false; return; }
+        body = chunk.slice(skip);
+        start += skip;
+        if (!last && body.size === 0) {
+          this.offset = start;
+          this.retrying = false;
+          return;
+        }
       }
     }
     const total = start + body.size;
-    const range = body.size === 0 ? 'bytes */' + total
-                                  : 'bytes ' + start + '-' + (total - 1) + '/' + (last ? total : '*');
-    const r = await this._send(body, range, p => { this.sent = start + p; this._ui(); });
+    const range = body.size === 0 ? 'bytes */' + total : 'bytes ' + start + '-' + (total - 1) + '/' + (last ? total : '*');
+    const r = await this._send(body, range, p => {
+      this.sent = start + p;
+      this._ui();
+    });
     if (last ? !(r.status === 200 || r.status === 201) : r.status !== 308) throw new Error('HTTP ' + r.status);
-    this.offset = total; this.sent = total; this.retrying = false; this._ui();
+    this.offset = total;
+    this.sent = total;
+    this.retrying = false;
+    this._ui();
   }
-  _ui(){
+  _ui() {
     const s = this.row.querySelector('.s');
-    if (this.done){ s.textContent = '✔ ' + mb(this.total); s.className = 's st-ok'; }
-    else if (this.failed){
+    if (this.done) {
+      s.textContent = '✔ ' + mb(this.total);
+      s.className = 's st-ok';
+    } else if (this.failed) {
       if (s.dataset.f) return;
-      s.dataset.f = 1; s.className = 's st-bad'; s.textContent = '';
-      const b = document.createElement('button'); b.textContent = '✖ Simpan backup'; b.className = 'btn sm pri';
-      b.onclick = () => this.backup(); s.appendChild(b);
+      s.dataset.f = 1;
+      s.className = 's st-bad';
+      s.textContent = '';
+      const b = document.createElement('button');
+      b.textContent = '✖ Simpan backup';
+      b.className = 'btn sm pri';
+      b.onclick = () => this.backup();
+      s.appendChild(b);
     } else {
       s.className = 's st-run';
       s.textContent = mb(this.sent) + ' / ' + mb(this.total) + (this.closed ? '' : ' ●') + (this.retrying ? ' (coba ulang)' : '');
     }
   }
-  backup(){
+  backup() {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(this.parts, {type: this.mime}));
-    a.download = this.name; document.body.appendChild(a); a.click(); a.remove();
+    a.href = URL.createObjectURL(new Blob(this.parts, {
+      type: this.mime
+    }));
+    a.download = this.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 }
 
-function addUpRow(name){
+function addUpRow(name) {
   const box = el('ups');
-  if (!box.dataset.used){ box.innerHTML = ''; box.dataset.used = 1; }
-  const d = document.createElement('div'); d.className = 'up';
-  d.innerHTML = '<span></span><span class="s"></span>'; d.firstChild.textContent = name;
+  if (!box.dataset.used) {
+    box.innerHTML = '';
+    box.dataset.used = 1;
+  }
+  const d = document.createElement('div');
+  d.className = 'up';
+  d.innerHTML = '<span></span><span class="s"></span>';
+  d.firstChild.textContent = name;
   box.prepend(d);
   while (box.children.length > 40) box.lastChild.remove();
   return d;
 }
 
-/* ===== search ===== */
-/* ===== summary (loads by itself when "Cari Data" opens) ===== */
 let sumBusy = false, sumAt = 0, sumPending = [], sumNoQc = [];
-async function loadSummary(force){
-  if (sumBusy || (!force && Date.now() - sumAt < 30000)) return;   // at most every 30 s unless ↻
-  sumBusy = true; el('sumAt').textContent = 'memuat…';
+
+async function loadSummary(force) {
+  if (sumBusy || !force && Date.now() - sumAt < 3e4) return;
+  sumBusy = true;
+  el('sumAt').textContent = 'memuat…';
   try {
     const r = await api('summary');
-    ['QC', 'RETUR'].forEach(m => ['today', 'all'].forEach(k => {
+    [ 'QC', 'RETUR' ].forEach(m => [ 'today', 'all' ].forEach(k => {
       el('s' + m + '_' + k).textContent = Number(r[m][k]).toLocaleString('id-ID');
     }));
     sumPending = r.pending || [];
-    const p = el('sPend'); p.classList.remove('hide'); p.innerHTML = '';
-    if (r.pendingCount){
+    const p = el('sPend');
+    p.classList.remove('hide');
+    p.innerHTML = '';
+    if (r.pendingCount) {
       p.className = 'pend';
-      const sp = document.createElement('span'); sp.textContent = '⚠ ' + r.pendingCount + ' retur belum ada / salah invoice';
-      const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Lihat';
+      const sp = document.createElement('span');
+      sp.textContent = '⚠ ' + r.pendingCount + ' retur belum ada / salah invoice';
+      const b = document.createElement('button');
+      b.className = 'btn sm';
+      b.textContent = 'Lihat';
       b.onclick = () => renderResults(sumPending, 'Retur perlu invoice');
-      p.appendChild(sp); p.appendChild(b);
+      p.appendChild(sp);
+      p.appendChild(b);
     } else {
-      p.className = 'pend ok'; p.textContent = '✔ Semua retur sudah ada invoice';
+      p.className = 'pend ok';
+      p.textContent = '✔ Semua retur sudah ada invoice';
     }
     sumNoQc = r.noQc || [];
-    const q = el('sNoQc'); q.innerHTML = '';
-    if (r.noQcCount){
+    const q = el('sNoQc');
+    q.innerHTML = '';
+    if (r.noQcCount) {
       q.className = 'pend';
-      const sp = document.createElement('span'); sp.textContent = '⚠ ' + r.noQcCount + ' retur belum ada bukti QC';
-      const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Lihat';
+      const sp = document.createElement('span');
+      sp.textContent = '⚠ ' + r.noQcCount + ' retur belum ada bukti QC';
+      const b = document.createElement('button');
+      b.className = 'btn sm';
+      b.textContent = 'Lihat';
       b.onclick = () => renderResults(sumNoQc, 'Retur belum ada bukti QC');
-      q.appendChild(sp); q.appendChild(b);
+      q.appendChild(sp);
+      q.appendChild(b);
     } else {
-      q.className = 'pend ok'; q.textContent = '✔ Semua retur sudah ada bukti QC';
+      q.className = 'pend ok';
+      q.textContent = '✔ Semua retur sudah ada bukti QC';
     }
-    sumAt = Date.now(); el('sumAt').textContent = 'update ' + r.at;
-  } catch(e){ el('sumAt').textContent = 'gagal — coba lagi'; }
+    sumAt = Date.now();
+    el('sumAt').textContent = 'update ' + r.at;
+  } catch (e) {
+    el('sumAt').textContent = 'gagal — coba lagi';
+  }
   sumBusy = false;
 }
 
-// tap a number in the summary → list those cases
-async function openList(mode, period){
+async function openList(mode, period) {
   const out = el('results');
   out.innerHTML = '<div class="card muted">Memuat…</div>';
-  out.scrollIntoView({behavior: 'smooth', block: 'start'});
+  out.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
   const name = mode === 'QC' ? 'QC Marketplace DC' : 'Unboxing Retur';
   try {
-    const r = await api('list', {mode, period});
-    renderResults(r.rows, name + ' · ' + (period === 'today' ? 'hari ini' : 'total'),
-                  r.more ? 'Menampilkan ' + r.rows.length + ' terbaru — pakai pencarian untuk data lebih lama.' : '');
-  } catch(e){ out.innerHTML = ''; toast('Gagal: ' + e.message); }
+    const r = await api('list', {
+      mode: mode,
+      period: period
+    });
+    renderResults(r.rows, name + ' · ' + (period === 'today' ? 'hari ini' : 'total'), r.more ? 'Menampilkan ' + r.rows.length + ' terbaru — pakai pencarian untuk data lebih lama.' : '');
+  } catch (e) {
+    out.innerHTML = '';
+    toast('Gagal: ' + e.message);
+  }
 }
 
-async function find(){
-  const q = el('q').value.trim(); if (q.length < 3){ toast('Minimal 3 karakter'); return; }
+async function find() {
+  const q = el('q').value.trim();
+  if (q.length < 3) {
+    toast('Minimal 3 karakter');
+    return;
+  }
   const out = el('results');
   out.innerHTML = '<div class="card muted">Mencari…</div>';
   try {
-    const rows = await api('search', {q});
+    const rows = await api('search', {
+      q: q
+    });
     renderResults(rows);
-  } catch(e){ out.innerHTML = ''; toast('Gagal: ' + e.message); }
+  } catch (e) {
+    out.innerHTML = '';
+    toast('Gagal: ' + e.message);
+  }
 }
 
-function renderResults(rows, title, note){
+function renderResults(rows, title, note) {
   const out = el('results');
-  if (!rows.length){ out.innerHTML = '<div class="card muted">' + (title ? 'Belum ada data.' : 'Tidak ditemukan.') + '</div>'; return; }
+  if (!rows.length) {
+    out.innerHTML = '<div class="card muted">' + (title ? 'Belum ada data.' : 'Tidak ditemukan.') + '</div>';
+    return;
+  }
   {
-    const card = document.createElement('div'); card.className = 'card';
-    if (title){ const h = document.createElement('h3'); h.textContent = title + ' (' + rows.length + ')'; card.appendChild(h); }
-    if (note){ const n = document.createElement('div'); n.className = 'muted'; n.textContent = note; card.appendChild(n); }
+    const card = document.createElement('div');
+    card.className = 'card';
+    if (title) {
+      const h = document.createElement('h3');
+      h.textContent = title + ' (' + rows.length + ')';
+      card.appendChild(h);
+    }
+    if (note) {
+      const n = document.createElement('div');
+      n.className = 'muted';
+      n.textContent = note;
+      card.appendChild(n);
+    }
     rows.forEach(r => {
-      const d = document.createElement('div'); d.className = 'ord';
-      d.innerHTML = '<span class="tag"></span> <b></b><div class="muted" style="margin-top:3px"></div>' +
-        '<div class="btns"><a class="btn sm" target="_blank" rel="noopener">Buka folder ↗</a><button class="btn sm pri">🔗 Link share</button></div>' +
-        '<input type="text" readonly class="hide">';
+      const d = document.createElement('div');
+      d.className = 'ord';
+      d.innerHTML = '<span class="tag"></span> <b></b><div class="muted" style="margin-top:3px"></div>' + '<div class="btns"><a class="btn sm" target="_blank" rel="noopener">Buka folder ↗</a><button class="btn sm pri">🔗 Link share</button></div>' + '<input type="text" readonly class="hide">';
       const t = d.querySelector('.tag');
-      t.textContent = r.mode + ' · ' + (r.refType === 'TEMP' ? 'INVOICE BELUM ADA' : r.fix ? 'INVOICE SALAH (CASE ID)' : (REF[r.refType] ? REF[r.refType].label : r.refType));
+      t.textContent = r.mode + ' · ' + (r.refType === 'TEMP' ? 'INVOICE BELUM ADA' : r.fix ? 'INVOICE SALAH (CASE ID)' : REF[r.refType] ? REF[r.refType].label : r.refType);
       t.classList.add(r.mode === 'QC' ? 'qc' : 'retur');
       d.querySelector('b').textContent = r.name;
-      d.querySelector('.muted').textContent = (r.part ? r.part + ' · ' : '') + r.time + ' · ' + r.user + ' · ' + r.photos + ' foto, ' + r.videos + ' video · ' + r.status +
-        (r.tempId ? ' · dulu ' + r.tempId : '') + (r.fix ? ' · Case ID ' + r.ref.slice(3) + ' tercatat sebagai invoice' : '');
+      d.querySelector('.muted').textContent = (r.part ? r.part + ' · ' : '') + r.time + ' · ' + r.user + ' · ' + r.photos + ' foto, ' + r.videos + ' video · ' + r.status + (r.tempId ? ' · dulu ' + r.tempId : '') + (r.fix ? ' · Case ID ' + r.ref.slice(3) + ' tercatat sebagai invoice' : '');
       d.querySelector('a').href = r.url;
       d.querySelector('button').onclick = () => share(r.folderId, r.sig, d.querySelector('input'));
-      if (r.parentUrl){
-        const a = document.createElement('a'); a.className = 'btn sm'; a.target = '_blank'; a.rel = 'noopener';
-        a.href = r.parentUrl; a.textContent = 'Folder invoice ↗';
+      if (r.parentUrl) {
+        const a = document.createElement('a');
+        a.className = 'btn sm';
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.href = r.parentUrl;
+        a.textContent = 'Folder invoice ↗';
         d.querySelector('.btns').insertBefore(a, d.querySelector('.btns').children[1]);
       }
       const btns = d.querySelector('.btns');
-      if (r.mode === 'RETUR' && /^PAKET/.test(r.part)){                  // package: evidence is per part
-        const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = 'Lihat part ›';
-        b.onclick = () => { el('q').value = r.ref; find(); };
+      if (r.mode === 'RETUR' && /^PAKET/.test(r.part)) {
+        const b = document.createElement('button');
+        b.className = 'btn sm';
+        b.textContent = 'Lihat part ›';
+        b.onclick = () => {
+          el('q').value = r.ref;
+          find();
+        };
         btns.appendChild(b);
-      } else if (r.mode === 'RETUR'){
-        const st = document.createElement('div'); st.className = 'muted'; st.style.marginTop = '3px';
-        d.insertBefore(st, btns); qcStatusLine(st, r);
-        if (r.needQc){
-          const b = document.createElement('button'); b.className = 'btn sm navy'; b.textContent = '🔍 Cari Bukti QC';
-          b.onclick = () => { b.remove(); const host = document.createElement('div'); d.appendChild(host); qcPanel(host, r, () => { qcStatusLine(st, r); addClaimBtn(d, r); }); };
+      } else if (r.mode === 'RETUR') {
+        const st = document.createElement('div');
+        st.className = 'muted';
+        st.style.marginTop = '3px';
+        d.insertBefore(st, btns);
+        qcStatusLine(st, r);
+        if (r.needQc) {
+          const b = document.createElement('button');
+          b.className = 'btn sm navy';
+          b.textContent = '🔍 Cari Bukti QC';
+          b.onclick = () => {
+            b.remove();
+            const host = document.createElement('div');
+            d.appendChild(host);
+            qcPanel(host, r, () => {
+              qcStatusLine(st, r);
+              addClaimBtn(d, r);
+            });
+          };
           btns.appendChild(b);
         } else addClaimBtn(d, r);
       }
-      if (r.refType === 'TEMP' || r.fix){
-        const b = document.createElement('button'); b.className = 'btn sm navy'; b.textContent = r.fix ? '✏️ Perbaiki invoice' : '✏️ Lengkapi invoice';
+      if (r.refType === 'TEMP' || r.fix) {
+        const b = document.createElement('button');
+        b.className = 'btn sm navy';
+        b.textContent = r.fix ? '✏️ Perbaiki invoice' : '✏️ Lengkapi invoice';
         b.onclick = () => openComplete(d, r, b);
         d.querySelector('.btns').appendChild(b);
       }
       card.appendChild(d);
     });
-    out.innerHTML = ''; out.appendChild(card);
-    out.scrollIntoView({behavior: 'smooth', block: 'start'});
+    out.innerHTML = '';
+    out.appendChild(card);
+    out.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
   }
 }
 
-/* ===== Cari Bukti QC: link a retur (per SKU) to its QC evidence ===== */
-
-function qcStatusLine(elm, r){
-  elm.textContent = r.qcSrc === 'QC Docs' ? '✔ Bukti QC: Case ID ' + r.qcCaseId + ' (QC Docs)'
-                  : r.qcSrc ? '✔ Bukti QC: ' + r.qcSrc + ' — di dalam folder retur' + (r.qcCaseId ? ' · Case ID ' + r.qcCaseId : '')
-                  : '⚠ Belum ada bukti QC';
-  elm.style.color = r.qcSrc ? 'var(--okc)' : 'var(--warnc)'; elm.style.fontWeight = '700';
+function qcStatusLine(elm, r) {
+  elm.textContent = r.qcSrc === 'QC Docs' ? '✔ Bukti QC: Case ID ' + r.qcCaseId + ' (QC Docs)' : r.qcSrc ? '✔ Bukti QC: ' + r.qcSrc + ' — di dalam folder retur' + (r.qcCaseId ? ' · Case ID ' + r.qcCaseId : '') : '⚠ Belum ada bukti QC';
+  elm.style.color = r.qcSrc ? 'var(--okc)' : 'var(--warnc)';
+  elm.style.fontWeight = '700';
 }
 
-// card shown after a retur / PART is finished
-function offerQc(c){
-  const box = el('qcPrompt'); box.classList.remove('hide'); box.innerHTML = '';
-  const h = document.createElement('div'); h.className = 'row'; h.style.alignItems = 'center';
-  h.innerHTML = '<div style="flex:1"><h3 style="margin:0">Cari Bukti QC sekarang?</h3><div class="muted"></div></div>' +
-                '<button class="btn sm" style="flex:0 0 auto">Nanti saja</button>';
+function offerQc(c) {
+  const box = el('qcPrompt');
+  box.classList.remove('hide');
+  box.innerHTML = '';
+  const h = document.createElement('div');
+  h.className = 'row';
+  h.style.alignItems = 'center';
+  h.innerHTML = '<div style="flex:1"><h3 style="margin:0">Cari Bukti QC sekarang?</h3><div class="muted"></div></div>' + '<button class="btn sm" style="flex:0 0 auto">Nanti saja</button>';
   h.querySelector('.muted').textContent = c.ref + (c.part ? ' · PART ' + c.part : '') + ' · ' + c.sku + ' ' + c.desc;
-  h.querySelector('button').onclick = () => { box.classList.add('hide'); box.innerHTML = ''; };
+  h.querySelector('button').onclick = () => {
+    box.classList.add('hide');
+    box.innerHTML = '';
+  };
   box.appendChild(h);
-  const host = document.createElement('div'); box.appendChild(host);
-  qcPanel(host, {row: c.row, folderId: c.folderId, sig: c.sig, ref: c.ref, sku: c.sku, desc: c.desc, url: c.folderUrl, mode: 'RETUR'},
-          () => setTimeout(() => { if (!box.querySelector('.drop')) { box.classList.add('hide'); box.innerHTML = ''; } }, 2500));
+  const host = document.createElement('div');
+  box.appendChild(host);
+  qcPanel(host, {
+    row: c.row,
+    folderId: c.folderId,
+    sig: c.sig,
+    ref: c.ref,
+    sku: c.sku,
+    desc: c.desc,
+    url: c.folderUrl,
+    mode: 'RETUR'
+  }, () => setTimeout(() => {
+    if (!box.querySelector('.drop')) {
+      box.classList.add('hide');
+      box.innerHTML = '';
+    }
+  }, 2500));
 }
 
-// the panel: Case ID → found (same SKU) → use it  |  not found → upload old QC photos (best from a PC)
-function qcPanel(host, r, onDone){
-  const p = document.createElement('div'); p.className = 'qcp';
-  p.innerHTML = '<h4>🔍 Cari Bukti QC</h4>' +
-    '<div class="muted" style="margin-bottom:6px">Masukkan Case ID dari QC barang ini (SKU <b></b>).</div>' +
-    '<div class="row"><input type="text" inputmode="numeric" placeholder="00xxxxxxxx" autocomplete="off"><button class="btn navy" style="flex:0 0 auto">Cari</button></div>' +
-    '<div class="qcres"></div>';
+function qcPanel(host, r, onDone) {
+  const p = document.createElement('div');
+  p.className = 'qcp';
+  p.innerHTML = '<h4>🔍 Cari Bukti QC</h4>' + '<div class="muted" style="margin-bottom:6px">Masukkan Case ID dari QC barang ini (SKU <b></b>).</div>' + '<div class="row"><input type="text" inputmode="numeric" placeholder="00xxxxxxxx" autocomplete="off"><button class="btn navy" style="flex:0 0 auto">Cari</button></div>' + '<div class="qcres"></div>';
   p.querySelector('.muted b').textContent = r.sku;
   host.appendChild(p);
   const inp = p.querySelector('input'), go = p.querySelector('.row button'), res = p.querySelector('.qcres');
-  const ctx = {row: r.row, folderId: r.folderId, sig: r.sig};
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); });
+  const ctx = {
+    row: r.row,
+    folderId: r.folderId,
+    sig: r.sig
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') go.click();
+  });
   go.onclick = async () => {
     const v = inp.value.trim();
-    if (/inv/i.test(v)){ res.innerHTML = '<div class="qcerr">⛔ Bukti QC dicari dengan Case ID (00xxxxxxxx), bukan invoice</div>'; return; }
+    if (/inv/i.test(v)) {
+      res.innerHTML = '<div class="qcerr">⛔ Bukti QC dicari dengan Case ID (00xxxxxxxx), bukan invoice</div>';
+      return;
+    }
     const caseId = digits(v);
-    if (!REF.CASE.re.test(caseId)){ res.innerHTML = '<div class="qcerr">⛔ Case ID harus 00 + 8 angka (10 digit)</div>'; return; }
-    go.disabled = true; res.innerHTML = '<span class="muted">Mencari…</span>';
+    if (!REF.CASE.re.test(caseId)) {
+      res.innerHTML = '<div class="qcerr">⛔ Case ID harus 00 + 8 angka (10 digit)</div>';
+      return;
+    }
+    go.disabled = true;
+    res.innerHTML = '<span class="muted">Mencari…</span>';
     try {
-      const f = await api('qcFind', Object.assign({caseId}, ctx));
+      const f = await api('qcFind', Object.assign({
+        caseId: caseId
+      }, ctx));
       res.innerHTML = '';
-      if (f.found){
-        const q = f.qc, box = document.createElement('div'); box.className = 'qcok';
-        box.innerHTML = '<b></b><div class="muted"></div><div class="btns" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' +
-          '<a class="btn sm" target="_blank" rel="noopener">Lihat folder QC ↗</a><button class="btn sm ok">✔ Pakai sebagai bukti QC</button></div>';
+      if (f.found) {
+        const q = f.qc, box = document.createElement('div');
+        box.className = 'qcok';
+        box.innerHTML = '<b></b><div class="muted"></div><div class="btns" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + '<a class="btn sm" target="_blank" rel="noopener">Lihat folder QC ↗</a><button class="btn sm ok">✔ Pakai sebagai bukti QC</button></div>';
         box.querySelector('b').textContent = '✔ QC ditemukan: ' + caseId;
         box.querySelector('.muted').textContent = q.time + ' · ' + q.user + ' · ' + q.sku + ' ' + q.desc + ' · ' + q.photos + ' foto, ' + q.videos + ' video';
         box.querySelector('a').href = q.url;
         box.querySelector('button').onclick = async ev => {
           ev.target.disabled = true;
           try {
-            const l = await api('qcLink', Object.assign({caseId}, ctx));
-            Object.assign(r, l, {needQc: false});
+            const l = await api('qcLink', Object.assign({
+              caseId: caseId
+            }, ctx));
+            Object.assign(r, l, {
+              needQc: false
+            });
             res.innerHTML = '<div class="qcok"><b>✔ Bukti QC tersimpan: Case ID ' + caseId + '</b></div>';
             p.querySelector('.row').classList.add('hide');
-            toast('Bukti QC terhubung ✔', 3000); loadSummary(true); if (onDone) onDone();
-          } catch(e){ ev.target.disabled = false; toast('Gagal: ' + e.message, 5000); }
+            toast('Bukti QC terhubung ✔', 3e3);
+            loadSummary(true);
+            if (onDone) onDone();
+          } catch (e) {
+            ev.target.disabled = false;
+            toast('Gagal: ' + e.message, 5e3);
+          }
         };
         res.appendChild(box);
       } else {
-        const box = document.createElement('div'); box.className = 'qcno';
-        box.innerHTML = '<b>Case ID ' + caseId + ' tidak ada di QC Docs.</b><br>Jika QC dilakukan di sistem lama, upload foto QC-nya ke folder retur ini ' +
-          '(paling mudah dari PC).<div style="margin-top:8px"><button class="btn sm navy">⬆ Upload foto QC lama</button></div>';
-        box.querySelector('button').onclick = () => { box.remove(); oldQcUploader(res, r, caseId, () => { p.querySelector('.row').classList.add('hide'); if (onDone) onDone(); }); };
+        const box = document.createElement('div');
+        box.className = 'qcno';
+        box.innerHTML = '<b>Case ID ' + caseId + ' tidak ada di QC Docs.</b><br>Jika QC dilakukan di sistem lama, upload foto QC-nya ke folder retur ini ' + '(paling mudah dari PC).<div style="margin-top:8px"><button class="btn sm navy">⬆ Upload foto QC lama</button></div>';
+        box.querySelector('button').onclick = () => {
+          box.remove();
+          oldQcUploader(res, r, caseId, () => {
+            p.querySelector('.row').classList.add('hide');
+            if (onDone) onDone();
+          });
+        };
         res.appendChild(box);
       }
-    } catch(e){
-      res.innerHTML = ''; const x = document.createElement('div'); x.className = 'qcerr'; x.textContent = '⛔ ' + e.message; res.appendChild(x);
+    } catch (e) {
+      res.innerHTML = '';
+      const x = document.createElement('div');
+      x.className = 'qcerr';
+      x.textContent = '⛔ ' + e.message;
+      res.appendChild(x);
     }
     go.disabled = false;
   };
   setTimeout(() => inp.focus(), 50);
 }
 
-// desktop-friendly uploader: drag & drop, Ctrl+V screenshots, or pick several files
 let activeDrop = null;
+
 document.addEventListener('paste', e => {
   if (!activeDrop || !document.body.contains(activeDrop.zone)) return;
-  const files = [...(e.clipboardData ? e.clipboardData.files : [])];
-  if (files.length){ e.preventDefault(); activeDrop.add(files); }
+  const files = [ ...e.clipboardData ? e.clipboardData.files : [] ];
+  if (files.length) {
+    e.preventDefault();
+    activeDrop.add(files);
+  }
 });
 
-function oldQcUploader(host, r, caseId, onDone){
+function oldQcUploader(host, r, caseId, onDone) {
   const w = document.createElement('div');
-  w.innerHTML = '<div class="drop" tabindex="0"><b>⬆ Tarik &amp; lepas foto QC lama ke sini</b>' +
-    'atau tekan <b style="display:inline;font-size:13.5px">Ctrl+V</b> untuk menempel screenshot · atau ' +
-    '<button class="btn sm" type="button">Pilih file…</button><input type="file" accept="image/*" multiple hidden></div>' +
-    '<div class="thumbs"></div><div class="muted" style="margin-top:6px"></div>' +
-    '<button class="btn ok full" disabled>✔ Simpan sebagai bukti QC</button>';
+  w.innerHTML = '<div class="drop" tabindex="0"><b>⬆ Tarik &amp; lepas foto QC lama ke sini</b>' + 'atau tekan <b style="display:inline;font-size:13.5px">Ctrl+V</b> untuk menempel screenshot · atau ' + '<button class="btn sm" type="button">Pilih file…</button><input type="file" accept="image/*" multiple hidden></div>' + '<div class="thumbs"></div><div class="muted" style="margin-top:6px"></div>' + '<button class="btn ok full" disabled>✔ Simpan sebagai bukti QC</button>';
   host.appendChild(w);
-  const zone = w.querySelector('.drop'), pick = w.querySelector('input'), thumbs = w.querySelector('.thumbs'),
-        info = w.querySelector('.muted'), save = w.querySelector('.btn.ok');
+  const zone = w.querySelector('.drop'), pick = w.querySelector('input'), thumbs = w.querySelector('.thumbs'), info = w.querySelector('.muted'), save = w.querySelector('.btn.ok');
   let target = null, ups = [], base = 0;
   const refresh = () => {
     const busy = ups.filter(u => !u.done && !u.failed).length, ok = ups.filter(u => u.done).length, bad = ups.filter(u => u.failed).length;
@@ -1375,108 +2265,205 @@ function oldQcUploader(host, r, caseId, onDone){
   };
   const add = async files => {
     const imgs = files.filter(f => /^image\//.test(f.type));
-    if (imgs.length < files.length) toast((files.length - imgs.length) + ' file bukan gambar — dilewati', 4000);
+    if (imgs.length < files.length) toast(files.length - imgs.length + ' file bukan gambar — dilewati', 4e3);
     if (!imgs.length) return;
-    if (!target){
-      try { target = await api('qcOld', {row: r.row, folderId: r.folderId, sig: r.sig, caseId}); base = target.next - 1; }
-      catch(e){ toast('Gagal: ' + e.message, 5000); return; }
+    if (!target) {
+      try {
+        target = await api('qcOld', {
+          row: r.row,
+          folderId: r.folderId,
+          sig: r.sig,
+          caseId: caseId
+        });
+        base = target.next - 1;
+      } catch (e) {
+        toast('Gagal: ' + e.message, 5e3);
+        return;
+      }
     }
     imgs.forEach(f => {
       const n = target.next++;
       const ext = ((f.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-      const t = document.createElement('div'); t.className = 'th';
+      const t = document.createElement('div');
+      t.className = 'th';
       t.innerHTML = '<img alt=""><span class="s">0%</span>';
       t.querySelector('img').src = URL.createObjectURL(f);
       thumbs.appendChild(t);
-      const u = new Uploader(target.prefix + '_' + n + '.' + ext, f.type, {folderId: target.folderId, sig: target.sig}, t);
-      ups.push(u); u.push(f); u.finish().then(refresh);
+      const u = new Uploader(target.prefix + '_' + n + '.' + ext, f.type, {
+        folderId: target.folderId,
+        sig: target.sig
+      }, t);
+      ups.push(u);
+      u.push(f);
+      u.finish().then(refresh);
     });
     refresh();
   };
-  activeDrop = {zone, add};
-  zone.onclick = e => { if (e.target.tagName !== 'INPUT') pick.click(); };
-  pick.onchange = () => { add([...pick.files]); pick.value = ''; };
-  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  activeDrop = {
+    zone: zone,
+    add: add
+  };
+  zone.onclick = e => {
+    if (e.target.tagName !== 'INPUT') pick.click();
+  };
+  pick.onchange = () => {
+    add([ ...pick.files ]);
+    pick.value = '';
+  };
+  zone.addEventListener('dragover', e => {
+    e.preventDefault();
+    zone.classList.add('over');
+  });
   zone.addEventListener('dragleave', () => zone.classList.remove('over'));
-  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('over'); add([...e.dataTransfer.files]); });
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('over');
+    add([ ...e.dataTransfer.files ]);
+  });
   save.onclick = async () => {
     save.disabled = true;
     await Promise.all(ups.map(u => u.chain));
     const ok = ups.filter(u => u.done).length;
     try {
-      const d = await api('qcOldDone', {row: r.row, folderId: r.folderId, sig: r.sig, caseId, count: base + ok});
-      Object.assign(r, d, {needQc: false});
-      w.innerHTML = '<div class="qcok"><b>✔ Bukti QC tersimpan: ' + d.qcSrc + '</b><div class="muted">Untuk klaim, kedua link memakai link folder retur ini.</div></div>';
-      activeDrop = null; toast('Foto QC lama tersimpan ✔', 3000); loadSummary(true); if (onDone) onDone();
-    } catch(e){ toast('Gagal: ' + e.message, 5000); refresh(); }
+      const d = await api('qcOldDone', {
+        row: r.row,
+        folderId: r.folderId,
+        sig: r.sig,
+        caseId: caseId,
+        count: base + ok
+      });
+      Object.assign(r, d, {
+        needQc: false
+      });
+      w.innerHTML = '<div class="qcok"><b>✔ Bukti QC tersimpan: ' + d.qcSrc + '</b><div class="muted">Untuk klaim: Link Dokumentasi = folder QC (sistem lama), Video Unboxing = folder retur.</div></div>';
+      activeDrop = null;
+      toast('Foto QC lama tersimpan ✔', 3e3);
+      loadSummary(true);
+      if (onDone) onDone();
+    } catch (e) {
+      toast('Gagal: ' + e.message, 5e3);
+      refresh();
+    }
   };
-  refresh(); zone.focus();
+  refresh();
+  zone.focus();
 }
 
-// the two links the claim form asks for
-function addClaimBtn(d, r){
+function addClaimBtn(d, r) {
   if (d.querySelector('.claimbtn') || !r.qcSrc) return;
-  const b = document.createElement('button'); b.className = 'btn sm pri claimbtn'; b.textContent = '📋 Link klaim';
+  const b = document.createElement('button');
+  b.className = 'btn sm pri claimbtn';
+  b.textContent = '📋 Link klaim';
   b.onclick = async () => {
     if (d.querySelector('.claim')) return;
     b.disabled = true;
     try {
-      const ret = await api('share', {folderId: r.folderId, sig: r.sig});
+      const ret = await api('share', {
+        folderId: r.folderId,
+        sig: r.sig
+      });
       let qc = ret;
-      if (r.qcSrc === 'QC Docs' && r.qcFolderId) qc = await api('share', {folderId: r.qcFolderId, sig: r.qcSig});
-      const box = document.createElement('div'); box.className = 'claim';
-      [['Link Dokumentasi', qc.url], ['Video Unboxing Barang Retur', ret.url]].forEach(([label, url]) => {
+      if (r.qcFolderId && r.qcFolderId !== r.folderId) qc = await api('share', {
+        folderId: r.qcFolderId,
+        sig: r.qcSig
+      });
+      const box = document.createElement('div');
+      box.className = 'claim';
+      [ [ 'Link Dokumentasi', qc.url ], [ 'Video Unboxing Barang Retur', ret.url ] ].forEach(([label, url]) => {
         const row = document.createElement('div');
         row.innerHTML = '<span class="lbl"></span><div class="row"><input type="text" readonly><button class="btn sm" style="flex:0 0 auto">Salin</button></div>';
-        row.querySelector('.lbl').textContent = label; row.querySelector('input').value = url;
+        row.querySelector('.lbl').textContent = label;
+        row.querySelector('input').value = url;
         row.querySelector('button').onclick = async () => {
-          const i = row.querySelector('input'); i.select();
-          try { await navigator.clipboard.writeText(url); } catch(e){ try { document.execCommand('copy'); } catch(e2){} }
+          const i = row.querySelector('input');
+          i.select();
+          try {
+            await navigator.clipboard.writeText(url);
+          } catch (e) {
+            try {
+              document.execCommand('copy');
+            } catch (e2) {}
+          }
           toast(label + ' disalin', 2500);
         };
         box.appendChild(row);
       });
-      if (!ret.public || !qc.public){ const n = document.createElement('div'); n.className = 'hint'; n.textContent = 'Catatan: link hanya bisa dibuka akun internal (sharing publik diblokir pengaturan Drive).'; box.appendChild(n); }
+      if (!ret.public || !qc.public) {
+        const n = document.createElement('div');
+        n.className = 'hint';
+        n.textContent = 'Catatan: link hanya bisa dibuka akun internal (sharing publik diblokir pengaturan Drive).';
+        box.appendChild(n);
+      }
       d.appendChild(box);
-    } catch(e){ toast('Gagal: ' + e.message, 5000); }
+    } catch (e) {
+      toast('Gagal: ' + e.message, 5e3);
+    }
     b.disabled = false;
   };
-  const btns = d.querySelector('.btns'); if (btns) btns.appendChild(b);
+  const btns = d.querySelector('.btns');
+  if (btns) btns.appendChild(b);
 }
 
-// replace a temporary RTN-… id with the real reference (renames folder + files, updates Log)
-function openComplete(d, r, trigger){
+function openComplete(d, r, trigger) {
   if (d.querySelector('.lk')) return;
-  const box = document.createElement('div'); box.className = 'lk';
-  box.innerHTML = '<span class="lbl">No. Invoice asli</span>' +
-    '<div class="row"><div class="pfx"><span>INV</span><input type="text" inputmode="numeric" autocomplete="off" placeholder="294205644"></div>' +
-    '<button class="btn pri" style="flex:0 0 auto">Simpan</button></div>';
+  const box = document.createElement('div');
+  box.className = 'lk';
+  box.innerHTML = '<span class="lbl">No. Invoice asli</span>' + '<div class="row"><div class="pfx"><span>INV</span><input type="text" inputmode="numeric" autocomplete="off" placeholder="294205644"></div>' + '<button class="btn pri" style="flex:0 0 auto">Simpan</button></div>';
   const inp = box.querySelector('input'), save = box.querySelector('.row > button');
-  inp.oninput = () => { const v = digits(inp.value); if (inp.value !== v) inp.value = v; };
+  inp.oninput = () => {
+    const v = digits(inp.value);
+    if (inp.value !== v) inp.value = v;
+  };
   save.onclick = async () => {
     const v = digits(inp.value);
-    if (!REF.INV.re.test(v)){ toast('Isi nomor invoice (angka setelah INV)'); return; }
-    if (looksCaseId(v)){ toast('⛔ ' + v + ' adalah Case ID (00…), bukan invoice'); return; }
+    if (!REF.INV.re.test(v)) {
+      toast('Isi nomor invoice (angka setelah INV)');
+      return;
+    }
+    if (looksCaseId(v)) {
+      toast('⛔ ' + v + ' adalah Case ID (00…), bukan invoice');
+      return;
+    }
     save.disabled = true;
     try {
-      const res = await api('complete', {row: r.row, folderId: r.folderId, sig: r.sig, refType: 'INV', ref: v});
+      const res = await api('complete', {
+        row: r.row,
+        folderId: r.folderId,
+        sig: r.sig,
+        refType: 'INV',
+        ref: v
+      });
       d.querySelector('b').textContent = res.name;
       d.querySelector('.tag').textContent = r.mode + ' · Invoice';
-      box.remove(); trigger.remove();
-      toast('Invoice disimpan: ' + res.ref, 5000);
+      box.remove();
+      trigger.remove();
+      toast('Invoice disimpan: ' + res.ref, 5e3);
       loadSummary(true);
-    } catch(e){ toast('Gagal: ' + e.message, 5000); save.disabled = false; }
+    } catch (e) {
+      toast('Gagal: ' + e.message, 5e3);
+      save.disabled = false;
+    }
   };
-  d.appendChild(box); inp.focus();
+  d.appendChild(box);
+  inp.focus();
 }
 
-async function share(id, sig, box){
+async function share(id, sig, box) {
   try {
-    const r = await api('share', {folderId: id, sig});
-    box.value = r.url; box.classList.remove('hide'); box.select();
-    try { await navigator.clipboard.writeText(r.url); } catch(e){}
-    toast(r.public ? 'Link publik siap & sudah dicopy' : 'Link hanya untuk internal — sharing publik diblokir pengaturan Drive', 5000);
-  } catch(e){ toast('Gagal: ' + e.message); }
+    const r = await api('share', {
+      folderId: id,
+      sig: sig
+    });
+    box.value = r.url;
+    box.classList.remove('hide');
+    box.select();
+    try {
+      await navigator.clipboard.writeText(r.url);
+    } catch (e) {}
+    toast(r.public ? 'Link publik siap & sudah dicopy' : 'Link hanya untuk internal — sharing publik diblokir pengaturan Drive', 5e3);
+  } catch (e) {
+    toast('Gagal: ' + e.message);
+  }
 }
 </script>
 </body>
