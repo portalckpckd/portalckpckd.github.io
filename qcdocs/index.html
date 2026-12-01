@@ -741,9 +741,25 @@ async function openCamera() {
   return true;
 }
 
+function onVideoFrame() {
+  const v = el('video');
+  S.newFrame = true;
+  S.lastVf = performance.now();
+  v.requestVideoFrameCallback(onVideoFrame);
+}
+
 function draw() {
-  const v = el('video'), c = el('canvas'), x = c.getContext('2d');
-  if (v.videoWidth) {
+  const v = el('video'), c = el('canvas');
+  const x = S.ctx2d || (S.ctx2d = c.getContext('2d', {
+    alpha: false
+  }));
+  if (!S.vfStarted && v.requestVideoFrameCallback) {
+    S.vfStarted = true;
+    v.requestVideoFrameCallback(onVideoFrame);
+  }
+  const fresh = S.newFrame || !S.lastVf || performance.now() - S.lastVf > 300;
+  if (v.videoWidth && fresh) {
+    S.newFrame = false;
     if (c.width !== v.videoWidth || c.height !== v.videoHeight) {
       c.width = v.videoWidth;
       c.height = v.videoHeight;
@@ -776,18 +792,31 @@ function wrapText(x, text, maxW) {
   return out;
 }
 
+const STAMP = {
+  key: '',
+  cv: null
+};
+
 function stamp(x, w, h) {
-  const fs = Math.max(14, Math.round(h > w ? w / 22 : h / 24));
-  x.font = 'bold ' + fs + 'px sans-serif';
-  const p = Math.round(fs * .5), lh = Math.round(fs * 1.25), maxW = w - p * 2;
   const src = [ modeLabel(S.c.mode) + ' | ' + refStamp(S.c), S.c.isPkg ? S.needLabel ? 'FOTO LABEL · INVOICE TIDAK TERBACA' : 'BEBERAPA SKU PART' : (S.c.part ? 'PART ' + S.c.part + ' · ' : '') + (S.c.sku + ' ' + S.c.desc).trim(), nowStr() + ' | ' + SITE, S.operator ];
-  const lines = [].concat(...src.map(t => wrapText(x, t, maxW)));
-  const bh = lines.length * lh + p * 2;
-  x.fillStyle = 'rgba(0,0,0,.55)';
-  x.fillRect(0, h - bh, w, bh);
-  x.fillStyle = '#fff';
-  x.textBaseline = 'top';
-  lines.forEach((l, i) => x.fillText(l, p, h - bh + p + i * lh));
+  const key = w + 'x' + h + '|' + src.join('|');
+  if (key !== STAMP.key) {
+    const fs = Math.max(14, Math.round(h > w ? w / 22 : h / 24));
+    const cv = STAMP.cv || (STAMP.cv = document.createElement('canvas')), sx = cv.getContext('2d');
+    sx.font = 'bold ' + fs + 'px sans-serif';
+    const p = Math.round(fs * .5), lh = Math.round(fs * 1.25), maxW = w - p * 2;
+    const lines = [].concat(...src.map(t => wrapText(sx, t, maxW)));
+    cv.width = w;
+    cv.height = lines.length * lh + p * 2;
+    sx.font = 'bold ' + fs + 'px sans-serif';
+    sx.fillStyle = 'rgba(0,0,0,.55)';
+    sx.fillRect(0, 0, w, cv.height);
+    sx.fillStyle = '#fff';
+    sx.textBaseline = 'top';
+    lines.forEach((l, i) => sx.fillText(l, p, p + i * lh));
+    STAMP.key = key;
+  }
+  x.drawImage(STAMP.cv, 0, h - STAMP.cv.height);
 }
 
 async function scan(target) {
@@ -1599,7 +1628,7 @@ function takePhoto() {
 }
 
 function pickMime() {
-  const list = [ 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm' ];
+  const list = [ 'video/mp4;codecs=avc1', 'video/webm;codecs=h264', 'video/mp4', 'video/webm;codecs=vp8', 'video/webm', 'video/webm;codecs=vp9' ];
   for (const m of list) {
     try {
       if (MediaRecorder.isTypeSupported(m)) return m;
