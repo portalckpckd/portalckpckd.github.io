@@ -156,6 +156,16 @@ input[readonly]{background:var(--soft)}
 :root[data-theme=dark] nav button.on{background:#1f4f96;border-color:#1f4f96}
 :root[data-theme=dark] .card,:root[data-theme=dark] nav button{box-shadow:none}
 .tag.retur{background:var(--returBg);color:var(--returT)}
+.tag.serter{background:#e7f6ee;color:#167a45}
+:root[data-theme=dark] .tag.serter{background:#123b27;color:#7fe0aa}
+.tplgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 10px}
+.tplbtn{font:inherit;font-size:14px;font-weight:800;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer}
+.tplbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.srtctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.srtctl .btn{flex-direction:column;padding:10px 4px;font-size:13px;line-height:1.25}
+.srtctl .btn small{display:block;font-size:11px;font-weight:700;opacity:.75}
+.srtctl .btn.need{border-color:var(--red);box-shadow:0 0 0 2px rgba(227,30,67,.15)}
+.sumbox.srt{grid-column:1/-1;border-top-color:#1f9d5b}
 .now{border-left:4px solid var(--red)}
 .notice{background:var(--warnBg);color:var(--warnT);border-left:4px solid var(--yellow);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:13.5px}
 #cam{position:relative;background:#0b2447;border-radius:14px;overflow:hidden;display:none;margin-bottom:10px;transition:opacity .1s}
@@ -221,9 +231,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
 
       <div id="stepSetup" class="card">
         <h3>Dokumentasi baru</h3>
-        <div class="days" style="margin-top:8px">
-          <button id="mQC" class="daybtn on" onclick="setMode('QC')">QC Marketplace DC</button>
+        <div class="days three" style="margin-top:8px;grid-template-columns:1fr 1fr 1fr">
+          <button id="mQC" class="daybtn on" onclick="setMode('QC')">QC Marketplace</button>
           <button id="mRETUR" class="daybtn" onclick="setMode('RETUR')">Unboxing Retur</button>
+          <button id="mSERTER" class="daybtn" onclick="setMode('SERTER')">Bukti Serter</button>
+        </div>
+        <div id="srtBlock" class="hide">
+          <span class="lbl">3PL yang mengambil barang</span>
+          <div class="tplgrid" id="tplGrid"></div>
+          <div class="hint">Wajib foto <b>dokumen serah terima</b> yang sudah ditandatangani. Tambahan: foto driver + dokumen, dan truk.</div>
         </div>
         <div id="refBlock">
           <span class="lbl" id="refLbl">Case ID</span>
@@ -271,6 +287,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
           <div class="shots" id="shotStrip"></div>
           <button class="btn navy full" style="margin:4px 0 8px" onclick="markLast()">✏️ Tandai foto terakhir</button>
         </div>
+        <div id="srtCtl" class="hide">
+          <div class="srtctl">
+            <button class="btn need" id="btnDok" onclick="serterPhoto('DOK')">📄 Dokumen<small id="cDOK">wajib</small></button>
+            <button class="btn" onclick="serterPhoto('DRIVER')">🧑 Driver + dok<small id="cDRIVER">0 foto</small></button>
+            <button class="btn" onclick="serterPhoto('TRUK')">🚚 Truk<small id="cTRUK">0 foto</small></button>
+          </div>
+          <input type="file" id="fSerter" accept="image/*" capture="environment" class="hide" onchange="serterFile(this)">
+          <div style="height:10px"></div>
+        </div>
         <div id="liveCtl" class="row">
           <button class="btn" id="btnPhoto" onclick="takePhoto()">📸 Foto</button>
           <button class="btn pri" id="btnRec" onclick="toggleRec()">⏺ Rekam</button>
@@ -313,6 +338,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
           <div class="sumbox ret"><div class="k">Unboxing Retur</div>
             <button class="sumbtn" onclick="openList('RETUR','today')"><span class="big" id="sRETUR_today">–</span><span class="go">hari ini ›</span></button>
             <button class="sumbtn tot" onclick="openList('RETUR','all')"><span>Total</span><span><b id="sRETUR_all">–</b> ›</span></button></div>
+          <div class="sumbox srt"><div class="k">Bukti Serter 3PL</div>
+            <button class="sumbtn" onclick="openList('SERTER','today')"><span class="big" id="sSERTER_today">–</span><span class="go">hari ini ›</span></button>
+            <button class="sumbtn tot" onclick="openList('SERTER','all')"><span>Total</span><span><b id="sSERTER_all">–</b> ›</span></button></div>
         </div>
         <div class="pend hide" id="sPend"></div>
         <div class="pend hide" id="sNoQc"></div>
@@ -375,7 +403,14 @@ const looksCaseId = v => /^00/.test(v);
 
 const MODE_REF = {
   QC: 'CASE',
-  RETUR: 'INV'
+  RETUR: 'INV',
+  SERTER: '3PL'
+};
+
+const SRT_TAGS = {
+  DOK: 'DOKUMEN SERAH TERIMA',
+  DRIVER: 'DRIVER + DOKUMEN',
+  TRUK: 'TRUK 3PL'
 };
 
 const SKU_RE = /^X?\d{4,}$/, SKU_HINT = '10486930 / X000000';
@@ -429,7 +464,11 @@ function nowStr() {
 }
 
 function modeLabel(m) {
-  return m === 'QC' ? 'QC MARKETPLACE DC' : 'UNBOXING RETUR';
+  return m === 'QC' ? 'QC MARKETPLACE DC' : m === 'SERTER' ? 'BUKTI SERAH TERIMA 3PL' : 'UNBOXING RETUR';
+}
+
+function modeTagClass(m) {
+  return m === 'QC' ? 'qc' : m === 'SERTER' ? 'serter' : 'retur';
 }
 
 function digits(v) {
@@ -449,7 +488,7 @@ function refText(t, v) {
 }
 
 function refStamp(c) {
-  return c.refType === 'CASE' ? 'CASE ID ' + c.ref : c.refType === 'TEMP' ? c.ref + ' (INVOICE TIDAK TERBACA)' : c.ref;
+  return c.refType === 'CASE' ? 'CASE ID ' + c.ref : c.refType === '3PL' ? '3PL ' + c.ref : c.refType === 'TEMP' ? c.ref + ' (INVOICE TIDAK TERBACA)' : c.ref;
 }
 
 function cleanCode(v) {
@@ -525,6 +564,7 @@ window.onload = async () => {
     el('pin').value = pin;
     try {
       const info = await api('info');
+      renderTpl(info.tpl);
       if (op && info.operators.indexOf(op) >= 0) {
         enterApp(op);
         return;
@@ -545,6 +585,7 @@ async function checkPin() {
   el('btnPin').disabled = true;
   try {
     const info = await api('info');
+    renderTpl(info.tpl);
     store('qc_pin', S.pin);
     showOperators(info.operators);
   } catch (e) {
@@ -640,13 +681,141 @@ function tab(t) {
 function setMode(m) {
   if (S.c) return;
   S.mode = m;
-  el('mQC').classList.toggle('on', m === 'QC');
-  el('mRETUR').classList.toggle('on', m === 'RETUR');
-  el('btnNoRef').classList.toggle('hide', m !== 'RETUR');
-  el('multiBlock').classList.toggle('hide', m !== 'RETUR');
+  [ 'QC', 'RETUR', 'SERTER' ].forEach(k => el('m' + k).classList.toggle('on', m === k));
+  const srt = m === 'SERTER';
   if (m !== 'RETUR' && S.temp) setTemp(false);
   if (m !== 'RETUR' && S.multi) setMulti(false);
+  el('srtBlock').classList.toggle('hide', !srt);
+  el('multiBlock').classList.toggle('hide', m !== 'RETUR');
+  el('refBlock').classList.toggle('hide', srt || S.temp);
+  el('skuBlock').classList.toggle('hide', srt || S.multi);
+  el('btnStart').textContent = srt ? 'Mulai serah terima' : S.multi ? 'Mulai invoice (beberapa part)' : 'Mulai dokumentasi';
+  if (srt) {
+    updateStart();
+    return;
+  }
+  el('btnNoRef').classList.toggle('hide', m !== 'RETUR');
   setRefType(MODE_REF[m]);
+  updateStart();
+}
+
+function renderTpl(list) {
+  const g = el('tplGrid');
+  g.innerHTML = '';
+  if (!list || !list.length) {
+    g.innerHTML = '<div class="muted" style="grid-column:1/-1">Daftar 3PL kosong — isi tab "3PL" di spreadsheet</div>';
+    return;
+  }
+  list.forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tplbtn' + (S.tpl === n ? ' on' : '');
+    b.textContent = n;
+    b.onclick = () => {
+      S.tpl = n;
+      g.querySelectorAll('.tplbtn').forEach(x => x.classList.toggle('on', x === b));
+      updateStart();
+    };
+    g.appendChild(b);
+  });
+  if (S.tpl && list.indexOf(S.tpl) < 0) S.tpl = '';
+}
+
+async function startSerter() {
+  if (!S.tpl) {
+    toast('Pilih 3PL dulu');
+    return;
+  }
+  el('btnStart').disabled = true;
+  try {
+    const r = await api('startSerter', {
+      tpl: S.tpl,
+      operator: S.operator
+    });
+    S.c = r;
+    S.photos = 0;
+    S.videos = 0;
+    S.srt = {
+      DOK: 0,
+      DRIVER: 0,
+      TRUK: 0
+    };
+    el('caseTag').textContent = 'BUKTI SERTER · 3PL';
+    el('caseTag').className = 'tag serter';
+    el('caseTitle').textContent = r.ref + ' · ' + r.name.split(' - ').pop();
+    el('caseInfo').textContent = r.name;
+    el('folderLink').href = r.folderUrl;
+    el('stepSetup').classList.add('hide');
+    el('stepCase').classList.remove('hide');
+    S.camOk = await openCamera();
+    camControls();
+    serterCounts();
+    toast('Foto dokumen serah terima yang sudah ditandatangani dulu', 4e3);
+  } catch (e) {
+    toast('Gagal mulai: ' + e.message, 5e3);
+  }
+  updateStart();
+}
+
+function serterCounts() {
+  const n = S.srt || {
+    DOK: 0,
+    DRIVER: 0,
+    TRUK: 0
+  };
+  el('cDOK').textContent = n.DOK ? n.DOK + ' foto' : 'wajib';
+  el('btnDok').classList.toggle('need', !n.DOK);
+  el('cDRIVER').textContent = n.DRIVER + ' foto';
+  el('cTRUK').textContent = n.TRUK + ' foto';
+  el('btnFinish').disabled = !n.DOK;
+  el('btnFinish').textContent = n.DOK ? '✅ Selesai' : '✅ Selesai (foto dokumen dulu)';
+}
+
+function serterSaved(tag, blob, ext) {
+  S.photos++;
+  S.srt[tag]++;
+  const u = new Uploader(fname(tag + S.srt[tag], ext), blob.type || 'image/jpeg');
+  u.push(blob);
+  u.finish();
+  serterCounts();
+}
+
+function serterPhoto(tag) {
+  if (!S.c || S.c.mode !== 'SERTER') return;
+  if (!S.camOk) {
+    S.srtTag = tag;
+    el('fSerter').click();
+    return;
+  }
+  const c = el('canvas');
+  if (!c.width) {
+    toast('Kamera belum siap');
+    return;
+  }
+  S.srtTag = tag;
+  stampNow();
+  c.toBlob(b => {
+    S.srtTag = '';
+    if (!b || !S.c) return;
+    serterSaved(tag, b, 'jpg');
+    el('cam').style.opacity = .3;
+    setTimeout(() => el('cam').style.opacity = 1, 120);
+  }, 'image/jpeg', .88);
+}
+
+function serterFile(inp) {
+  const f = inp.files && inp.files[0];
+  inp.value = '';
+  if (!f || !S.c || !S.srtTag) return;
+  serterSaved(S.srtTag, f, (f.name.split('.').pop() || 'jpg').toLowerCase());
+  S.srtTag = '';
+}
+
+function stampNow() {
+  const v = el('video'), c = el('canvas'), x = S.ctx2d || c.getContext('2d');
+  if (!v.videoWidth) return;
+  x.drawImage(v, 0, 0, c.width, c.height);
+  if (S.c) stamp(x, c.width, c.height);
 }
 
 function setMulti(on) {
@@ -798,7 +967,7 @@ const STAMP = {
 };
 
 function stamp(x, w, h) {
-  const src = [ modeLabel(S.c.mode) + ' | ' + refStamp(S.c), S.c.isPkg ? S.needLabel ? 'FOTO LABEL · INVOICE TIDAK TERBACA' : 'BEBERAPA SKU PART' : (S.c.part ? 'PART ' + S.c.part + ' · ' : '') + (S.c.sku + ' ' + S.c.desc).trim(), nowStr() + ' | ' + SITE, S.operator ];
+  const src = [ modeLabel(S.c.mode) + ' | ' + refStamp(S.c), S.c.mode === 'SERTER' ? 'PENGAMBILAN BARANG OLEH 3PL' + (S.srtTag ? ' · ' + SRT_TAGS[S.srtTag] : '') : S.c.isPkg ? S.needLabel ? 'FOTO LABEL · INVOICE TIDAK TERBACA' : 'BEBERAPA SKU PART' : (S.c.part ? 'PART ' + S.c.part + ' · ' : '') + (S.c.sku + ' ' + S.c.desc).trim(), nowStr() + ' | ' + SITE, S.operator ];
   const key = w + 'x' + h + '|' + src.join('|');
   if (key !== STAMP.key) {
     const fs = Math.max(14, Math.round(h > w ? w / 22 : h / 24));
@@ -984,6 +1153,10 @@ async function addSkuToMaster(sku, my) {
 }
 
 function updateStart() {
+  if (S.mode === 'SERTER' && !S.adding) {
+    el('btnStart').disabled = !!S.c || !S.tpl;
+    return;
+  }
   if (S.adding) {
     el('btnStart').disabled = !(S.sku && S.sku.found);
     return;
@@ -1034,6 +1207,7 @@ async function startCase() {
   if (S.adding) return startPart();
   if (S.c) return;
   if (S.mode === 'RETUR' && S.multi) return startPackage();
+  if (S.mode === 'SERTER') return startSerter();
   if (!S.sku) {
     toast('Tekan OK di SKU dulu');
     return;
@@ -1408,6 +1582,13 @@ function renderParts() {
 }
 
 function camControls() {
+  const srt = !!(S.c && S.c.mode === 'SERTER');
+  el('srtCtl').classList.toggle('hide', !srt);
+  if (srt) {
+    el('liveCtl').classList.add('hide');
+    el('fallbackCtl').classList.add('hide');
+    return;
+  }
   const onPkg = S.pkg && S.c === S.pkgCtx;
   const show = !onPkg || S.needLabel;
   el('liveCtl').classList.toggle('hide', !show || !S.camOk);
@@ -1590,11 +1771,13 @@ function resetForm() {
   S.okOdd = '';
   S.needLabel = false;
   renderShots();
+  el('srtCtl').classList.add('hide');
   el('ref').value = '';
   el('sku').value = '';
   resetSku();
   setTemp(false);
   showRefErr();
+  if (S.mode === 'SERTER') el('refBlock').classList.add('hide');
   el('labelNote').classList.add('hide');
   el('stepCase').classList.add('hide');
   el('stepSetup').classList.remove('hide');
@@ -1970,8 +2153,8 @@ async function loadSummary(force) {
   el('sumAt').textContent = 'memuat…';
   try {
     const r = await api('summary');
-    [ 'QC', 'RETUR' ].forEach(m => [ 'today', 'all' ].forEach(k => {
-      el('s' + m + '_' + k).textContent = Number(r[m][k]).toLocaleString('id-ID');
+    [ 'QC', 'RETUR', 'SERTER' ].forEach(m => [ 'today', 'all' ].forEach(k => {
+      el('s' + m + '_' + k).textContent = Number((r[m] || {})[k] || 0).toLocaleString('id-ID');
     }));
     sumPending = r.pending || [];
     const p = el('sPend');
@@ -2023,7 +2206,7 @@ async function openList(mode, period) {
     behavior: 'smooth',
     block: 'start'
   });
-  const name = mode === 'QC' ? 'QC Marketplace DC' : 'Unboxing Retur';
+  const name = mode === 'QC' ? 'QC Marketplace DC' : mode === 'SERTER' ? 'Bukti Serter 3PL' : 'Unboxing Retur';
   try {
     const r = await api('list', {
       mode: mode,
@@ -2081,7 +2264,7 @@ function renderResults(rows, title, note) {
       d.innerHTML = '<span class="tag"></span> <b></b><div class="muted" style="margin-top:3px"></div>' + '<div class="btns"><a class="btn sm" target="_blank" rel="noopener">Buka folder ↗</a><button class="btn sm pri">🔗 Link share</button></div>' + '<input type="text" readonly class="hide">';
       const t = d.querySelector('.tag');
       t.textContent = r.mode + ' · ' + (r.refType === 'TEMP' ? 'INVOICE BELUM ADA' : r.fix ? 'INVOICE SALAH (CASE ID)' : REF[r.refType] ? REF[r.refType].label : r.refType);
-      t.classList.add(r.mode === 'QC' ? 'qc' : 'retur');
+      t.classList.add(modeTagClass(r.mode));
       d.querySelector('b').textContent = r.name;
       d.querySelector('.muted').textContent = (r.part ? r.part + ' · ' : '') + r.time + ' · ' + r.user + ' · ' + r.photos + ' foto, ' + r.videos + ' video · ' + r.status + (r.tempId ? ' · dulu ' + r.tempId : '') + (r.fix ? ' · Case ID ' + r.ref.slice(3) + ' tercatat sebagai invoice' : '');
       d.querySelector('a').href = r.url;
@@ -2133,7 +2316,7 @@ function renderResults(rows, title, note) {
         b.textContent = r.fix ? '✏️ Perbaiki invoice' : '✏️ Lengkapi invoice';
         b.onclick = () => openComplete(d, r, b);
         d.querySelector('.btns').appendChild(b);
-      } else if (!/^PART/.test(r.part) && r.status !== 'DUPLIKAT') {
+      } else if (!/^PART/.test(r.part) && r.status !== 'DUPLIKAT' && r.mode !== 'SERTER') {
         const b = document.createElement('button');
         b.className = 'btn sm';
         b.textContent = '✏️ Edit ' + (r.mode === 'QC' ? 'Case ID' : 'invoice');
