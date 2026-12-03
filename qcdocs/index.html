@@ -158,9 +158,6 @@ input[readonly]{background:var(--soft)}
 .tag.retur{background:var(--returBg);color:var(--returT)}
 .tag.serter{background:#e7f6ee;color:#167a45}
 :root[data-theme=dark] .tag.serter{background:#123b27;color:#7fe0aa}
-.tplgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 10px}
-.tplbtn{font:inherit;font-size:14px;font-weight:800;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--accent);cursor:pointer}
-.tplbtn.on{background:var(--navy);border-color:var(--navy);color:#fff}
 .srtctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .srtctl .btn{flex-direction:column;padding:10px 4px;font-size:13px;line-height:1.25}
 .srtctl .btn small{display:block;font-size:11px;font-weight:700;opacity:.75}
@@ -238,7 +235,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
         </div>
         <div id="srtBlock" class="hide">
           <span class="lbl">3PL yang mengambil barang</span>
-          <div class="tplgrid" id="tplGrid"></div>
+          <select id="tplSel" style="margin-bottom:10px" onchange="S.tpl = this.value; updateStart()"></select>
           <div class="hint">Wajib foto <b>dokumen serah terima</b> yang sudah ditandatangani. Tambahan: foto driver + dokumen, dan truk.</div>
         </div>
         <div id="refBlock">
@@ -700,25 +697,25 @@ function setMode(m) {
 }
 
 function renderTpl(list) {
-  const g = el('tplGrid');
-  g.innerHTML = '';
+  const sel = el('tplSel');
+  sel.innerHTML = '';
+  const add = (v, t) => {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = t;
+    sel.appendChild(o);
+  };
   if (!list || !list.length) {
-    g.innerHTML = '<div class="muted" style="grid-column:1/-1">Daftar 3PL kosong — isi tab "3PL" di spreadsheet</div>';
+    add('', 'Daftar 3PL kosong — isi tab "3PL" di spreadsheet');
+    S.tpl = '';
+    updateStart();
     return;
   }
-  list.forEach(n => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tplbtn' + (S.tpl === n ? ' on' : '');
-    b.textContent = n;
-    b.onclick = () => {
-      S.tpl = n;
-      g.querySelectorAll('.tplbtn').forEach(x => x.classList.toggle('on', x === b));
-      updateStart();
-    };
-    g.appendChild(b);
-  });
+  add('', '— Pilih 3PL —');
+  list.forEach(n => add(n, n));
   if (S.tpl && list.indexOf(S.tpl) < 0) S.tpl = '';
+  sel.value = S.tpl || '';
+  updateStart();
 }
 
 async function startSerter() {
