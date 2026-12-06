@@ -461,7 +461,7 @@ function nowStr() {
 }
 
 function modeLabel(m) {
-  return m === 'QC' ? 'QC MARKETPLACE DC' : m === 'SERTER' ? 'BUKTI SERAH TERIMA 3PL' : 'UNBOXING RETUR';
+  return m === 'QC' ? 'QC 100%' : m === 'SERTER' ? 'BUKTI SERAH TERIMA 3PL' : 'UNBOXING RETUR';
 }
 
 function modeTagClass(m) {
@@ -967,7 +967,7 @@ function stamp(x, w, h) {
   const src = [ modeLabel(S.c.mode) + ' | ' + refStamp(S.c), S.c.mode === 'SERTER' ? 'PENGAMBILAN BARANG OLEH 3PL' + (S.srtTag ? ' · ' + SRT_TAGS[S.srtTag] : '') : S.c.isPkg ? S.needLabel ? 'FOTO LABEL · INVOICE TIDAK TERBACA' : 'BEBERAPA SKU PART' : (S.c.part ? 'PART ' + S.c.part + ' · ' : '') + (S.c.sku + ' ' + S.c.desc).trim(), nowStr() + ' | ' + SITE, S.operator ];
   const key = w + 'x' + h + '|' + src.join('|');
   if (key !== STAMP.key) {
-    const fs = Math.max(14, Math.round(h > w ? w / 22 : h / 24));
+    const fs = Math.max(12, Math.round(h > w ? w / 34 : h / 36));
     const cv = STAMP.cv || (STAMP.cv = document.createElement('canvas')), sx = cv.getContext('2d');
     sx.font = 'bold ' + fs + 'px sans-serif';
     const p = Math.round(fs * .5), lh = Math.round(fs * 1.25), maxW = w - p * 2;
