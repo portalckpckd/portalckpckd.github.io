@@ -562,6 +562,7 @@ window.onload = async () => {
     try {
       const info = await api('info');
       renderTpl(info.tpl);
+      setTimeout(flushFinish, 1500);
       if (op && info.operators.indexOf(op) >= 0) {
         enterApp(op);
         return;
@@ -583,6 +584,7 @@ async function checkPin() {
   try {
     const info = await api('info');
     renderTpl(info.tpl);
+    setTimeout(flushFinish, 1500);
     store('qc_pin', S.pin);
     showOperators(info.operators);
   } catch (e) {
@@ -653,11 +655,58 @@ function updNet() {
 }
 
 window.addEventListener('beforeunload', e => {
-  if (S.rec || S.uploaders.some(u => !u.done && !u.failed)) {
+  if (S.c || S.rec || S.uploaders.some(u => !u.done && !u.failed)) {
     e.preventDefault();
     e.returnValue = '';
   }
 });
+
+function pendingFinish() {
+  try {
+    return JSON.parse(localStorage.getItem('qc_pendFinish') || '[]');
+  } catch (e) {
+    return [];
+  }
+}
+
+function savePendingFinish(list) {
+  try {
+    localStorage.setItem('qc_pendFinish', JSON.stringify(list.slice(-50)));
+  } catch (e) {}
+}
+
+async function finishLog(p) {
+  for (const wait of [ 0, 2e3, 5e3 ]) {
+    if (wait) await new Promise(r => setTimeout(r, wait));
+    try {
+      await api('finish', p);
+      return true;
+    } catch (e) {
+      if (/tidak cocok/i.test(e.message)) return false;
+    }
+  }
+  savePendingFinish(pendingFinish().concat([ p ]));
+  return false;
+}
+
+async function flushFinish() {
+  if (S.flushing || !S.pin) return;
+  const list = pendingFinish();
+  if (!list.length) return;
+  S.flushing = true;
+  const left = [];
+  for (const p of list) {
+    try {
+      await api('finish', p);
+    } catch (e) {
+      if (!/tidak cocok/i.test(e.message)) left.push(p);
+    }
+  }
+  savePendingFinish(left);
+  S.flushing = false;
+}
+
+window.addEventListener('online', () => flushFinish());
 
 document.addEventListener('visibilitychange', async () => {
   if (document.visibilityState === 'visible' && S.stream && 'wakeLock' in navigator) {
@@ -1692,17 +1741,13 @@ async function finishPart() {
   await Promise.all(mine.map(u => u.chain));
   const failed = mine.filter(u => u.failed).length;
   const status = failed ? 'GAGAL ' + failed + ' FILE' : mine.length ? 'OK' : 'KOSONG';
-  try {
-    await api('finish', {
-      row: c.row,
-      ref: c.ref,
-      photos: S.photos,
-      videos: S.videos,
-      status: status
-    });
-  } catch (e) {
-    toast('Log gagal: ' + e.message, 5e3);
-  }
+  await finishLog({
+    row: c.row,
+    ref: c.ref,
+    photos: S.photos,
+    videos: S.videos,
+    status: status
+  });
   const part = S.pkg.parts.find(x => x.n === c.part);
   if (part) {
     part.photos = S.photos;
@@ -1903,18 +1948,14 @@ async function finishCase() {
   await Promise.all(mine.map(u => u.chain));
   const failed = mine.filter(u => u.failed).length;
   const status = failed ? 'GAGAL ' + failed + ' FILE' : mine.length ? 'OK' : 'KOSONG';
-  try {
-    await api('finish', {
-      row: c.row,
-      ref: c.ref,
-      photos: S.photos,
-      videos: S.videos,
-      status: status
-    });
-  } catch (e) {
-    toast('Log gagal: ' + e.message, 5e3);
-  }
-  toast(failed ? failed + ' file gagal upload — tekan "Simpan backup"!' : 'Selesai ✔ ' + c.ref, 5e3);
+  const logged = await finishLog({
+    row: c.row,
+    ref: c.ref,
+    photos: S.photos,
+    videos: S.videos,
+    status: status
+  });
+  toast(failed ? failed + ' file gagal upload — tekan "Simpan backup"!' : logged ? 'Selesai ✔ ' + c.ref : 'Selesai ✔ ' + c.ref + ' — sinyal lemah, log dikirim ulang otomatis', 5e3);
   S.c = null;
   resetForm();
   if (c.mode === 'RETUR') offerQc(c);
