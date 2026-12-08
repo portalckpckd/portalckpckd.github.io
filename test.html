@@ -779,10 +779,26 @@ function stBucket(o, today) {
  return d < 0 ? "over" : d === 0 ? "d0" : d === 1 ? "d1" : d === 2 ? "d2" : "d3";
 }
 
+var ST_ORDER = [ "Created Internally", "Not Started", "Pre Allocated", "Did Not Allocate", "Part Allocated", "Allocated", "Released", "In Picking", "Part Picked", "Picked Complete", "Staged", "In Loading", "Loaded" ];
+
 function stRow(o) {
- if (o.shipped) return [ 99, "Shipped today" ];
- var t = stat(o);
- return [ t.step < 0 ? 98 : t.step, t.step === 0 ? "Created Internally" : t.label ];
+ if (o.shipped) return [ 99, "Shipped Complete (today)" ];
+ var raw = String(o.status || "").trim().replace(/\s+/g, " "), r = raw.toLowerCase(), i = -1;
+ ST_ORDER.forEach(function(x, k) {
+  if (x.toLowerCase() === r) i = k;
+ });
+ if (i > -1) return [ i, ST_ORDER[i] ];
+ var at = function(name, d) {
+  return [ ST_ORDER.indexOf(name) + d, titleCase(raw) ];
+ };
+ if (/creat|new|open/.test(r)) return at("Created Internally", .3);
+ if (/alloc/.test(r)) return at("Allocated", -.3);
+ if (/releas|wave/.test(r)) return at("Released", .3);
+ if (/pick/.test(r)) return at("Part Picked", -.3);
+ if (/pack|stag|sort/.test(r)) return at("Staged", .3);
+ if (/load/.test(r)) return at("Loaded", -.3);
+ if (/ship|dispatch|deliver/.test(r)) return at("Loaded", .3);
+ return at("Loaded", -.6);
 }
 
 function renderStore() {
@@ -842,7 +858,7 @@ function renderStore() {
    cols.forEach(function(c) {
     all = all.concat(row.cells[c[0]] || []);
    });
-   h += "<tr><td>" + esc(row.label) + "</td>" + cols.map(function(c) {
+   h += "<tr><td>" + esc(row.label) + (row.label === "Loaded" ? '<div class="sub" style="font-size:11px">in truck · DK: on delivery</div>' : "") + "</td>" + cols.map(function(c) {
     return cell(row.cells[c[0]], k + "~" + c[0], c[0] === "over" && row.step < 99);
    }).join("") + cell(all, k + "~all") + "</tr>";
   });
