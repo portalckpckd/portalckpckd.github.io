@@ -782,7 +782,7 @@ function stBucket(o, today) {
 function stRow(o) {
  if (o.shipped) return [ 99, "Shipped today" ];
  var t = stat(o);
- return [ t.step < 0 ? 98 : t.step, t.label ];
+ return [ t.step < 0 ? 98 : t.step, t.step === 0 ? "Created Internally" : t.label ];
 }
 
 function renderStore() {
