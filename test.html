@@ -755,6 +755,12 @@ function stGo(site) {
    out.innerHTML = '<div class="notice">' + esc(r.msg) + "</div>";
    return;
   }
+  if (!r.name && NET) NET.stores.filter(function(s) {
+   return norm(s.site) === norm(r.site);
+  }).slice(0, 1).forEach(function(s) {
+   r.name = nstoreName(s);
+   r.city = s.city;
+  });
   STORE = r;
   STDC = "";
   STCELL = "";
