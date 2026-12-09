@@ -59,6 +59,9 @@
 .sttbl tr.rs td.c b{background:#c9efd7;color:#135f31}
 .sttbl tr.rl td.c.over b{background:#fde3e3;color:#b71c1c}
 .sttbl tr td.c.sel b{background:var(--navy)!important;color:#fff!important}
+.stlh{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.stfilter{flex:1 1 280px;max-width:460px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:13.5px;background:#fff}
+.stfilter:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px rgba(2,56,118,.08)}
 </style>
 </head>
 <body><div style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#e31e43;color:#fff;font:800 12px/1 'Nunito Sans',sans-serif;text-align:center;padding:5px;letter-spacing:.08em">TEST VERSION · not the live portal</div>
@@ -880,19 +883,41 @@ function renderStore() {
  if (STCELL) stShowCell(STCELL);
 }
 
+var STLIST = [];
+
 function stShowCell(id) {
  var r = STORE, p = id.split("~"), rowKey = p[0], col = p[1];
- var list = r.orders.filter(function(o) {
+ STLIST = r.orders.filter(function(o) {
   if (STDC && o.dcName !== STDC) return false;
   var rr = stRow(o);
   return (rowKey === "*" || rr[0] + "|" + rr[1] === rowKey) && (col === "all" || stBucket(o, r.today) === col);
  }).sort(function(a, b) {
   return String(a.req).localeCompare(String(b.req));
  });
- $("stList").innerHTML = '<h2 class="sec" style="margin-top:14px">' + list.length + " order" + (list.length === 1 ? "" : "s") + '</h2><div class="mgrid">' + list.map(function(o) {
-  return '<button class="mcard" data-mkey="' + esc(o.key) + '"><div class="mc-top"><span class="mono mc-q">' + esc(o.ext.split(".").slice(2).join(".") || o.orderkey) + "</span>" + (o.shipped ? '<span class="pill ok">Shipped</span>' : pill(o)) + "</div>" + '<div class="mc-sub" style="margin-top:6px"><span class="tag dc">DC ' + esc(o.dcName) + '</span> <span class="mono">' + esc(o.orderkey) + "</span></div>" + '<div class="mc-sub">Req. ship ' + (o.req ? esc(fmtDay(o.req)) : "—") + " · " + fmtNum(o.oqty) + " qty</div></button>";
- }).join("") + "</div>";
+ $("stList").innerHTML = '<div class="stlh"><h2 class="sec" style="margin:14px 0 0" id="stCount"></h2>' + '<input id="stFilter" class="stfilter" placeholder="Find in these orders: receipt or order no. (several: separate with commas)" autocomplete="off"></div>' + '<div class="mgrid" id="stCards"></div>';
+ stFilterCards();
 }
+
+function stFilterCards() {
+ var f = $("stFilter"), terms = f ? f.value.toUpperCase().split(/[,;\n]+/).map(function(x) {
+  return x.trim().replace(/^0+(?=\d)/, "");
+ }).filter(Boolean) : [];
+ var shown = STLIST.filter(function(o) {
+  if (!terms.length) return true;
+  var hay = (o.ext + " " + o.orderkey.replace(/^0+/, "") + " " + o.orderkey).toUpperCase();
+  return terms.some(function(t) {
+   return hay.indexOf(t) > -1;
+  });
+ });
+ $("stCount").textContent = (terms.length ? shown.length + " of " : "") + STLIST.length + " order" + (STLIST.length === 1 ? "" : "s");
+ $("stCards").innerHTML = shown.length ? shown.map(function(o) {
+  return '<button class="mcard" data-mkey="' + esc(o.key) + '"><div class="mc-top"><span class="mono mc-q">' + esc(o.ext.split(".").slice(2).join(".") || o.orderkey) + "</span>" + (o.shipped ? '<span class="pill ok">Shipped</span>' : pill(o)) + "</div>" + '<div class="mc-sub" style="margin-top:6px"><span class="tag dc">DC ' + esc(o.dcName) + '</span> <span class="mono">' + esc(o.orderkey) + "</span></div>" + '<div class="mc-sub">Req. ship ' + (o.req ? esc(fmtDay(o.req)) : "—") + " · " + fmtNum(o.oqty) + " qty</div></button>";
+ }).join("") : '<div class="muted" style="padding:8px 2px">No order in this list matches.</div>';
+}
+
+document.addEventListener("input", function(e) {
+ if (e.target && e.target.id === "stFilter") stFilterCards();
+});
 
 function fmtDay(ymd) {
  var a = String(ymd).split("-"), m = [ "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" ];
