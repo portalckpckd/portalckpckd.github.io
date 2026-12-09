@@ -51,6 +51,14 @@
 .stdc{display:flex;gap:6px;margin:0 0 10px}
 .stdc button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--muted)}
 .stdc button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.sttbl tr.rl td{background:#fff8ea}
+.sttbl tr.rl td:first-child{background:#fff8ea;box-shadow:inset 4px 0 0 #f2a900;font-weight:800;color:#8a5a00}
+.sttbl tr.rl td.c b{background:#ffe7b3;color:#7a4f00}
+.sttbl tr.rs td{background:#eefaf2}
+.sttbl tr.rs td:first-child{background:#eefaf2;box-shadow:inset 4px 0 0 #1fa463;font-weight:800;color:#17703a}
+.sttbl tr.rs td.c b{background:#c9efd7;color:#135f31}
+.sttbl tr.rl td.c.over b{background:#fde3e3;color:#b71c1c}
+.sttbl tr td.c.sel b{background:var(--navy)!important;color:#fff!important}
 </style>
 </head>
 <body><div style="position:fixed;top:0;left:0;right:0;z-index:9999;background:#e31e43;color:#fff;font:800 12px/1 'Nunito Sans',sans-serif;text-align:center;padding:5px;letter-spacing:.08em">TEST VERSION · not the live portal</div>
@@ -858,7 +866,7 @@ function renderStore() {
    cols.forEach(function(c) {
     all = all.concat(row.cells[c[0]] || []);
    });
-   h += "<tr><td>" + esc(row.label) + (row.label === "Loaded" ? '<div class="sub" style="font-size:11px">in truck · DK: on delivery</div>' : "") + "</td>" + cols.map(function(c) {
+   h += '<tr class="' + (row.label === "Loaded" ? "rl" : row.step === 99 ? "rs" : "") + '"><td>' + esc(row.label) + (row.label === "Loaded" ? '<div class="sub" style="font-size:11px">in truck · DK: on delivery</div>' : "") + "</td>" + cols.map(function(c) {
     return cell(row.cells[c[0]], k + "~" + c[0], c[0] === "over" && row.step < 99);
    }).join("") + cell(all, k + "~all") + "</tr>";
   });
