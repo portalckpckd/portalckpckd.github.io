@@ -168,6 +168,8 @@ input[readonly]{background:var(--soft)}
 #cam{position:relative;background:#0b2447;border-radius:14px;overflow:hidden;display:none;margin-bottom:10px;transition:opacity .1s}
 #canvas{width:100%;display:block}
 #video{position:absolute;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none}
+#btnTorch{position:absolute;top:10px;left:10px;z-index:2;display:none;font:inherit;font-size:14px;font-weight:800;padding:8px 14px;border-radius:999px;border:0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
+#btnTorch.on{background:#ffd33d;color:#111}
 #recDot{position:absolute;top:10px;right:10px;background:var(--red);color:#fff;padding:4px 12px;border-radius:999px;font-weight:800;font-size:13px;display:none}
 .up{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:8px 0;border-bottom:1px solid var(--line);gap:8px}
 .up:last-child{border-bottom:0}
@@ -224,7 +226,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
 
     <section id="pCap">
       <div id="qcPrompt" class="card hide"></div>
-      <div id="cam"><canvas id="canvas"></canvas><video id="video" muted playsinline autoplay></video><div id="recDot">● REC 00:00</div></div>
+      <div id="cam"><canvas id="canvas"></canvas><video id="video" muted playsinline autoplay></video><div id="recDot">● REC 00:00</div><button type="button" id="btnTorch" onclick="toggleTorch()">🔦 Senter</button></div>
 
       <div id="stepSetup" class="card">
         <h3>Dokumentasi baru</h3>
@@ -709,6 +711,7 @@ async function flushFinish() {
 window.addEventListener('online', () => flushFinish());
 
 document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'hidden' && S.torch) setTorch(false);
   if (document.visibilityState === 'visible' && S.stream && 'wakeLock' in navigator) {
     try {
       S.wake = await navigator.wakeLock.request('screen');
@@ -950,10 +953,47 @@ async function openCamera() {
   } catch (e) {}
   el('cam').style.display = 'block';
   draw();
+  setTimeout(checkTorch, 600);
   try {
     if ('wakeLock' in navigator) S.wake = await navigator.wakeLock.request('screen');
   } catch (e) {}
   return true;
+}
+
+function camTrack() {
+  return S.stream && S.stream.getVideoTracks()[0];
+}
+
+function checkTorch() {
+  const t = camTrack();
+  let ok = false;
+  try {
+    ok = !!(t && t.getCapabilities && t.getCapabilities().torch);
+  } catch (e) {}
+  el('btnTorch').style.display = ok ? 'block' : 'none';
+}
+
+async function setTorch(on) {
+  const t = camTrack();
+  if (!t) return false;
+  try {
+    await t.applyConstraints({
+      advanced: [ {
+        torch: !!on
+      } ]
+    });
+  } catch (e) {
+    if (on) toast('Senter tidak bisa dinyalakan di HP ini');
+    return false;
+  }
+  S.torch = !!on;
+  el('btnTorch').classList.toggle('on', S.torch);
+  el('btnTorch').textContent = S.torch ? '🔦 Senter ON' : '🔦 Senter';
+  return true;
+}
+
+function toggleTorch() {
+  setTorch(!S.torch);
 }
 
 function onVideoFrame() {
@@ -1810,6 +1850,7 @@ async function closeInvoice() {
 }
 
 function resetForm() {
+  if (S.torch) setTorch(false);
   S.okOdd = '';
   S.needLabel = false;
   renderShots();
