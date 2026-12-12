@@ -467,8 +467,9 @@ function aggregate() {
     const a = tgt[k] || (tgt[k] = Object.assign(blank(), { dest, area }));
     a.orders += r[5]; a.lines += r[6]; a.cbm += r[7]; a.trucks += t; a[area === 'LK' ? 'LK' : 'DK'] += r[7];
     const dd = inCur ? daily : dailyPrev;
-    const dk = date + '|' + k;
-    const b = dd[dk] || (dd[dk] = Object.assign(blank(), { date, dest, area }));
+    const grp = (S.type[d.type[r[3]]] || { group: 'Other' }).group;
+    const dk = date + '|' + k + '|' + grp;
+    const b = dd[dk] || (dd[dk] = Object.assign(blank(), { date, dest, area, grp }));
     b.orders += r[5]; b.lines += r[6]; b.cbm += r[7]; b.trucks += t;
   });
   return { cur: Object.values(cur), prev: Object.values(prev), daily: Object.values(daily), dailyPrev: Object.values(dailyPrev), days: pr.days };
@@ -806,24 +807,27 @@ function renderTrend(A) {
   const days = [];
   for (let d = S.f.from; d <= S.f.to; d = addDays(d, 1)) days.push(d);
   const pr = prevRange();
-  const by = {}, byP = {};
-  A.daily.filter(inSel).forEach((r) => { const b = by[r.date] || (by[r.date] = { DK: 0, LK: 0 }); b[r.area === 'LK' ? 'LK' : 'DK'] += M(r); });
+  const by = {}, byP = {}, gTot = {};
+  A.daily.filter(inSel).forEach((r) => { const b = by[r.date] || (by[r.date] = {}); b[r.grp] = (b[r.grp] || 0) + M(r); gTot[r.grp] = (gTot[r.grp] || 0) + M(r); });
   A.dailyPrev.filter(inSel).forEach((r) => { byP[r.date] = (byP[r.date] || 0) + M(r); });
-  const dk = days.map((d) => (by[d] ? by[d].DK : 0)), lk = days.map((d) => (by[d] ? by[d].LK : 0));
+  const groups = Object.keys(gTot).filter((g) => gTot[g] > 0).sort((a, b) => gTot[b] - gTot[a]);
+  const GC = { 'Customer': P().dk, 'STO': P().lk, 'Flow Thru': '#f8d700', 'E-Commerce': '#18a999', 'E-Commerce 3PL': '#8e6bd8', 'Other': '#9aa3ad' };
+  const extra = ['#e07b00', '#5bc0de', '#c2185b'];
+  const totals = days.map((d) => groups.reduce((x, g) => x + ((by[d] || {})[g] || 0), 0));
   const prevLine = days.map((d, i) => byP[addDays(pr.from, i)] || 0);
+  const showPrev = prevOk();
   $('trendTitle').textContent = 'Daily ' + unit() + (S.sel ? ' · ' + (S.sel.label || S.sel.key) : '');
-  $('trendSub').textContent = (S.f.basis === 'IN' ? 'By interface date (ADDDATE)' : 'By ship date (Shipped Complete)') + '. Dashed line = same day in the previous period.';
+  $('trendSub').textContent = S.f.area + ' only, split by order group. ' + (S.f.basis === 'IN' ? 'By interface date (ADDDATE).' : 'By ship date (Shipped Complete).') + (showPrev ? ' Dashed line = same day in the previous period.' : ' Previous period appears once earlier data is imported.');
   if (S.charts.trend) S.charts.trend.destroy();
   S.charts.trend = new Chart($('trendChart'), {
     data: { labels: days.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: [
-      { type: 'bar', label: 'DK', data: dk, backgroundColor: P().dk, stack: 's' },
-      { type: 'bar', label: 'LK', data: lk, backgroundColor: P().lk, stack: 's' },
-      { type: 'line', label: 'Previous period', data: prevLine, borderColor: P().prev, borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5, tension: 0 }] },
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y, dp()) } } },
+      ...groups.map((g, i) => ({ type: 'bar', label: g, data: days.map((d) => (by[d] || {})[g] || 0), backgroundColor: GC[g] || extra[i % extra.length], stack: 's' })),
+      ...(showPrev ? [{ type: 'line', label: 'Previous period (total)', data: prevLine, borderColor: P().prev, borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5, tension: 0 }] : [])] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y, dp()), footer: (it) => 'Total: ' + fmt(totals[it[0].dataIndex], dp()) } } },
       scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, title: { display: true, text: unit() } } } }
   });
   const sum = [0, 0, 0, 0, 0, 0, 0], cnt = [0, 0, 0, 0, 0, 0, 0];
-  days.forEach((d, i) => { sum[wdIdx(d)] += dk[i] + lk[i]; cnt[wdIdx(d)]++; });
+  days.forEach((d, i) => { sum[wdIdx(d)] += totals[i]; cnt[wdIdx(d)]++; });
   const avg = sum.map((v, i) => (cnt[i] ? v / cnt[i] : 0));
   const mxv = Math.max(...avg);
   if (S.charts.wd) S.charts.wd.destroy();
