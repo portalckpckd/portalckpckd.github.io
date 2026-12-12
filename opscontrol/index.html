@@ -26,7 +26,7 @@ header p{margin:2px 0 0;opacity:.85;font-size:13.5px}
 .who{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px}
 .who .chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:5px 12px;font-weight:700}
 .who button{background:#fff;color:var(--navy);border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
-nav{display:flex;gap:6px;margin:-32px 0 14px;position:relative;z-index:2;max-width:520px}
+nav{display:flex;gap:6px;margin:-32px 0 14px;position:relative;z-index:2;max-width:680px}
 nav button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;color:var(--navy);box-shadow:0 6px 18px rgba(2,56,118,.12)}
 nav button.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:inset 0 -3px 0 var(--red)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
@@ -46,12 +46,25 @@ select:focus,input:focus{border-color:var(--navy)}
 .btn:disabled{opacity:.5;cursor:default}
 .stamp{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.today{margin-bottom:16px}
+.daygrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+.today h4{margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.chartbox.sm{height:300px}
+.inl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--muted)}
+.fbar{display:flex;height:28px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin-bottom:8px}
+.fbar div{height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+table.t tr.grp td{background:var(--soft);font-weight:800;color:var(--muted);cursor:default;text-transform:uppercase;font-size:11px;letter-spacing:.03em}
+table.t tr.flat{cursor:default}
+table.t tr.risk td{color:var(--red);font-weight:800}
+h2.sec{font-size:17px;color:var(--text);margin:6px 0 10px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;position:relative;overflow:hidden}
 .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--navy)}
 .kpi.red::before{background:var(--red)}
 .kpi.yel::before{background:var(--yellow)}
 .kpi .l{font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
-.kpi .v{font-size:23px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.25;margin-top:2px;white-space:nowrap}
+.kpi .v{font-size:23px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi .v small{font-size:13px;font-weight:700;color:var(--muted)}
 .kpi .s{font-size:12px;color:var(--muted)}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:12px}
@@ -169,17 +182,28 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
   </section>
 
   <div id="app" class="hidden">
-    <nav id="nav"><button data-t="scope" class="on">Booking Scope</button><button data-t="data">Data</button></nav>
+    <nav id="nav"><button data-t="DK" class="on">Dalam Kota (DK)</button><button data-t="LK">Luar Kota (LK)</button><button data-t="data">Data</button></nav>
     <div id="msg"></div>
 
     <section id="t-scope">
+      <div class="card today">
+        <div class="maphead">
+          <div class="grow"><h3 id="dayTitle">Today</h3><div class="muted" id="daySub"></div></div>
+          <label class="inl">Orders<select id="fGroup"></select></label>
+          <label class="inl">Day<input type="date" id="fDay"></label>
+        </div>
+        <div class="kpis k4" id="dayKpis"></div>
+        <div class="daygrid">
+          <div><h4 id="hourTitle">Interfaced per hour</h4><div class="chartbox sm"><canvas id="hourChart"></canvas></div></div>
+          <div><h4>Status of these orders now</h4><div class="fbar" id="flowBar"></div><div class="tbl" style="max-height:262px"><table class="t" id="flowTbl"></table></div></div>
+        </div>
+      </div>
+      <h2 class="sec" id="scopeTitle">Booking scope</h2>
       <div class="bar">
         <label>Period<select id="fPreset"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="28" selected>Last 28 days</option><option value="month">Latest month</option><option value="custom">Custom</option></select></label>
         <label>From<input type="date" id="fFrom"></label>
         <label>To<input type="date" id="fTo"></label>
         <label>Volume by<div class="seg" id="fBasis"><button data-v="IN" class="on">Interfaced</button><button data-v="OUT">Shipped</button></div></label>
-        <label>Area<div class="seg" id="fArea"><button data-v="ALL" class="on">All</button><button data-v="DK">DK</button><button data-v="LK">LK</button></div></label>
-        <label>Orders<select id="fGroup"></select></label>
         <label>Measure<div class="seg" id="fMetric"><button data-v="cbm" class="on">CBM</button><button data-v="orders">Orders</button><button data-v="lines">Lines</button><button data-v="trucks">Trucks</button></div></label>
         <div class="stamp" id="stamp"></div>
       </div>
@@ -201,7 +225,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <div class="card">
             <h3>Booking scope</h3>
             <div class="muted" id="scopeLead"></div>
-            <div class="tabs" id="rTabs"><button data-v="province" class="on">Province</button><button data-v="lane">Delivery lane</button><button data-v="store">Destination</button></div>
+            <div class="tabs" id="rTabs"></div>
             <div class="tbl" style="max-height:548px"><table class="t" id="rankTbl"></table></div>
           </div>
         </div>
@@ -295,9 +319,10 @@ function applyTheme(t) {
   if (window.Chart) { Chart.defaults.color = P().tick; Chart.defaults.borderColor = P().grid; }
   if (S.map) setBase();
   if (S.A) { renderMap(S.A); renderTrend(S.A); }
+  if (S.day) renderDay();
 }
 const S = { token: null, name: '', role: '', dc: '', meta: null, store: {}, type: {}, laneHub: {}, flow: null, flowKey: '',
-  f: { basis: 'IN', area: 'ALL', group: 'SCOPE', metric: 'cbm', from: '', to: '' }, mode: 'vol', layers: { prov: true, store: true, lane: false, top: true },
+  f: { basis: 'IN', area: 'DK', group: 'SCOPE', metric: 'cbm', from: '', to: '' }, day: null, dayDate: '', mode: 'vol', layers: { prov: true, store: true, lane: false, top: true },
   rank: 'province', sel: null, geo: null, map: null, L: {}, charts: {} };
 const fmt = (v, dp) => v === null || v === undefined || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: dp === undefined ? 0 : dp });
 const pct = (v) => v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v * 100) + '%';
@@ -340,10 +365,11 @@ async function doLogin() {
 async function showApp() {
   $('loginBox').classList.add('hidden'); $('app').classList.remove('hidden'); $('who').classList.remove('hidden');
   $('whoName').textContent = S.name + ' · ' + S.role;
-  $('sub').textContent = 'Order Planning · ' + (S.dc || 'DC') + ' · Booking Scope';
   document.querySelector('nav button[data-t="data"]').classList.toggle('hidden', S.role === 'Viewer');
+  rankTabs();
   initMap();
   await loadMeta();
+  setTab(S.f.area);
 }
 
 async function loadMeta() {
@@ -358,6 +384,7 @@ async function loadMeta() {
     if (!S.meta.range.IN.max) { showMsg('No order data yet. Open <b>Data</b> and upload the store master and an order export.', 'notice'); busy(false); return; }
     applyPreset();
     await loadFlow();
+    loadDay();
   } catch (e) { showMsg(esc(e.message)); }
   busy(false);
 }
@@ -450,6 +477,7 @@ function aggregate() {
 function keyOf(row, kind) {
   const s = S.store[row.dest];
   if (kind === 'province') return s && s.province ? s.province : 'Unmapped';
+  if (kind === 'city') return s && s.city ? s.city : 'Unmapped';
   if (kind === 'lane') return s && s.lane ? s.lane : (row.area === 'DK' ? 'DK DIRECT' : 'Unmapped');
   return row.dest || '(blank)';
 }
@@ -494,25 +522,26 @@ function renderKpis(A) {
   const tot = sum(cur, S.f.metric), ptot = sum(prev, S.f.metric);
   const days = A.days;
   const trucksWk = sum(cur, 'trucks') / days * 7;
-  const prov = Object.values(groupBy(cur, 'province')).filter((p) => p.key !== 'Unmapped').sort((a, b) => M(b) - M(a));
+  const scopeKind = S.f.area === 'DK' ? 'city' : 'province';
+  const prov = Object.values(groupBy(cur, scopeKind)).filter((p) => p.key !== 'Unmapped').sort((a, b) => M(b) - M(a));
   const share = S.meta.settings.SCOPE_SHARE;
   const ptotal = prov.reduce((x, p) => x + M(p), 0);
   let cum = 0, nIn = 0;
   prov.forEach((p) => { if (ptotal && cum / ptotal < share) nIn++; cum += M(p); });
-  const lanes = Object.values(groupBy(cur.filter((r) => r.area === 'LK'), 'lane')).sort((a, b) => b.cbm - a.cbm);
+  const lanes = Object.values(groupBy(cur, S.f.area === 'DK' ? 'store' : 'lane')).filter((l) => l.key !== 'Unmapped').sort((a, b) => b.cbm - a.cbm);
   const unm = cur.filter((r) => !S.store[r.dest] || !S.store[r.dest].province).reduce((x, r) => x + r.cbm, 0);
   const allCbm = sum(cur, 'cbm');
   $('kpis').innerHTML =
     kpi('Total ' + unit(), fmt(tot, dp()), chgHtml(chg(tot, ptot))) +
     kpi('Average per day', fmt(tot / days, dp()) + ' <small>' + unit() + '</small>', days + '-day period, ' + S.f.from + ' → ' + S.f.to) +
-    kpi('Truck equivalent', fmt(trucksWk, 1) + ' <small>per week</small>', 'CBM ÷ ' + S.meta.settings.TRUCK_DK_CBM + ' (DK) / ' + S.meta.settings.TRUCK_LK_CBM + ' (LK)') +
-    kpi('Booking scope', nIn + ' <small>of ' + prov.length + ' provinces</small>', 'carry ' + Math.round(share * 100) + '% of ' + unit(), 'yel') +
-    kpi('Top LK lane', lanes.length ? esc(lanes[0].key) : '—', lanes.length ? fmt(lanes[0].cbm, 1) + ' CBM · ' + pct(lanes[0].cbm / (lanes.reduce((x, l) => x + l.cbm, 0) || 1)) + ' of LK' : '') +
+    kpi('Truck equivalent', fmt(trucksWk, 1) + ' <small>per week</small>', 'CBM ÷ ' + (S.f.area === 'DK' ? S.meta.settings.TRUCK_DK_CBM + ' (CDDL)' : S.meta.settings.TRUCK_LK_CBM + ' (FUSO)')) +
+    kpi('Booking scope', nIn + ' <small>of ' + prov.length + (S.f.area === 'DK' ? ' cities' : ' provinces') + '</small>', 'carry ' + Math.round(share * 100) + '% of ' + unit(), 'yel') +
+    kpi(S.f.area === 'DK' ? 'Top destination' : 'Top lane', lanes.length ? esc(S.f.area === 'DK' ? lanes[0].key + ' ' + ((S.store[lanes[0].key] || {}).name || '').replace(/^ST HCIR\s+/, '') : lanes[0].key) : '—', lanes.length ? fmt(lanes[0].cbm, 1) + ' CBM · ' + pct(lanes[0].cbm / (lanes.reduce((x, l) => x + l.cbm, 0) || 1)) + ' of ' + S.f.area : '') +
     kpi('Not on the map', pct(allCbm ? unm / allCbm : 0), fmt(unm, 1) + ' CBM with unknown destination', unm / (allCbm || 1) > 0.02 ? 'red' : '');
 }
 
 function renderSel() {
-  $('selbar').innerHTML = S.sel ? '<div class="selbar">Filtered to ' + esc({ province: 'province', lane: 'lane', store: 'destination' }[S.sel.kind]) + ': ' + esc(S.sel.label || S.sel.key) + '<button id="clearSel">Clear filter</button></div>' : '';
+  $('selbar').innerHTML = S.sel ? '<div class="selbar">Filtered to ' + esc({ province: 'province', city: 'city', lane: 'lane', store: 'destination' }[S.sel.kind]) + ': ' + esc(S.sel.label || S.sel.key) + '<button id="clearSel">Clear filter</button></div>' : '';
   const b = $('clearSel'); if (b) b.onclick = () => { S.sel = null; render(); };
 }
 
@@ -524,7 +553,7 @@ function renderRank(A) {
   const share = S.meta.settings.SCOPE_SHARE;
   let cum = 0, nIn = 0;
   const days = A.days;
-  const head = '<tr><th>#</th><th>' + ({ province: 'Province', lane: 'Lane', store: 'Destination' }[kind]) + '</th><th class="n">' + esc(unit()) + '</th><th class="n" title="Share (cumulative)">Share (cum.)</th>' +
+  const head = '<tr><th>#</th><th>' + ({ province: 'Province', city: 'City', lane: 'Lane', store: 'Destination' }[kind]) + '</th><th class="n">' + esc(unit()) + '</th><th class="n" title="Share (cumulative)">Share (cum.)</th>' +
     (kind === 'lane' ? '<th class="n">Trucks/wk</th>' : '<th class="n">DK / LK</th>') + '<th class="n">vs prev</th></tr>';
   const body = rows.map((r, i) => {
     const v = M(r), before = cum;
@@ -541,7 +570,7 @@ function renderRank(A) {
       '<td class="n">' + (c === null ? '<span class="muted">' + (prevOk() ? 'new' : '—') + '</span>' : '<span class="' + (c >= 0 ? 'up' : 'down') + '">' + (c >= 0 ? '▲' : '▼') + pct(Math.abs(c)) + '</span>') + '</td></tr>';
   }).join('');
   $('rankTbl').innerHTML = '<thead>' + head + '</thead><tbody>' + body + '</tbody>';
-  $('scopeLead').textContent = total ? nIn + ' of ' + rows.filter((r) => r.key !== 'Unmapped').length + ' ' + ({ province: 'provinces', lane: 'lanes', store: 'destinations' }[kind]) + ' carry ' + Math.round(share * 100) + '% of ' + unit() + ' (marked IN). Recalculated for every filter, so the scope follows the trend. Click a row to filter.' : 'No volume for this filter.';
+  $('scopeLead').textContent = total ? nIn + ' of ' + rows.filter((r) => r.key !== 'Unmapped').length + ' ' + ({ province: 'provinces', city: 'cities', lane: 'lanes', store: 'destinations' }[kind]) + ' carry ' + Math.round(share * 100) + '% of ' + unit() + ' (marked IN). Recalculated for every filter, so the scope follows the trend. Click a row to filter.' : 'No volume for this filter.';
   document.querySelectorAll('#rankTbl tbody tr').forEach((tr) => tr.addEventListener('click', () => {
     const k = tr.dataset.k;
     S.sel = S.sel && S.sel.kind === kind && S.sel.key === k ? null : { kind, key: k, label: tr.dataset.l };
@@ -572,10 +601,16 @@ function setBase() {
   base.bringToBack();
 }
 
+function fitArea() {
+  if (!S.map) return;
+  if (S.f.area === 'DK') S.map.fitBounds([[-6.75, 106.05], [-5.98, 107.4]]);
+  else S.map.fitBounds([[-10.8, 95.2], [5.9, 141]]);
+}
+
 async function initMap() {
   if (S.map) return;
   S.map = L.map('map', { zoomSnap: 0.25, minZoom: 4, maxZoom: 12 });
-  S.map.fitBounds([[-10.8, 95.2], [5.9, 141]]);
+  fitArea();
   setBase();
   S.L.store = L.layerGroup().addTo(S.map);
   S.L.lane = L.layerGroup().addTo(S.map);
@@ -634,7 +669,7 @@ function renderMap(A) {
   };
   const maxV = Math.max(0.0001, ...Object.keys(byGeo).map((k) => byGeo[k].v));
   if (S.L.prov) { S.map.removeLayer(S.L.prov); S.L.prov = null; }
-  if (S.geo && S.layers.prov) {
+  if (S.geo && S.layers.prov && S.f.area === 'LK') {
     S.L.prov = L.geoJSON(S.geo, {
       style: (f) => {
         const k = f.properties.Propinsi, v = val(k), g = byGeo[k];
@@ -674,7 +709,7 @@ function renderMap(A) {
     });
   }
   S.L.lane.clearLayers();
-  if (S.layers.lane) {
+  if (S.layers.lane && S.f.area === 'LK') {
     const o = [S.meta.settings.ORIGIN_LAT, S.meta.settings.ORIGIN_LNG];
     const lanes = Object.values(groupBy(A.cur.filter((r) => r.area === 'LK'), 'lane')).filter((l) => S.laneHub[l.key]);
     const mx = Math.max(0.0001, ...lanes.map(M));
@@ -693,12 +728,13 @@ function renderMap(A) {
   }
   renderTop(A);
   const lg = $('legend');
-  if (lg) {
+  if (lg && S.f.area === 'DK') lg.innerHTML = '';
+  else if (lg) {
     lg.innerHTML = (S.mode === 'chg' && !prevOk() ? '<div style="color:#8a1028;font-weight:700;margin-bottom:4px">Previous ' + A.days + ' days are not in the data yet (data starts ' + rangeMin() + '). Showing volume.</div>' : '') + (chgMode
       ? '<b>Change vs previous ' + A.days + ' days</b><div class="gr" style="background:linear-gradient(90deg,rgb(' + P().down + '),rgb(' + P().divA + '),rgb(' + P().up + '))"></div><div class="ends"><span>−100%</span><span>0</span><span>+100%</span></div>'
       : '<b>' + esc(unit()) + ' by province</b><div class="gr" style="background:linear-gradient(90deg,rgb(' + P().seqA + '),rgb(' + P().seqB + '))"></div><div class="ends"><span>0</span><span>' + fmt(maxV, dp()) + '</span></div>');
   }
-  $('mapSub').textContent = (S.f.basis === 'IN' ? 'Interfaced' : 'Shipped') + ' ' + S.f.from + ' → ' + S.f.to + ' · ' + ($('fGroup').selectedOptions[0] || {}).textContent + (S.f.area === 'ALL' ? '' : ' · ' + S.f.area);
+  $('mapSub').textContent = (S.f.basis === 'IN' ? 'Interfaced' : 'Shipped') + ' ' + S.f.from + ' → ' + S.f.to + ' · ' + ($('fGroup').selectedOptions[0] || {}).textContent + '';
 }
 
 function topPoints(A) {
@@ -719,7 +755,7 @@ function topPoints(A) {
       let w = 0, la = 0, ln = 0;
       src.forEach((x) => {
         const st = S.store[x.dest];
-        if (!st || st.province !== r.key || st.lat === null) return;
+        if (!st || (kind === 'city' ? st.city : st.province) !== r.key || st.lat === null) return;
         const v = M(x);
         w += v; la += st.lat * v; ln += st.lng * v;
       });
@@ -894,7 +930,7 @@ async function uploadOrders() {
     const r = await api('commit', { import_id: id, file: file.name, lines: data.length - 1 });
     $('ordMsg').textContent = 'Done: ' + fmt(data.length - 1) + ' lines → ' + fmt(r.orders) + ' orders (' + fmt(r.added) + ' new, ' + fmt(r.updated) + ' updated). ' + fmt(r.total) + ' orders stored.';
     $('ordFile').value = '';
-    S.flowKey = '';
+    S.flowKey = ''; S.dayDate = ''; $('fDay').value = '';
     await loadMeta(); loadLog();
   } catch (e) { $('ordMsg').textContent = 'Failed: ' + e.message; }
   $('ordBtn').disabled = false;
@@ -927,22 +963,119 @@ function seg(id, onPick) {
   }));
 }
 
+function rankTabs() {
+  const kinds = S.f.area === 'DK' ? [['city', 'City'], ['store', 'Destination']] : [['province', 'Province'], ['lane', 'Delivery lane'], ['store', 'Destination']];
+  if (!kinds.some((k) => k[0] === S.rank)) S.rank = kinds[0][0];
+  $('rTabs').innerHTML = kinds.map((k) => '<button data-v="' + k[0] + '" class="' + (k[0] === S.rank ? 'on' : '') + '">' + k[1] + '</button>').join('');
+    document.querySelectorAll('#mLayers button').forEach((b) => b.classList.toggle('hidden', S.f.area === 'DK' && (b.dataset.v === 'prov' || b.dataset.v === 'lane')));
+  $('mMode').classList.toggle('hidden', S.f.area === 'DK');
+  if (S.f.area === 'DK') S.mode = 'vol';
+}
+
 function setTab(t) {
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
-  $('t-scope').classList.toggle('hidden', t !== 'scope');
+  $('t-scope').classList.toggle('hidden', t === 'data');
   $('t-data').classList.toggle('hidden', t !== 'data');
-  if (t === 'scope' && S.map) setTimeout(() => S.map.invalidateSize(), 50);
-  if (t === 'data') loadLog();
+  if (t === 'data') { loadLog(); return; }
+  S.f.area = t; S.sel = null;
+  $('sub').textContent = 'Order Planning · ' + (S.dc || 'DC') + ' · ' + (t === 'DK' ? 'Dalam Kota' : 'Luar Kota');
+  $('scopeTitle').textContent = 'Booking scope · ' + (t === 'DK' ? 'Dalam Kota (DK)' : 'Luar Kota (LK)');
+  $('mapTitle').textContent = t === 'DK' ? 'Where DK volume goes (Jabodetabek and surroundings)' : 'Where LK volume goes';
+  rankTabs();
+  if (S.map) setTimeout(() => { S.map.invalidateSize(); fitArea(); }, 50);
+  if (S.meta && S.meta.range.IN.max) { loadDay(); if (S.flow) render(); }
+}
+
+function dayM(b) { return S.f.metric === 'trucks' ? b.cbm / cap(S.f.area) : b[S.f.metric]; }
+
+async function loadDay() {
+  try {
+    const r = await api('day', { area: S.f.area, group: S.f.group, date: S.dayDate || '' });
+    S.day = r;
+    if (r.date && !$('fDay').value) $('fDay').value = r.date;
+    renderDay();
+  } catch (e) { showMsg(esc(e.message)); }
+}
+
+function renderDay() {
+  const d = S.day;
+  if (!d || d.empty) { $('dayKpis').innerHTML = ''; return; }
+  const isLatest = d.latest && d.date === d.latest.slice(0, 10);
+  const wd = WD[wdIdx(d.date)];
+  $('dayTitle').textContent = (isLatest ? 'Latest day' : 'Day') + ' · ' + wd + ' ' + dlabel(d.date) + ' · ' + S.f.area + ' orders interfaced';
+  $('daySub').textContent = '00:00 → ' + d.cutoff + (isLatest ? ' (last order interfaced at ' + d.cutoff + ', last import ' + (d.last_import || '—') + ')' : '') + '. Compared with ' + WD[wdIdx(d.yday)] + ' ' + dlabel(d.yday) + ' up to the same time.';
+  const c = (a, b) => (b ? (a - b) / b : null);
+  const ch = (a, b) => { const v = c(a, b); return v === null ? '<span class="muted">no orders yesterday by ' + d.cutoff + '</span>' : '<span class="' + (v >= 0 ? 'up' : 'down') + '">' + (v >= 0 ? '▲ ' : '▼ ') + pct(Math.abs(v)) + '</span> vs yesterday by ' + d.cutoff; };
+  const t = d.total, y = d.yesterday, trucks = t.cbm / cap(S.f.area), yt = y.cbm / cap(S.f.area);
+  $('dayKpis').innerHTML =
+    kpi('CBM interfaced', fmt(t.cbm, 1), ch(t.cbm, y.cbm)) +
+    kpi('Orders', fmt(t.orders), ch(t.orders, y.orders)) +
+    kpi('Lines', fmt(t.lines), ch(t.lines, y.lines)) +
+    kpi('Truck equivalent', fmt(trucks, 1), 'CBM ÷ ' + cap(S.f.area) + ' · yesterday ' + fmt(yt, 1));
+  const lastH = isLatest ? Number(d.cutoff.slice(0, 2)) : 23;
+  const hrs = [...Array(24).keys()];
+  $('hourTitle').textContent = 'Interfaced per hour (' + unit() + ')';
+  if (S.charts.hour) S.charts.hour.destroy();
+  let cy = 0;
+  S.charts.hour = new Chart($('hourChart'), {
+    data: { labels: hrs.map((h) => String(h).padStart(2, '0') + ':00'), datasets: [
+      { type: 'bar', label: wd + ' ' + dlabel(d.date), data: hrs.map((h) => (h <= lastH ? dayM(d.hourly[h]) : null)), backgroundColor: S.f.area === 'DK' ? P().dk : P().lk },
+      { type: 'line', label: WD[wdIdx(d.yday)] + ' ' + dlabel(d.yday) + ' (same hours)', data: hrs.map((h) => (h <= lastH ? dayM(d.yhourly[h]) : null)), borderColor: P().prev, borderDash: [5, 4], pointRadius: 2, borderWidth: 1.5, tension: 0 }] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (x) => x.dataset.label + ': ' + fmt(x.parsed.y, dp()) } } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }, y: { beginAtZero: true } } }
+  });
+  renderFlow();
+}
+
+const FLOW = [
+  { key: 'notrel', label: 'Not released yet', group: true },
+  { key: 'ci', label: 'Created internally (not planned)', match: ['CREATED INTERNALLY'], color: '#b8c3d3' },
+  { key: 'ns', label: 'Not started (pending delivery)', match: ['NOT STARTED'], color: '#f8d700' },
+  { key: 'ai', label: 'Allocation issue (pre / part / did not allocate)', match: ['DID NOT ALLOCATE', 'PRE-ALLOCATED', 'PRE ALLOCATED', 'PART ALLOCATED'], color: '#e07b00' },
+  { key: 'al', label: 'Allocated, waiting release', match: ['ALLOCATED'], color: '#8fa8cc' },
+  { key: 'rel', label: 'Released', group: true },
+  { key: 'rp', label: 'Released / picking', match: ['RELEASED', 'PART PICKED'], color: '#7fa7e0' },
+  { key: 'pc', label: 'Picked complete', match: ['PICKED COMPLETE'], color: '#3d7be0' },
+  { key: 'st', label: 'Staged', match: ['STAGED'], color: '#1f5fbf' },
+  { key: 'ld', label: 'Loaded', match: ['LOADED'], color: '#0a3f86' },
+  { key: 'sc', label: 'Shipped complete', match: ['SHIPPED COMPLETE'], color: '#1f8a4c' },
+  { key: 'other', label: 'Other / cancelled', match: [], color: '#9aa3ad' }
+];
+
+function renderFlow() {
+  const d = S.day, st = d.status || {}, tot = d.total.orders || 0, totC = d.total.cbm || 0;
+  const rows = {};
+  FLOW.filter((f) => !f.group).forEach((f) => { rows[f.key] = { orders: 0, cbm: 0 }; });
+  Object.keys(st).forEach((k) => {
+    const f = FLOW.find((x) => x.match && x.match.includes(k.toUpperCase())) || FLOW.find((x) => x.key === 'other');
+    rows[f.key].orders += st[k].orders; rows[f.key].cbm += st[k].cbm;
+  });
+  const sumKeys = (ks) => ks.reduce((a, k) => ({ orders: a.orders + rows[k].orders, cbm: a.cbm + rows[k].cbm }), { orders: 0, cbm: 0 });
+  const nr = sumKeys(['ci', 'ns', 'ai', 'al']), rl = sumKeys(['rp', 'pc', 'st', 'ld', 'sc']);
+  $('flowBar').innerHTML = FLOW.filter((f) => !f.group && rows[f.key].orders > 0).map((f) => {
+    const w = tot ? rows[f.key].orders / tot * 100 : 0;
+    return '<div style="width:' + w + '%;background:' + f.color + ';' + (f.key === 'ns' ? 'color:#14213d' : '') + '" title="' + esc(f.label) + ': ' + fmt(rows[f.key].orders) + ' orders">' + (w > 7 ? pct(w / 100) : '') + '</div>';
+  }).join('');
+  const line = (label, b, cls, sw) => '<tr class="flat ' + (cls || '') + '"><td>' + (sw ? '<span class="sw" style="background:' + sw + '"></span>' : '') + esc(label) + '</td><td class="n">' + fmt(b.orders) + '</td><td class="n">' + pct(tot ? b.orders / tot : 0) + '</td><td class="n">' + fmt(b.cbm, 1) + '</td></tr>';
+  let html = '<thead><tr><th>Of ' + fmt(tot) + ' orders interfaced</th><th class="n">Orders</th><th class="n">%</th><th class="n">CBM</th></tr></thead><tbody>';
+  FLOW.forEach((f) => {
+    if (f.group) { const b = f.key === 'notrel' ? nr : rl; html += '<tr class="grp"><td>' + esc(f.label) + '</td><td class="n">' + fmt(b.orders) + '</td><td class="n">' + pct(tot ? b.orders / tot : 0) + '</td><td class="n">' + fmt(b.cbm, 1) + '</td></tr>'; return; }
+    if (f.key === 'other' && !rows.other.orders) return;
+    html += line(f.label, rows[f.key], '', f.color);
+  });
+  const n = d.not_released;
+  html += '<tr class="grp"><td>Why not released yet</td><td></td><td></td><td></td></tr>' +
+    line('Ship date moved to a later day', n.moved) + line('Requested ship date is a later day', n.later) + line('Pending delivery (Not Started)', n.pending) +
+    line('Due today or overdue, still waiting', n.due, n.due.orders ? 'risk' : '') + '</tbody>';
+  $('flowTbl').innerHTML = html;
 }
 
 document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.t)));
 seg('fBasis', (v) => { S.f.basis = v; if ($('fPreset').value !== 'custom') applyPreset(); loadFlow(); });
-seg('fArea', (v) => { S.f.area = v; render(); });
-seg('fMetric', (v) => { S.f.metric = v; render(); });
+seg('fMetric', (v) => { S.f.metric = v; render(); renderDay(); });
 seg('mMode', (v) => { S.mode = v; renderMap(S.A); });
 document.querySelectorAll('#mLayers button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.v; S.layers[k] = !S.layers[k]; b.classList.toggle('on', S.layers[k]); renderMap(S.A); }));
-document.querySelectorAll('#rTabs button').forEach((b) => b.addEventListener('click', () => { S.rank = b.dataset.v; document.querySelectorAll('#rTabs button').forEach((x) => x.classList.toggle('on', x === b)); renderRank(S.A); renderTop(S.A); }));
-$('fGroup').addEventListener('change', (e) => { S.f.group = e.target.value; render(); });
+$('fGroup').addEventListener('change', (e) => { S.f.group = e.target.value; render(); loadDay(); });
+$('fDay').addEventListener('change', (e) => { S.dayDate = e.target.value; loadDay(); });
 $('fPreset').addEventListener('change', () => { applyPreset(); loadFlow(); });
 ['fFrom', 'fTo'].forEach((id) => $(id).addEventListener('change', () => {
   const a = $('fFrom').value, b = $('fTo').value;
