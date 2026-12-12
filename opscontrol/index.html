@@ -1076,6 +1076,13 @@ seg('mMode', (v) => { S.mode = v; renderMap(S.A); });
 document.querySelectorAll('#mLayers button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.v; S.layers[k] = !S.layers[k]; b.classList.toggle('on', S.layers[k]); renderMap(S.A); }));
 $('fGroup').addEventListener('change', (e) => { S.f.group = e.target.value; render(); loadDay(); });
 $('fDay').addEventListener('change', (e) => { S.dayDate = e.target.value; loadDay(); });
+$('rTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-v]');
+  if (!b || b.dataset.v === S.rank) return;
+  S.rank = b.dataset.v;
+  document.querySelectorAll('#rTabs button').forEach((x) => x.classList.toggle('on', x === b));
+  if (S.A) { renderRank(S.A); renderTop(S.A); }
+});
 $('fPreset').addEventListener('change', () => { applyPreset(); loadFlow(); });
 ['fFrom', 'fTo'].forEach((id) => $(id).addEventListener('change', () => {
   const a = $('fFrom').value, b = $('fTo').value;
