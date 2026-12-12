@@ -59,6 +59,28 @@ select:focus,input:focus{border-color:var(--navy)}
 .maphead .grow{flex:1}
 #map{height:600px;border-radius:10px;border:1px solid var(--line);background:#dfe7f1}
 .legend:empty{display:none}
+.rk-wrap{background:none;border:0}
+.rk{position:relative;width:36px;height:36px}
+.rk .lead{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.rk .lead line{stroke-width:2;stroke-dasharray:3 3}
+.rk .anc{position:absolute;left:14px;top:14px;width:8px;height:8px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rk .bd{position:absolute;left:0;top:0;width:36px;height:36px;cursor:pointer;pointer-events:auto}
+.rk b{position:absolute;inset:6px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2;animation:rkbob 2.4s ease-in-out infinite}
+.rk i{position:absolute;inset:6px;border-radius:50%;opacity:0;animation:rkpulse 2s ease-out infinite}
+.rk i.d2{animation-delay:.66s}
+.rk i.d3{animation-delay:1.33s}
+.rk em{position:absolute;top:7px;left:40px;white-space:nowrap;font-style:normal;font-size:11.5px;font-weight:800;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:2px 8px;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:3}
+.rk em small{font-weight:700;color:var(--muted);margin-left:4px}
+.rk.l em{left:auto;right:40px}
+.rk1 b,.rk1 i,.rk1 .anc{background:#e31e43}
+.rk2 b,.rk2 i,.rk2 .anc{background:#f8d700}
+.rk2 b{color:#14213d}
+.rk3 b,.rk3 i,.rk3 .anc{background:#2f6fd6}
+.rk1 .lead line{stroke:#e31e43}
+.rk2 .lead line{stroke:#c9a800}
+.rk3 .lead line{stroke:#2f6fd6}
+@keyframes rkpulse{0%{transform:scale(1);opacity:.75}100%{transform:scale(3.2);opacity:0}}
+@keyframes rkbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .legend{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--muted);line-height:1.3;min-width:180px}
 .legend .gr{height:10px;border-radius:3px;margin:5px 0 2px}
 .legend .ends{display:flex;justify-content:space-between}
@@ -170,7 +192,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <div class="maphead">
             <div class="grow"><h3 id="mapTitle">Where the volume goes</h3><div class="muted" id="mapSub"></div></div>
             <div class="seg" id="mMode"><button data-v="vol" class="on">Volume</button><button data-v="chg">Change vs previous</button></div>
-            <div class="seg" id="mLayers"><button data-v="prov" class="on">Province heat</button><button data-v="store" class="on">Stores</button><button data-v="lane">Lane flows</button></div>
+            <div class="seg" id="mLayers"><button data-v="prov" class="on">Province heat</button><button data-v="store" class="on">Stores</button><button data-v="lane">Lane flows</button><button data-v="top" class="on">Top 3</button></div>
           </div>
           <div id="map"></div>
           <div class="muted" style="margin-top:6px" id="mapNote">Location = destination store / DC from the store master (city level). Customer orders are placed at their booking store.</div>
@@ -275,7 +297,7 @@ function applyTheme(t) {
   if (S.A) { renderMap(S.A); renderTrend(S.A); }
 }
 const S = { token: null, name: '', role: '', dc: '', meta: null, store: {}, type: {}, laneHub: {}, flow: null, flowKey: '',
-  f: { basis: 'IN', area: 'ALL', group: 'SCOPE', metric: 'cbm', from: '', to: '' }, mode: 'vol', layers: { prov: true, store: true, lane: false },
+  f: { basis: 'IN', area: 'ALL', group: 'SCOPE', metric: 'cbm', from: '', to: '' }, mode: 'vol', layers: { prov: true, store: true, lane: false, top: true },
   rank: 'province', sel: null, geo: null, map: null, L: {}, charts: {} };
 const fmt = (v, dp) => v === null || v === undefined || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: dp === undefined ? 0 : dp });
 const pct = (v) => v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v * 100) + '%';
@@ -557,6 +579,17 @@ async function initMap() {
   setBase();
   S.L.store = L.layerGroup().addTo(S.map);
   S.L.lane = L.layerGroup().addTo(S.map);
+  S.L.top = L.layerGroup().addTo(S.map);
+  S.map.on('zoomend', () => renderTop(S.A));
+  S.map.getContainer().addEventListener('click', (e) => {
+    const bd = e.target.closest('.rk .bd');
+    if (!bd || !S.top) return;
+    const n = Number(bd.querySelector('b').textContent) - 1;
+    const p = S.top[n];
+    if (!p) return;
+    S.sel = S.sel && S.sel.kind === p.kind && S.sel.key === p.key ? null : { kind: p.kind, key: p.key, label: p.name };
+    render();
+  });
   const lg = L.control({ position: 'bottomright' });
   lg.onAdd = () => { const d = L.DomUtil.create('div', 'legend'); d.id = 'legend'; return d; };
   lg.addTo(S.map);
@@ -658,6 +691,7 @@ function renderMap(A) {
     });
     L.circleMarker(o, { radius: 7, color: '#fff', weight: 2, fillColor: '#f8d700', fillOpacity: 1 }).bindTooltip('<b>' + esc(S.meta.settings.DC_NAME) + '</b>').addTo(S.L.lane);
   }
+  renderTop(A);
   const lg = $('legend');
   if (lg) {
     lg.innerHTML = (S.mode === 'chg' && !prevOk() ? '<div style="color:#8a1028;font-weight:700;margin-bottom:4px">Previous ' + A.days + ' days are not in the data yet (data starts ' + rangeMin() + '). Showing volume.</div>' : '') + (chgMode
@@ -665,6 +699,71 @@ function renderMap(A) {
       : '<b>' + esc(unit()) + ' by province</b><div class="gr" style="background:linear-gradient(90deg,rgb(' + P().seqA + '),rgb(' + P().seqB + '))"></div><div class="ends"><span>0</span><span>' + fmt(maxV, dp()) + '</span></div>');
   }
   $('mapSub').textContent = (S.f.basis === 'IN' ? 'Interfaced' : 'Shipped') + ' ' + S.f.from + ' → ' + S.f.to + ' · ' + ($('fGroup').selectedOptions[0] || {}).textContent + (S.f.area === 'ALL' ? '' : ' · ' + S.f.area);
+}
+
+function topPoints(A) {
+  const kind = S.rank;
+  const src = kind === 'lane' ? A.cur.filter((r) => r.area === 'LK') : A.cur;
+  const rows = Object.values(groupBy(src, kind)).filter((r) => r.key !== 'Unmapped' && r.key !== 'DK DIRECT' && M(r) > 0).sort((a, b) => M(b) - M(a));
+  const total = Object.values(groupBy(src, kind)).reduce((x, r) => x + M(r), 0);
+  const out = [];
+  for (const r of rows) {
+    let pt = null, name = r.key;
+    if (kind === 'store') {
+      const st = S.store[r.key];
+      if (st && st.lat !== null) { pt = [st.lat, st.lng]; name = r.key + ' ' + (st.name || ''); }
+    } else if (kind === 'lane') {
+      const h = S.laneHub[r.key];
+      if (h) pt = [h.lat, h.lng];
+    } else {
+      let w = 0, la = 0, ln = 0;
+      src.forEach((x) => {
+        const st = S.store[x.dest];
+        if (!st || st.province !== r.key || st.lat === null) return;
+        const v = M(x);
+        w += v; la += st.lat * v; ln += st.lng * v;
+      });
+      if (w > 0) pt = [la / w, ln / w];
+    }
+    if (!pt) continue;
+    out.push({ key: r.key, name, pt, v: M(r), share: total ? M(r) / total : 0, kind });
+    if (out.length === 3) break;
+  }
+  return out;
+}
+
+function renderTop(A) {
+  S.L.top.clearLayers();
+  if (!S.layers.top || !A) return;
+  const pts = topPoints(A);
+  const placed = [];
+  const hit = (r) => placed.some((q) => !(r.x2 < q.x1 || r.x1 > q.x2 || r.y2 < q.y1 || r.y1 > q.y2));
+  const OFF = [[0, 0], [0, -58], [0, 58], [-60, -46], [60, -46], [-60, 46], [60, 46], [0, -110], [0, 110], [-120, 0], [120, 0]];
+  pts.forEach((p, i) => {
+    const c = S.map.latLngToContainerPoint(p.pt);
+    const label = (p.name.length > 26 ? p.name.slice(0, 25) + '…' : p.name);
+    const sub = fmt(p.v, dp()) + ' ' + unit() + ' · ' + pct(p.share);
+    const lw = Math.round(label.length * 7 + sub.length * 5.6 + 26);
+    let pick = null;
+    for (const [dx, dy] of OFF) {
+      for (const left of [false, true]) {
+        const bx = c.x + dx, by = c.y + dy;
+        const badge = { x1: bx - 18, y1: by - 18, x2: bx + 18, y2: by + 18 };
+        const lab = left ? { x1: bx - 22 - lw, y1: by - 12, x2: bx - 22, y2: by + 12 } : { x1: bx + 22, y1: by - 12, x2: bx + 22 + lw, y2: by + 12 };
+        if (!hit(badge) && !hit(lab)) { pick = { dx, dy, left, badge, lab }; break; }
+      }
+      if (pick) break;
+    }
+    if (!pick) pick = { dx: 0, dy: 0, left: false, badge: { x1: 0, y1: 0, x2: 0, y2: 0 }, lab: { x1: 0, y1: 0, x2: 0, y2: 0 } };
+    placed.push(pick.badge, pick.lab);
+    const moved = pick.dx !== 0 || pick.dy !== 0;
+    const html = '<div class="rk rk' + (i + 1) + (pick.left ? ' l' : '') + '">' +
+      (moved ? '<svg class="lead" width="1" height="1"><line x1="18" y1="18" x2="' + (18 + pick.dx) + '" y2="' + (18 + pick.dy) + '"/></svg><span class="anc"></span>' : '') +
+      '<div class="bd" style="transform:translate(' + pick.dx + 'px,' + pick.dy + 'px)"><i></i><i class="d2"></i><i class="d3"></i><b>' + (i + 1) + '</b><em>' + esc(label) + '<small>' + esc(sub) + '</small></em></div></div>';
+    L.marker(p.pt, { icon: L.divIcon({ className: 'rk-wrap', html, iconSize: [36, 36], iconAnchor: [18, 18] }), zIndexOffset: 1000 - i * 10, keyboard: false, interactive: false })
+      .addTo(S.L.top);
+  });
+  S.top = pts;
 }
 
 function renderTrend(A) {
@@ -842,7 +941,7 @@ seg('fArea', (v) => { S.f.area = v; render(); });
 seg('fMetric', (v) => { S.f.metric = v; render(); });
 seg('mMode', (v) => { S.mode = v; renderMap(S.A); });
 document.querySelectorAll('#mLayers button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.v; S.layers[k] = !S.layers[k]; b.classList.toggle('on', S.layers[k]); renderMap(S.A); }));
-document.querySelectorAll('#rTabs button').forEach((b) => b.addEventListener('click', () => { S.rank = b.dataset.v; document.querySelectorAll('#rTabs button').forEach((x) => x.classList.toggle('on', x === b)); renderRank(S.A); }));
+document.querySelectorAll('#rTabs button').forEach((b) => b.addEventListener('click', () => { S.rank = b.dataset.v; document.querySelectorAll('#rTabs button').forEach((x) => x.classList.toggle('on', x === b)); renderRank(S.A); renderTop(S.A); }));
 $('fGroup').addEventListener('change', (e) => { S.f.group = e.target.value; render(); });
 $('fPreset').addEventListener('change', () => { applyPreset(); loadFlow(); });
 ['fFrom', 'fTo'].forEach((id) => $(id).addEventListener('change', () => {
