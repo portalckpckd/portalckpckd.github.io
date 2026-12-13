@@ -726,7 +726,7 @@ function renderMap(A) {
       if (v <= 0) return;
       const sel = S.sel && S.sel.kind === 'lane' && S.sel.key === l.key;
       L.polyline(curve(o, [h.lat, h.lng]), { color: sel ? '#e31e43' : P().lane, weight: 1.5 + 12 * Math.sqrt(v / mx), opacity: sel ? 0.95 : 0.55, lineCap: 'round' })
-        .bindTooltip('<b>NDC JKT → ' + esc(l.key) + '</b><br>' + fmt(v, dp()) + ' ' + unit() + ' · ' + pct(tot ? v / tot : 0) + ' of LK<br>' + fmt(l.trucks / A.days * 7, 1) + ' trucks / week equivalent', { sticky: true })
+        .bindTooltip('<b>' + esc(S.meta.settings.DC_NAME) + ' → ' + esc(l.key) + '</b><br>' + fmt(v, dp()) + ' ' + unit() + ' · ' + pct(tot ? v / tot : 0) + ' of LK<br>' + fmt(l.trucks / A.days * 7, 1) + ' trucks / week equivalent', { sticky: true })
         .on('click', () => { S.sel = sel ? null : { kind: 'lane', key: l.key }; render(); })
         .addTo(S.L.lane);
       L.circleMarker([h.lat, h.lng], { radius: 4, color: P().lane, weight: 2, fillColor: P().hub, fillOpacity: 1 }).bindTooltip(esc(l.key)).addTo(S.L.lane);
