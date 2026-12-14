@@ -62,6 +62,28 @@ table.t tr.grp td{background:var(--soft);font-weight:800;color:var(--muted);curs
 table.t tr.flat{cursor:default}
 table.t tr.risk td{color:var(--red);font-weight:800}
 h2.sec{font-size:17px;color:var(--text);margin:6px 0 10px}
+.vsw{margin-bottom:14px}
+.vsw button{padding:9px 18px;font-size:14px}
+.card.sec{margin-top:12px}
+.grid2.sec2{margin-top:0}
+input.num{width:92px}
+input[type=number],input[type=text]{font:inherit;font-size:13.5px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);outline:0}
+html[data-theme=dark] input[type=number],html[data-theme=dark] input[type=text]{background:#0f1a2b;color:var(--text);border-color:var(--line)}
+.maphead .inl input{margin-left:2px}
+.st-late{color:var(--red);font-weight:800}
+.st-today{color:#c77700;font-weight:800}
+html[data-theme=dark] .st-today{color:#ffc04d}
+.pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;background:var(--soft);color:var(--muted)}
+.pill.late{background:#fde4e9;color:var(--red)}
+.pill.today{background:var(--warn);color:var(--warnT)}
+.pill.susp{background:#ece4fb;color:#6b3fc4}
+html[data-theme=dark] .pill.late{background:#3b1520;color:#ff8da1}
+html[data-theme=dark] .pill.susp{background:#2a2142;color:#c3a8ff}
+td.cell{font-size:12px;line-height:1.25}
+td.cell b{display:block}
+.olf-ok{color:var(--ok)}
+.olf-mid{color:#c77700}
+.olf-low{color:var(--red)}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;position:relative;overflow:hidden}
 .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--navy)}
 .kpi.red::before{background:var(--red)}
@@ -193,6 +215,8 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
     <div id="msg"></div>
 
     <section id="t-scope">
+      <div class="seg vsw" id="vSwitch"><button data-v="monitor" class="on">Interface monitor &amp; booking scope</button><button data-v="os">Outstanding &amp; plan</button></div>
+      <div id="v-monitor">
       <div class="card today">
         <div class="maphead">
           <div class="grow"><h3 id="dayTitle">Today</h3><div class="muted" id="daySub"></div></div>
@@ -248,6 +272,40 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <div class="muted lead">Average per weekday in the selected period.</div>
           <div class="chartbox"><canvas id="wdChart"></canvas></div>
         </div>
+      </div>
+      </div>
+      <div id="v-os" class="hidden">
+        <div class="muted lead" id="osSub"></div>
+        <div class="kpis" id="osKpis"></div>
+        <div class="grid2 sec2">
+          <div class="card"><h3>Where outstanding orders are stuck</h3><div class="muted lead">Current WMS status split by SLA status. Owner = team that has to move it next.</div><div class="tbl"><table class="t" id="osStage"></table></div></div>
+          <div class="card"><h3>Aging</h3><div class="muted lead">Days since interface (GR for Flow Thru), suspended days excluded.</div><div class="chartbox"><canvas id="osAgeChart"></canvas></div></div>
+        </div>
+        <div class="card sec">
+          <div class="maphead"><div class="grow"><h3>Outstanding by destination</h3><div class="muted">Trading partner / consignee. Click a row to filter the order list below; click again to clear.</div></div><input type="text" id="osDestQ" placeholder="Search code, name, lane"></div>
+          <div class="tbl" style="max-height:420px"><table class="t" id="osDest"></table></div>
+        </div>
+        <div class="card sec">
+          <div class="maphead"><div class="grow"><h3>Capacity plan &amp; truck forecast</h3><div class="muted" id="planSub"></div></div>
+            <label class="inl">Orders / day<input type="number" id="pOrd" class="num" min="0"></label>
+            <label class="inl">CBM / day<input type="number" id="pCbm" class="num" min="0"></label>
+            <label class="inl">Days<input type="number" id="pDays" class="num" min="1" max="14"></label>
+            <label class="inl">Pull forward<input type="number" id="pPull" class="num" min="0" max="7"></label>
+            <button class="btn" id="pSave">Save capacity</button>
+            <button class="btn pri" id="pExport">Export plan CSV</button>
+          </div>
+          <div class="kpis" id="planKpis"></div>
+          <div class="grid2">
+            <div><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase">Plan per day</h4><div class="tbl"><table class="t" id="planDay"></table></div><div class="muted" style="margin-top:8px" id="planNote"></div></div>
+            <div><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase" id="truckTitle">Truck forecast</h4><div class="tbl" style="max-height:440px"><table class="t" id="planTruck"></table></div></div>
+          </div>
+        </div>
+        <div class="card sec">
+          <div class="maphead"><div class="grow"><h3>Order lists</h3><div class="muted" id="osListSub"></div></div><button class="btn" id="osExport">Export list CSV</button></div>
+          <div class="tabs" id="osTabs"><button data-v="late" class="on">Late / due today, not released</button><button data-v="relLate">Released but late</button><button data-v="susp">Suspended</button><button data-v="moved">Ship date moved</button><button data-v="all">All outstanding</button></div>
+          <div class="tbl" style="max-height:540px"><table class="t" id="osList"></table></div>
+        </div>
+        <div class="card sec"><h3>Outstanding trend</h3><div class="muted lead">Saved automatically at every import (planner scope).</div><div class="chartbox"><canvas id="osTrend"></canvas></div></div>
       </div>
     </section>
 
@@ -326,10 +384,11 @@ function applyTheme(t) {
   if (S.map) setBase();
   if (S.A) { renderMap(S.A); renderTrend(S.A); }
   if (S.day) renderDay();
+  if (S.osRows && S.view === 'os') renderOS();
 }
 const S = { token: null, name: '', role: '', dc: '', meta: null, store: {}, type: {}, laneHub: {}, flow: null, flowKey: '',
   f: { basis: 'IN', area: 'DK', group: 'SCOPE', metric: 'cbm', from: '', to: '' }, day: null, dayDate: '', mode: 'vol', layers: { prov: true, store: true, lane: false, top: true },
-  rank: 'province', sel: null, geo: null, map: null, L: {}, charts: {} };
+  rank: 'province', sel: null, view: 'monitor', os: null, osRows: null, osTab: 'late', osDest: null, plan: null, geo: null, map: null, L: {}, charts: {} };
 const fmt = (v, dp) => v === null || v === undefined || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: dp === undefined ? 0 : dp });
 const pct = (v) => v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v * 100) + '%';
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -382,6 +441,8 @@ async function loadMeta() {
   busy(true); showMsg('');
   try {
     S.meta = await api('init');
+    if (S.meta.settings.DC_NAME && S.meta.settings.DC_NAME !== S.dc) { S.dc = S.meta.settings.DC_NAME; saveSession(); }
+    $('sub').textContent = 'Order Planning · ' + (S.dc || 'DC') + ' · ' + (S.f.area === 'DK' ? 'Dalam Kota' : 'Luar Kota');
     S.store = {}; S.meta.stores.forEach((s) => { S.store[s.code] = s; });
     S.type = {}; S.meta.types.forEach((t) => { S.type[t.type] = t; });
     buildLaneHubs();
@@ -941,7 +1002,7 @@ async function uploadOrders() {
     $('ordMsg').textContent = 'Done: ' + fmt(data.length - 1) + ' lines → ' + fmt(r.orders) + ' orders (' + fmt(r.added) + ' new, ' + fmt(r.updated) + ' updated). ' + fmt(r.total) + ' orders stored.';
     $('ordFile').value = '';
     S.flowKey = ''; S.dayDate = ''; $('fDay').value = '';
-    await loadMeta(); loadLog();
+    await loadMeta(); loadLog(); if (S.view === 'os') loadOS();
   } catch (e) { $('ordMsg').textContent = 'Failed: ' + e.message; }
   $('ordBtn').disabled = false;
 }
@@ -982,6 +1043,249 @@ function rankTabs() {
   if (S.f.area === 'DK') S.mode = 'vol';
 }
 
+const OWNER = { ci: 'Planner', ns: 'Planner (pending)', ai: 'Inventory', al: 'Planner', rp: 'Storing', pc: 'Outbound', st: 'Outbound', ld: 'Outbound', other: '—' };
+const STAGES = ['ci', 'ns', 'ai', 'al', 'rp', 'pc', 'st', 'ld', 'other'];
+const STATE_LABEL = { late: 'Late', today: 'Due today', tmrw: 'Due tomorrow', later: 'Later', susp: 'Suspended', nodl: 'No date' };
+
+function stageOf(status) {
+  const u = String(status || '').toUpperCase();
+  const f = FLOW.find((x) => x.match && x.match.includes(u));
+  return f ? f.key : 'other';
+}
+
+async function loadOS() {
+  busy(true);
+  try {
+    const r = await api('outstanding', { area: S.f.area });
+    const tom = addDays(r.asof, 1);
+    S.os = r;
+    S.osRows = r.rows.map((a) => {
+      const o = {};
+      r.cols.forEach((c, i) => { o[c] = a[i]; });
+      const t = S.type[o.type] || { group: 'Other', scope: true, truck: true };
+      o.group = t.group; o.inScope = t.scope && t.truck;
+      o.stage = stageOf(o.status); o.owner = OWNER[o.stage];
+      o.state = o.suspended ? 'susp' : !o.deadline ? 'nodl' : o.deadline < r.asof ? 'late' : o.deadline === r.asof ? 'today' : o.deadline === tom ? 'tmrw' : 'later';
+      o.daysLate = o.deadline && o.deadline < r.asof ? diffDays(r.asof, o.deadline) : 0;
+      o.moved = !!(o.rsd && o.orig_rsd && o.rsd !== o.orig_rsd);
+      const st = S.store[o.dest] || {};
+      o.destName = st.name || '';
+      o.lane = S.f.area === 'DK' ? (st.city || 'Unmapped') : (st.lane || 'Unmapped');
+      return o;
+    }).filter((o) => o.inScope);
+    const p = r.plan, a = S.f.area;
+    $('pOrd').value = p['PLAN_CAP_' + a + '_ORDERS'];
+    $('pCbm').value = p['PLAN_CAP_' + a + '_CBM'];
+    $('pDays').value = p.PLAN_HORIZON_DAYS || 5;
+    $('pPull').value = p.PLAN_PULL_DAYS;
+    S.osDest = null;
+    renderOS();
+  } catch (e) { showMsg(esc(e.message)); }
+  busy(false);
+}
+
+function renderOS() {
+  if (!S.osRows) return;
+  const R = S.osRows, r = S.os;
+  const sum = (rows, f) => rows.reduce((x, o) => x + (f ? o[f] : 1), 0);
+  const by = (st) => R.filter((o) => o.state === st);
+  $('osSub').textContent = S.f.area + ' outstanding = interfaced, not yet Shipped Complete, planner scope (E-Commerce 3PL excluded). As of ' + r.asof + ' · last import ' + (r.last_import || '—') + '.';
+  const card = (label, rows, cls, sub) => kpi(label, fmt(rows.length) + ' <small>orders</small>', fmt(sum(rows, 'cbm'), 1) + ' CBM' + (sub ? ' · ' + sub : ''), cls);
+  $('osKpis').innerHTML = card('Outstanding', R, '') + card('Late', by('late'), 'red', 'oldest ' + fmt(Math.max(0, ...by('late').map((o) => o.daysLate))) + ' days') +
+    card('Due today', by('today'), 'yel') + card('Due tomorrow', by('tmrw'), '') + card('Suspended', by('susp'), '', 'SLA paused') + card('Ship date moved', R.filter((o) => o.moved), '', 'rescheduled');
+  const states = ['late', 'today', 'tmrw', 'later', 'susp'];
+  const lbl = { ci: 'Created internally', ns: 'Not started (pending)', ai: 'Allocation issue', al: 'Allocated', rp: 'Released / picking', pc: 'Picked complete', st: 'Staged', ld: 'Loaded (not shipped)', other: 'Other' };
+  let html = '<thead><tr><th>Status</th><th>Owner</th>' + states.map((s) => '<th class="n">' + STATE_LABEL[s] + '</th>').join('') + '<th class="n">Orders</th><th class="n">CBM</th></tr></thead><tbody>';
+  STAGES.forEach((k) => {
+    const rows = R.filter((o) => o.stage === k);
+    if (!rows.length) return;
+    html += '<tr class="flat"><td><span class="sw" style="background:' + ((FLOW.find((f) => f.key === k) || {}).color || '#999') + '"></span>' + lbl[k] + '</td><td>' + OWNER[k] + '</td>' +
+      states.map((s) => { const n = rows.filter((o) => o.state === s).length; return '<td class="n ' + (s === 'late' && n ? 'st-late' : s === 'today' && n ? 'st-today' : '') + '">' + (n ? fmt(n) : '<span class="muted">·</span>') + '</td>'; }).join('') +
+      '<td class="n"><b>' + fmt(rows.length) + '</b></td><td class="n">' + fmt(sum(rows, 'cbm'), 1) + '</td></tr>';
+  });
+  html += '<tr class="grp"><td>Total</td><td></td>' + states.map((s) => '<td class="n">' + fmt(by(s).length) + '</td>').join('') + '<td class="n">' + fmt(R.length) + '</td><td class="n">' + fmt(sum(R, 'cbm'), 1) + '</td></tr></tbody>';
+  $('osStage').innerHTML = html;
+  renderAging(R);
+  renderOSDest();
+  renderPlan();
+  renderOSList();
+  renderOSTrend();
+}
+
+function renderAging(R) {
+  const B = [[0, 1, '0–1'], [2, 3, '2–3'], [4, 7, '4–7'], [8, 14, '8–14'], [15, 30, '15–30'], [31, 1e9, '31+']];
+  const groups = [...new Set(R.map((o) => o.group))];
+  const GC = { 'Customer': P().dk, 'STO': P().lk, 'Flow Thru': '#f8d700', 'E-Commerce': '#18a999', 'Other': '#9aa3ad' };
+  if (S.charts.age) S.charts.age.destroy();
+  S.charts.age = new Chart($('osAgeChart'), {
+    type: 'bar',
+    data: { labels: B.map((b) => b[2] + ' d'), datasets: groups.map((g) => ({ label: g, backgroundColor: GC[g] || '#e07b00', stack: 's',
+      data: B.map((b) => R.filter((o) => o.group === g && o.aging !== null && o.aging >= b[0] && o.aging <= b[1]).length) })) },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, title: { display: true, text: 'orders' } } } }
+  });
+}
+
+function renderOSDest() {
+  const q = String($('osDestQ').value || '').trim().toLowerCase();
+  const g = {};
+  S.osRows.forEach((o) => {
+    const a = g[o.dest] || (g[o.dest] = { dest: o.dest, name: o.destName, lane: o.lane, orders: 0, cbm: 0, late: 0, soon: 0, old: 0 });
+    a.orders++; a.cbm += o.cbm; if (o.state === 'late') a.late++; if (o.state === 'today' || o.state === 'tmrw') a.soon++; a.old = Math.max(a.old, o.aging || 0);
+  });
+  const rows = Object.values(g).filter((a) => !q || (a.dest + ' ' + a.name + ' ' + a.lane).toLowerCase().includes(q)).sort((a, b) => b.cbm - a.cbm);
+  const laneH = S.f.area === 'DK' ? 'City' : 'Lane';
+  $('osDest').innerHTML = '<thead><tr><th>Destination</th><th>Name</th><th>' + laneH + '</th><th class="n">Orders</th><th class="n">CBM</th><th class="n">Late</th><th class="n">Due ≤ tomorrow</th><th class="n">Oldest (days)</th></tr></thead><tbody>' +
+    rows.map((a) => '<tr data-d="' + esc(a.dest) + '" class="' + (S.osDest === a.dest ? 'sel' : '') + '"><td><b>' + esc(a.dest || '(blank)') + '</b></td><td class="nm">' + esc(a.name) + '</td><td>' + esc(a.lane) + '</td><td class="n">' + fmt(a.orders) + '</td><td class="n"><b>' + fmt(a.cbm, 1) + '</b></td><td class="n ' + (a.late ? 'st-late' : '') + '">' + (a.late ? fmt(a.late) : '·') + '</td><td class="n">' + (a.soon ? fmt(a.soon) : '·') + '</td><td class="n">' + fmt(a.old) + '</td></tr>').join('') + '</tbody>';
+  document.querySelectorAll('#osDest tbody tr').forEach((tr) => tr.addEventListener('click', () => { S.osDest = S.osDest === tr.dataset.d ? null : tr.dataset.d; renderOSDest(); renderOSList(); }));
+}
+
+function planCfg() {
+  return { orders: Number($('pOrd').value) || 0, cbm: Number($('pCbm').value) || 0, days: Math.max(1, Math.min(14, Number($('pDays').value) || 5)), pull: Math.max(0, Number($('pPull').value) || 0) };
+}
+
+function buildPlan() {
+  const c = planCfg(), asof = S.os.asof;
+  const pool = S.osRows.filter((o) => o.state !== 'susp' && o.stage !== 'ld' && o.stage !== 'ns');
+  const inProc = (o) => (['rp', 'pc', 'st'].includes(o.stage) ? 0 : 1);
+  pool.forEach((o) => {
+    o.plan = ''; o.planLate = false;
+    const free = o.group === 'STO' || o.group === 'Flow Thru' || !o.deadline;
+    o.earliest = free ? 0 : Math.max(0, diffDays(o.deadline, asof) - c.pull);
+  });
+  pool.sort((a, b) => inProc(a) - inProc(b) || (a.deadline || '9999') .localeCompare(b.deadline || '9999') || (b.aging || 0) - (a.aging || 0));
+  const days = [];
+  for (let i = 0; i < c.days; i++) {
+    const date = addDays(asof, i);
+    let remO = c.orders, remC = c.cbm;
+    const d = { date, orders: 0, lines: 0, cbm: 0, late: 0, lanes: {} };
+    for (const o of pool) {
+      if (o.plan || o.earliest > i) continue;
+      const empty = remO === c.orders && remC === c.cbm;
+      if ((remO >= 1 && o.cbm <= remC) || empty) {
+        o.plan = date; remO -= 1; remC -= o.cbm;
+        d.orders++; d.lines += o.lines; d.cbm += o.cbm;
+        if (o.deadline && o.deadline < date) { o.planLate = true; d.late++; }
+        d.lanes[o.lane] = (d.lanes[o.lane] || 0) + o.cbm;
+      }
+    }
+    days.push(d);
+  }
+  const end = addDays(asof, c.days - 1);
+  const miss = pool.filter((o) => !o.plan && o.deadline && o.deadline <= end);
+  const later = pool.filter((o) => !o.plan && !(o.deadline && o.deadline <= end));
+  S.osRows.forEach((o) => { if (!pool.includes(o)) { o.plan = ''; o.planLate = false; } });
+  return { c, days, miss, later, pool, parked: S.osRows.filter((o) => o.state === 'susp' || o.stage === 'ns'), loaded: S.osRows.filter((o) => o.stage === 'ld') };
+}
+
+function renderPlan() {
+  const P1 = buildPlan();
+  S.plan = P1;
+  const c = P1.c, capT = cap(S.f.area);
+  const d0 = P1.days[0] || { orders: 0, cbm: 0 };
+  const util = (d) => Math.max(c.orders ? d.orders / c.orders : 0, c.cbm ? d.cbm / c.cbm : 0);
+  const lateAtPlan = P1.days.reduce((x, d) => x + d.late, 0);
+  const planned = P1.days.reduce((x, d) => ({ o: x.o + d.orders, c: x.c + d.cbm }), { o: 0, c: 0 });
+  $('planSub').textContent = 'Fills each day up to the order and CBM capacity you set (whichever is reached first): orders already released or picked first (they must be finished), then by deadline (late first), then oldest. Customer orders are planned at most ' + c.pull + ' day(s) before their ship date; STO and Flow Thru can go any day. Suspended, pending (Not Started) and loaded orders are left out.';
+  $('planKpis').innerHTML =
+    kpi('Planned in ' + c.days + ' days', fmt(planned.o) + ' <small>orders</small>', fmt(planned.c, 1) + ' CBM') +
+    kpi('Day 1 load', pct(util(d0)), fmt(d0.orders) + ' orders · ' + fmt(d0.cbm, 1) + ' CBM of ' + fmt(c.orders) + ' / ' + fmt(c.cbm), util(d0) > 1 ? 'red' : util(d0) > 0.9 ? 'yel' : '') +
+    kpi('Will miss SLA', fmt(P1.miss.length + lateAtPlan) + ' <small>orders</small>', fmt(lateAtPlan) + ' planned after deadline · ' + fmt(P1.miss.length) + ' do not fit', P1.miss.length + lateAtPlan ? 'red' : '') +
+    kpi('Trucks day 1', fmt(S.f.area === 'DK' ? Math.ceil((d0.cbm || 0) / capT) : Object.values(d0.lanes || {}).reduce((x, v) => x + Math.ceil(v / capT), 0)), S.f.area === 'DK' ? 'day CBM ÷ ' + capT + ' (multi-drop)' : 'per lane at ' + capT + ' CBM') +
+    kpi('Not yet needed', fmt(P1.later.length) + ' <small>orders</small>', fmt(P1.later.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM due after the plan window') +
+    kpi('Parked / on truck', fmt(P1.parked.length + P1.loaded.length) + ' <small>orders</small>', fmt(P1.parked.length) + ' suspended or pending · ' + fmt(P1.loaded.length) + ' loaded');
+  $('planDay').innerHTML = '<thead><tr><th>Day</th><th class="n">Orders</th><th class="n">% orders</th><th class="n">CBM</th><th class="n">% CBM</th><th>Load vs capacity</th><th class="n">After deadline</th></tr></thead><tbody>' +
+    P1.days.map((d) => { const u = util(d); return '<tr class="flat"><td><b>' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</b></td><td class="n">' + fmt(d.orders) + '</td><td class="n">' + pct(c.orders ? d.orders / c.orders : 0) + '</td><td class="n">' + fmt(d.cbm, 1) + '</td><td class="n">' + pct(c.cbm ? d.cbm / c.cbm : 0) + '</td><td><div class="util"><i class="' + (u > 1 ? 'over' : u > 0.9 ? 'high' : '') + '" style="width:' + Math.min(90, u * 90) + 'px"></i>' + pct(u) + '</div></td><td class="n ' + (d.late ? 'st-late' : '') + '">' + (d.late ? fmt(d.late) : '·') + '</td></tr>'; }).join('') + '</tbody>';
+  $('planNote').innerHTML = P1.miss.length ? '<span class="st-late">' + fmt(P1.miss.length) + ' orders (' + fmt(P1.miss.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM) are due inside the plan window but do not fit the capacity.</span> Raise capacity, add a shift, or agree a new date with the store / CS.' : 'Everything due inside the plan window fits the capacity.';
+  const lanes = {};
+  P1.days.forEach((d, i) => Object.keys(d.lanes).forEach((l) => { (lanes[l] || (lanes[l] = Array(P1.days.length).fill(0)))[i] += d.lanes[l]; }));
+  const rows = Object.keys(lanes).map((l) => ({ l, v: lanes[l], t: lanes[l].reduce((x, y) => x + y, 0) })).sort((a, b) => b.t - a.t);
+  $('truckTitle').textContent = S.f.area === 'DK' ? 'Truck forecast by city · CBM (routes are multi-drop, so trucks are counted on the day total ÷ ' + capT + ' CBM)' : 'Truck forecast by delivery lane · trucks of ' + capT + ' CBM and fill rate (OLF)';
+  const dk = S.f.area === 'DK';
+  const cell = (v) => {
+    if (!v) return '<td class="n muted">·</td>';
+    if (dk) return '<td class="n cell"><b>' + fmt(v, 1) + ' CBM</b><span class="muted">' + fmt(v / capT, 1) + ' truck eq.</span></td>';
+    const t = Math.ceil(v / capT), olf = v / (t * capT);
+    return '<td class="n cell"><b>' + fmt(t) + ' truck' + (t > 1 ? 's' : '') + '</b><span class="' + (olf >= 0.85 ? 'olf-ok' : olf >= 0.5 ? 'olf-mid' : 'olf-low') + '">' + fmt(v, 1) + ' CBM · ' + pct(olf) + '</span></td>';
+  };
+  const dayTot = P1.days.map((d, i) => dk ? Math.ceil(rows.reduce((x, r) => x + (r.v[i] || 0), 0) / capT) : rows.reduce((x, r) => x + Math.ceil((r.v[i] || 0) / capT), 0));
+  $('planTruck').innerHTML = '<thead><tr><th>' + (S.f.area === 'DK' ? 'City' : 'Lane') + '</th>' + P1.days.map((d) => '<th class="n">' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map((r) => '<tr class="flat"><td><b>' + esc(r.l) + '</b></td>' + r.v.map(cell).join('') + '</tr>').join('') +
+    '<tr class="grp"><td>' + (dk ? 'Trucks per day (multi-drop)' : 'Trucks per day') + '</td>' + dayTot.map((t) => '<td class="n">' + fmt(t) + '</td>').join('') + '</tr></tbody>';
+}
+
+function osListRows() {
+  const k = S.osTab;
+  let rows = S.osRows.filter((o) => {
+    if (k === 'late') return (o.state === 'late' || o.state === 'today') && ['ci', 'ai', 'al'].includes(o.stage);
+    if (k === 'relLate') return o.state === 'late' && ['rp', 'pc', 'st', 'ld'].includes(o.stage);
+    if (k === 'susp') return o.state === 'susp';
+    if (k === 'moved') return o.moved;
+    return true;
+  });
+  if (S.osDest !== null) rows = rows.filter((o) => o.dest === S.osDest);
+  return rows.sort((a, b) => b.daysLate - a.daysLate || (a.deadline || '9999').localeCompare(b.deadline || '9999') || b.cbm - a.cbm);
+}
+
+function renderOSList() {
+  const rows = osListRows();
+  const show = rows.slice(0, 500);
+  $('osListSub').textContent = fmt(rows.length) + ' orders · ' + fmt(rows.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM' + (S.osDest !== null ? ' · destination ' + (S.osDest || '(blank)') : '') + (rows.length > 500 ? ' · showing first 500, export for all' : '');
+  $('osList').innerHTML = '<thead><tr><th>Order</th><th>Extern order</th><th>Type</th><th>Destination</th><th>' + (S.f.area === 'DK' ? 'City' : 'Lane') + '</th><th>Status</th><th>Owner</th><th class="n">Aging</th><th>Deadline</th><th>SLA</th><th class="n">Lines</th><th class="n">CBM</th><th>Plan</th>' + (S.osTab === 'moved' ? '<th>Original date</th>' : '') + (S.osTab === 'susp' ? '<th>Reason</th>' : '') + '</tr></thead><tbody>' +
+    show.map((o) => '<tr class="flat"><td><b>' + esc(o.orderkey) + '</b></td><td>' + esc(o.externorder) + '</td><td>' + esc(o.type) + '</td><td class="nm" title="' + esc(o.destName) + '">' + esc(o.dest + (o.destName ? ' · ' + o.destName : '')) + '</td><td>' + esc(o.lane) + '</td><td>' + esc(o.status) + '</td><td>' + esc(o.owner) + '</td><td class="n">' + fmt(o.aging) + '</td><td>' + esc(o.deadline ? dlabel(o.deadline) : '—') + '</td><td><span class="pill ' + (o.state === 'late' ? 'late' : o.state === 'today' ? 'today' : o.state === 'susp' ? 'susp' : '') + '">' + (o.state === 'late' ? o.daysLate + 'd late' : STATE_LABEL[o.state]) + '</span></td><td class="n">' + fmt(o.lines) + '</td><td class="n">' + fmt(o.cbm, 2) + '</td><td>' + (o.plan ? (o.planLate ? '<span class="st-late">' : '') + WD[wdIdx(o.plan)] + ' ' + dlabel(o.plan) + (o.planLate ? '</span>' : '') : '<span class="muted">—</span>') + '</td>' + (S.osTab === 'moved' ? '<td>' + esc(o.orig_rsd ? dlabel(o.orig_rsd) : '') + '</td>' : '') + (S.osTab === 'susp' ? '<td>' + esc(o.reason || '—') + '</td>' : '') + '</tr>').join('') + '</tbody>';
+}
+
+function renderOSTrend() {
+  const t = S.os.trend || [];
+  if (S.charts.osTrend) S.charts.osTrend.destroy();
+  S.charts.osTrend = new Chart($('osTrend'), {
+    data: { labels: t.map((x) => x.at.slice(5, 16)), datasets: [
+      { type: 'bar', label: 'Outstanding CBM', data: t.map((x) => x.cbm), backgroundColor: S.f.area === 'DK' ? P().dk : P().lk, yAxisID: 'y' },
+      { type: 'line', label: 'Late CBM', data: t.map((x) => x.late_cbm), borderColor: '#f8d700', backgroundColor: '#f8d700', tension: 0, yAxisID: 'y' }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }, y: { beginAtZero: true, title: { display: true, text: 'CBM' } } } }
+  });
+}
+
+function csvDownload(name, head, rows) {
+  const q = (v) => { const s = String(v === null || v === undefined ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const text = '﻿' + [head.join(','), ...rows.map((r) => r.map(q).join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function exportPlan() {
+  if (!S.plan) return;
+  const rows = S.plan.pool.filter((o) => o.plan).sort((a, b) => a.plan.localeCompare(b.plan) || a.lane.localeCompare(b.lane));
+  csvDownload('plan_' + S.f.area + '_' + S.os.asof + '.csv', ['plan_date', 'lane_or_city', 'destination', 'destination_name', 'orderkey', 'externorder', 'type', 'status', 'deadline', 'aging_days', 'lines', 'cbm', 'after_deadline'],
+    rows.map((o) => [o.plan, o.lane, o.dest, o.destName, o.orderkey, o.externorder, o.type, o.status, o.deadline, o.aging, o.lines, o.cbm, o.planLate ? 'YES' : '']));
+}
+
+function exportList() {
+  const rows = osListRows();
+  csvDownload('outstanding_' + S.f.area + '_' + S.osTab + '_' + S.os.asof + '.csv', ['orderkey', 'externorder', 'type', 'destination', 'destination_name', 'lane_or_city', 'status', 'owner', 'aging_days', 'deadline', 'sla', 'days_late', 'lines', 'cbm', 'plan_date', 'original_ship_date', 'ship_date', 'suspend_reason'],
+    rows.map((o) => [o.orderkey, o.externorder, o.type, o.dest, o.destName, o.lane, o.status, o.owner, o.aging, o.deadline, STATE_LABEL[o.state], o.daysLate, o.lines, o.cbm, o.plan, o.orig_rsd, o.rsd, o.reason]));
+}
+
+async function savePlanCfg() {
+  const a = S.f.area, c = planCfg();
+  const o = {};
+  o['PLAN_CAP_' + a + '_ORDERS'] = c.orders; o['PLAN_CAP_' + a + '_CBM'] = c.cbm; o.PLAN_HORIZON_DAYS = c.days; o.PLAN_PULL_DAYS = c.pull;
+  $('pSave').textContent = 'Saving…';
+  try { await api('saveSettings', { settings: o }); $('pSave').textContent = 'Saved'; } catch (e) { $('pSave').textContent = 'Save capacity'; showMsg(esc(e.message)); return; }
+  setTimeout(() => { $('pSave').textContent = 'Save capacity'; }, 1500);
+}
+
+function setView(v) {
+  S.view = v;
+  document.querySelectorAll('#vSwitch button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  $('v-monitor').classList.toggle('hidden', v !== 'monitor');
+  $('v-os').classList.toggle('hidden', v !== 'os');
+  if (v === 'os') loadOS();
+  else if (S.map) setTimeout(() => S.map.invalidateSize(), 50);
+}
+
 function setTab(t) {
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('t-scope').classList.toggle('hidden', t === 'data');
@@ -993,6 +1297,7 @@ function setTab(t) {
   $('mapTitle').textContent = t === 'DK' ? 'Where DK volume goes (Jabodetabek and surroundings)' : 'Where LK volume goes';
   rankTabs();
   if (S.map) setTimeout(() => { S.map.invalidateSize(); fitArea(); }, 50);
+  if (S.view === 'os') { loadOS(); return; }
   if (S.meta && S.meta.range.IN.max) { loadDay(); if (S.flow) render(); }
 }
 
@@ -1084,6 +1389,13 @@ seg('mMode', (v) => { S.mode = v; renderMap(S.A); });
 document.querySelectorAll('#mLayers button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.v; S.layers[k] = !S.layers[k]; b.classList.toggle('on', S.layers[k]); renderMap(S.A); }));
 $('fGroup').addEventListener('change', (e) => { S.f.group = e.target.value; render(); loadDay(); });
 $('fDay').addEventListener('change', (e) => { S.dayDate = e.target.value; loadDay(); });
+$('vSwitch').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
+$('osTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.osTab = b.dataset.v; document.querySelectorAll('#osTabs button').forEach((x) => x.classList.toggle('on', x === b)); renderOSList(); });
+$('osDestQ').addEventListener('input', () => renderOSDest());
+['pOrd', 'pCbm', 'pDays', 'pPull'].forEach((id) => $(id).addEventListener('change', () => { if (S.osRows) { renderPlan(); renderOSList(); } }));
+$('pSave').addEventListener('click', savePlanCfg);
+$('pExport').addEventListener('click', exportPlan);
+$('osExport').addEventListener('click', exportList);
 $('rTabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-v]');
   if (!b || b.dataset.v === S.rank) return;
