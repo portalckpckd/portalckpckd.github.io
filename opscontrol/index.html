@@ -81,6 +81,8 @@ html[data-theme=dark] .pill.late{background:#3b1520;color:#ff8da1}
 html[data-theme=dark] .pill.susp{background:#2a2142;color:#c3a8ff}
 td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
+td.cd{background:rgba(2,56,118,.06)}
+html[data-theme=dark] td.cd{background:rgba(91,156,255,.10)}
 .olf-ok{color:var(--ok)}
 .olf-mid{color:#c77700}
 .olf-low{color:var(--red)}
@@ -126,7 +128,7 @@ td.cell b{display:block}
 .tabs{display:flex;gap:4px;margin:8px 0}
 .tabs button{border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-size:12.5px;font-weight:800;padding:6px 10px;border-radius:8px;cursor:pointer}
 .tabs button.on{background:var(--soft);border-color:var(--navy)}
-.tbl{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.tbl{overflow-x:auto;overflow:auto;border:1px solid var(--line);border-radius:10px}
 table.t{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
 table.t th{position:sticky;top:0;background:var(--soft);color:var(--navy);text-align:left;font-weight:800;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
 table.t td{padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -281,8 +283,9 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <div class="card"><h3>Where outstanding orders are stuck</h3><div class="muted lead">Current WMS status split by SLA status. Owner = team that has to move it next.</div><div class="tbl"><table class="t" id="osStage"></table></div></div>
           <div class="card"><h3>Aging</h3><div class="muted lead">Days since interface (GR for Flow Thru), suspended days excluded.</div><div class="chartbox"><canvas id="osAgeChart"></canvas></div></div>
         </div>
+        <div class="card sec"><h3>Open orders by month interfaced</h3><div class="muted lead">Every open order in the database, whatever month it came in. "Not yet planned" = no LC number yet.</div><div class="tbl"><table class="t" id="osMonth"></table></div></div>
         <div class="card sec">
-          <div class="maphead"><div class="grow"><h3>Outstanding by destination</h3><div class="muted">Trading partner / consignee. Click a row to filter the order list below; click again to clear.</div></div><input type="text" id="osDestQ" placeholder="Search code, name, lane"></div>
+          <div class="maphead"><div class="grow"><h3>Not yet planned by destination</h3><div class="muted">Trading partner / consignee, open orders without an LC. Click a row to filter the order list below; click again to clear.</div></div><input type="text" id="osDestQ" placeholder="Search code, name, lane"></div>
           <div class="tbl" style="max-height:420px"><table class="t" id="osDest"></table></div>
         </div>
         <div class="card sec">
@@ -291,18 +294,20 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
             <label class="inl">CBM / day<input type="number" id="pCbm" class="num" min="0"></label>
             <label class="inl">Days<input type="number" id="pDays" class="num" min="1" max="14"></label>
             <label class="inl">Pull forward<input type="number" id="pPull" class="num" min="0" max="7"></label>
+            <label class="inl" id="pFullL">Full truck %<input type="number" id="pFull" class="num" min="50" max="100"></label>
             <button class="btn" id="pSave">Save capacity</button>
             <button class="btn pri" id="pExport">Export plan CSV</button>
           </div>
           <div class="kpis" id="planKpis"></div>
-          <div class="grid2">
+          <div>
             <div><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase">Plan per day</h4><div class="tbl"><table class="t" id="planDay"></table></div><div class="muted" style="margin-top:8px" id="planNote"></div></div>
-            <div><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase" id="truckTitle">Truck forecast</h4><div class="tbl" style="max-height:440px"><table class="t" id="planTruck"></table></div></div>
+            <div style="margin-top:16px"><div class="maphead" style="margin-bottom:6px"><h4 class="grow" style="margin:0;font-size:13px;color:var(--muted);text-transform:uppercase">Trucks to rent by type · new plan</h4><button class="btn" id="tExport">Export truck CSV</button></div><div class="tbl"><table class="t" id="planFleet"></table></div></div>
+            <div style="margin-top:16px"><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase" id="truckTitle">Truck forecast</h4><div class="tbl" style="max-height:440px"><table class="t" id="planTruck"></table></div></div>
           </div>
         </div>
         <div class="card sec">
           <div class="maphead"><div class="grow"><h3>Order lists</h3><div class="muted" id="osListSub"></div></div><button class="btn" id="osExport">Export list CSV</button></div>
-          <div class="tabs" id="osTabs"><button data-v="late" class="on">Late / due today, not released</button><button data-v="relLate">Released but late</button><button data-v="susp">Suspended</button><button data-v="moved">Ship date moved</button><button data-v="all">All outstanding</button></div>
+          <div class="tabs" id="osTabs"><button data-v="nolc" class="on">Not yet planned (no LC)</button><button data-v="late">Late / due today, not released</button><button data-v="relLate">Released but late</button><button data-v="susp">Suspended</button><button data-v="moved">Ship date moved</button><button data-v="all">All outstanding</button><button data-v="stale" id="osStaleTab" class="hidden">Not in latest import</button></div>
           <div class="tbl" style="max-height:540px"><table class="t" id="osList"></table></div>
         </div>
         <div class="card sec"><h3>Outstanding trend</h3><div class="muted lead">Saved automatically at every import (planner scope).</div><div class="chartbox"><canvas id="osTrend"></canvas></div></div>
@@ -358,7 +363,7 @@ const GEO = {
   'papua pegunungan': 'IRIAN JAYA TENGAH', 'papua selatan': 'IRIAN JAYA TIMUR'
 };
 const COLS = {
-  orderkey: ['ORDERKEY'], externorder: ['EXTERNORDERKEY'], lc_no: ['NOLC'], area: ['AREAPENGIRIMAN', 'AREA'],
+  orderkey: ['ORDERKEY'], externorder: ['EXTERNORDERKEY'], lc_no: ['NOLC', 'ROUTE', 'NOLCDC'], plan_date: ['PLANDELIVERYDATE'], area: ['AREAPENGIRIMAN', 'AREA'],
   tp: ['TRADINGPARTNER', 'STOREBOOKING'], consignee: ['CONSIGNEEKEY', 'SHIPTO'], cname: ['CCOMPANY', 'SHIPTONAME'], tpname: ['STOREBOOKINGNAME'],
   type: ['TYPE'], status: ['STATUS'], orderdate: ['ORDERDATE'], adddate: ['ADDDATE'], rsd: ['REQUESTEDSHIPDATE', 'REQSHIPDATE'],
   orig_rsd: ['ORIGINALREQUESTSHIPDATE', 'ORIGINALREQSHIPDATE'], suspend: ['SUSPENDINDICATOR', 'STATUSSUSPEND'],
@@ -366,7 +371,7 @@ const COLS = {
   shipped: ['SHIPPEDCOMPLETEDATE'], received: ['RECEIVEDBYDATE'], qty_booked: ['ORIGINALQTY'], qty_shipped: ['SHIPPEDQTY'],
   cbm: ['CBMORIGINALQTY', 'CUBE'], cbm_shipped: ['CBMSHIPPEDQTY'], editdate: ['EDITDATE'], editwho: ['EDITWHO']
 };
-const DATES = ['orderdate', 'adddate', 'rsd', 'orig_rsd', 'suspend_on', 'suspend_off', 'shipped', 'received', 'editdate'];
+const DATES = ['plan_date', 'orderdate', 'adddate', 'rsd', 'orig_rsd', 'suspend_on', 'suspend_off', 'shipped', 'received', 'editdate'];
 const SUMS = ['qty_booked', 'qty_shipped', 'cbm', 'cbm_shipped'];
 const CUSTOMER_TYPES = ['CUSTOMER', 'CUSTOMER SALES ORDER', 'CUSTOM MADE'];
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -388,7 +393,7 @@ function applyTheme(t) {
 }
 const S = { token: null, name: '', role: '', dc: '', meta: null, store: {}, type: {}, laneHub: {}, flow: null, flowKey: '',
   f: { basis: 'IN', area: 'DK', group: 'SCOPE', metric: 'cbm', from: '', to: '' }, day: null, dayDate: '', mode: 'vol', layers: { prov: true, store: true, lane: false, top: true },
-  rank: 'province', sel: null, view: 'monitor', os: null, osRows: null, osTab: 'late', osDest: null, plan: null, geo: null, map: null, L: {}, charts: {} };
+  rank: 'province', sel: null, view: 'monitor', os: null, osRows: null, osTab: 'nolc', osDest: null, plan: null, geo: null, map: null, L: {}, charts: {} };
 const fmt = (v, dp) => v === null || v === undefined || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: dp === undefined ? 0 : dp });
 const pct = (v) => v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v * 100) + '%';
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1059,6 +1064,10 @@ async function loadOS() {
     const r = await api('outstanding', { area: S.f.area });
     const tom = addDays(r.asof, 1);
     S.os = r;
+    const lc = {};
+    S.meta.stores.forEach((x) => { const v = String(x.cont || '').trim().toUpperCase(); if (x.area !== 'LK' || !x.lane || !v) return; const m = lc[x.lane] || (lc[x.lane] = {}); m[v] = (m[v] || 0) + 1; });
+    const laneCont = {};
+    Object.keys(lc).forEach((l) => { const best = Object.keys(lc[l]).sort((a, b) => lc[l][b] - lc[l][a])[0]; laneCont[l] = contSet(best); });
     S.osRows = r.rows.map((a) => {
       const o = {};
       r.cols.forEach((c, i) => { o[c] = a[i]; });
@@ -1068,16 +1077,22 @@ async function loadOS() {
       o.state = o.suspended ? 'susp' : !o.deadline ? 'nodl' : o.deadline < r.asof ? 'late' : o.deadline === r.asof ? 'today' : o.deadline === tom ? 'tmrw' : 'later';
       o.daysLate = o.deadline && o.deadline < r.asof ? diffDays(r.asof, o.deadline) : 0;
       o.moved = !!(o.rsd && o.orig_rsd && o.rsd !== o.orig_rsd);
+      o.planned = !!o.lc_no;
+      o.month = String(o.adddate || '').slice(0, 7);
       const st = S.store[o.dest] || {};
       o.destName = st.name || '';
       o.lane = S.f.area === 'DK' ? (st.city || 'Unmapped') : (st.lane || 'Unmapped');
+      o.prov = st.province || '';
+      o.cont = S.f.area === 'LK' ? (laneCont[o.lane] !== undefined ? laneCont[o.lane] : contSet(st.cont)) : null;
       return o;
     }).filter((o) => o.inScope);
     const p = r.plan, a = S.f.area;
     $('pOrd').value = p['PLAN_CAP_' + a + '_ORDERS'];
     $('pCbm').value = p['PLAN_CAP_' + a + '_CBM'];
-    $('pDays').value = p.PLAN_HORIZON_DAYS || 5;
+    $('pDays').value = p.PLAN_HORIZON_DAYS || 7;
     $('pPull').value = p.PLAN_PULL_DAYS;
+    $('pFull').value = Math.round((p.PLAN_FULL_TRUCK || 0.85) * 100);
+    $('pFullL').classList.toggle('hidden', a !== 'LK');
     S.osDest = null;
     renderOS();
   } catch (e) { showMsg(esc(e.message)); }
@@ -1089,23 +1104,34 @@ function renderOS() {
   const R = S.osRows, r = S.os;
   const sum = (rows, f) => rows.reduce((x, o) => x + (f ? o[f] : 1), 0);
   const by = (st) => R.filter((o) => o.state === st);
-  $('osSub').textContent = S.f.area + ' outstanding = interfaced, not yet Shipped Complete, planner scope (E-Commerce 3PL excluded). As of ' + r.asof + ' · last import ' + (r.last_import || '—') + '.';
+  const NP = R.filter((o) => !o.planned), stale = R.filter((o) => !o.in_last);
+  const months = [...new Set(R.map((o) => o.month).filter(Boolean))].sort();
+  $('osSub').innerHTML = esc(S.f.area + ' outstanding = every open order in the database (interfaced ' + (months.length ? months[0] + ' to ' + months[months.length - 1] : '—') + '), not yet Shipped Complete, planner scope (E-Commerce 3PL excluded). As of ' + r.asof + ' · last import ' + (r.last_import || '—') + '.') +
+    (stale.length ? ' <span class="st-late">' + fmt(stale.length) + ' open orders were not in the latest import, so their status may be old. Include them in your next extract.</span>' : '');
+  $('osStaleTab').classList.toggle('hidden', !stale.length);
+  const npBy = (st) => NP.filter((o) => o.state === st);
   const card = (label, rows, cls, sub) => kpi(label, fmt(rows.length) + ' <small>orders</small>', fmt(sum(rows, 'cbm'), 1) + ' CBM' + (sub ? ' · ' + sub : ''), cls);
-  $('osKpis').innerHTML = card('Outstanding', R, '') + card('Late', by('late'), 'red', 'oldest ' + fmt(Math.max(0, ...by('late').map((o) => o.daysLate))) + ' days') +
-    card('Due today', by('today'), 'yel') + card('Due tomorrow', by('tmrw'), '') + card('Suspended', by('susp'), '', 'SLA paused') + card('Ship date moved', R.filter((o) => o.moved), '', 'rescheduled');
+  $('osKpis').innerHTML = card('Not yet planned', NP, 'red', 'no LC yet') +
+    card('Not planned · late', npBy('late'), 'red', 'oldest ' + fmt(Math.max(0, ...npBy('late').map((o) => o.daysLate))) + ' days') +
+    card('Not planned · due today', npBy('today'), 'yel') + card('Not planned · due tomorrow', npBy('tmrw'), '') +
+    card('Already in LC', R.filter((o) => o.planned), '', 'not shipped yet') + card('Suspended', by('susp'), '', 'SLA paused');
   const states = ['late', 'today', 'tmrw', 'later', 'susp'];
   const lbl = { ci: 'Created internally', ns: 'Not started (pending)', ai: 'Allocation issue', al: 'Allocated', rp: 'Released / picking', pc: 'Picked complete', st: 'Staged', ld: 'Loaded (not shipped)', other: 'Other' };
-  let html = '<thead><tr><th>Status</th><th>Owner</th>' + states.map((s) => '<th class="n">' + STATE_LABEL[s] + '</th>').join('') + '<th class="n">Orders</th><th class="n">CBM</th></tr></thead><tbody>';
+  let html = '<thead><tr><th>Status</th><th>Owner</th>' + states.map((s) => '<th class="n">' + STATE_LABEL[s] + '</th>').join('') + '<th class="n">No LC</th><th class="n">In LC</th><th class="n">Orders</th><th class="n">CBM</th></tr></thead><tbody>';
   STAGES.forEach((k) => {
     const rows = R.filter((o) => o.stage === k);
     if (!rows.length) return;
     html += '<tr class="flat"><td><span class="sw" style="background:' + ((FLOW.find((f) => f.key === k) || {}).color || '#999') + '"></span>' + lbl[k] + '</td><td>' + OWNER[k] + '</td>' +
       states.map((s) => { const n = rows.filter((o) => o.state === s).length; return '<td class="n ' + (s === 'late' && n ? 'st-late' : s === 'today' && n ? 'st-today' : '') + '">' + (n ? fmt(n) : '<span class="muted">·</span>') + '</td>'; }).join('') +
+      '<td class="n ' + (rows.some((o) => !o.planned) ? 'st-late' : '') + '">' + fmt(rows.filter((o) => !o.planned).length) + '</td><td class="n">' + fmt(rows.filter((o) => o.planned).length) + '</td>' +
       '<td class="n"><b>' + fmt(rows.length) + '</b></td><td class="n">' + fmt(sum(rows, 'cbm'), 1) + '</td></tr>';
   });
-  html += '<tr class="grp"><td>Total</td><td></td>' + states.map((s) => '<td class="n">' + fmt(by(s).length) + '</td>').join('') + '<td class="n">' + fmt(R.length) + '</td><td class="n">' + fmt(sum(R, 'cbm'), 1) + '</td></tr></tbody>';
+  html += '<tr class="grp"><td>Total</td><td></td>' + states.map((s) => '<td class="n">' + fmt(by(s).length) + '</td>').join('') + '<td class="n">' + fmt(NP.length) + '</td><td class="n">' + fmt(R.length - NP.length) + '</td><td class="n">' + fmt(R.length) + '</td><td class="n">' + fmt(sum(R, 'cbm'), 1) + '</td></tr></tbody>';
   $('osStage').innerHTML = html;
   renderAging(R);
+  $('osMonth').innerHTML = '<thead><tr><th>Month interfaced</th><th class="n">Not planned orders</th><th class="n">Not planned CBM</th><th class="n">of which late</th><th class="n">In LC orders</th><th class="n">In LC CBM</th><th class="n">Total orders</th><th class="n">Total CBM</th></tr></thead><tbody>' +
+    months.concat(R.some((o) => !o.month) ? [''] : []).map((m) => { const a = R.filter((o) => o.month === m), n = a.filter((o) => !o.planned), l = a.filter((o) => o.planned), nl = n.filter((o) => o.state === 'late');
+      return '<tr class="flat"><td><b>' + esc(m || '(no date)') + '</b></td><td class="n ' + (n.length ? 'st-late' : '') + '">' + fmt(n.length) + '</td><td class="n">' + fmt(sum(n, 'cbm'), 1) + '</td><td class="n">' + (nl.length ? fmt(nl.length) : '·') + '</td><td class="n">' + fmt(l.length) + '</td><td class="n">' + fmt(sum(l, 'cbm'), 1) + '</td><td class="n"><b>' + fmt(a.length) + '</b></td><td class="n">' + fmt(sum(a, 'cbm'), 1) + '</td></tr>'; }).join('') + '</tbody>';
   renderOSDest();
   renderPlan();
   renderOSList();
@@ -1129,93 +1155,190 @@ function renderOSDest() {
   const q = String($('osDestQ').value || '').trim().toLowerCase();
   const g = {};
   S.osRows.forEach((o) => {
-    const a = g[o.dest] || (g[o.dest] = { dest: o.dest, name: o.destName, lane: o.lane, orders: 0, cbm: 0, late: 0, soon: 0, old: 0 });
+    const a = g[o.dest] || (g[o.dest] = { dest: o.dest, name: o.destName, lane: o.lane, orders: 0, cbm: 0, late: 0, soon: 0, old: 0, lcO: 0, lcC: 0 });
+    if (o.planned) { a.lcO++; a.lcC += o.cbm; return; }
     a.orders++; a.cbm += o.cbm; if (o.state === 'late') a.late++; if (o.state === 'today' || o.state === 'tmrw') a.soon++; a.old = Math.max(a.old, o.aging || 0);
   });
   const rows = Object.values(g).filter((a) => !q || (a.dest + ' ' + a.name + ' ' + a.lane).toLowerCase().includes(q)).sort((a, b) => b.cbm - a.cbm);
   const laneH = S.f.area === 'DK' ? 'City' : 'Lane';
-  $('osDest').innerHTML = '<thead><tr><th>Destination</th><th>Name</th><th>' + laneH + '</th><th class="n">Orders</th><th class="n">CBM</th><th class="n">Late</th><th class="n">Due ≤ tomorrow</th><th class="n">Oldest (days)</th></tr></thead><tbody>' +
-    rows.map((a) => '<tr data-d="' + esc(a.dest) + '" class="' + (S.osDest === a.dest ? 'sel' : '') + '"><td><b>' + esc(a.dest || '(blank)') + '</b></td><td class="nm">' + esc(a.name) + '</td><td>' + esc(a.lane) + '</td><td class="n">' + fmt(a.orders) + '</td><td class="n"><b>' + fmt(a.cbm, 1) + '</b></td><td class="n ' + (a.late ? 'st-late' : '') + '">' + (a.late ? fmt(a.late) : '·') + '</td><td class="n">' + (a.soon ? fmt(a.soon) : '·') + '</td><td class="n">' + fmt(a.old) + '</td></tr>').join('') + '</tbody>';
+  $('osDest').innerHTML = '<thead><tr><th>Destination</th><th>Name</th><th>' + laneH + '</th><th class="n">Not planned orders</th><th class="n">Not planned CBM</th><th class="n">Late</th><th class="n">Due ≤ tomorrow</th><th class="n">Oldest (days)</th><th class="n">In LC CBM</th></tr></thead><tbody>' +
+    rows.map((a) => '<tr data-d="' + esc(a.dest) + '" class="' + (S.osDest === a.dest ? 'sel' : '') + '"><td><b>' + esc(a.dest || '(blank)') + '</b></td><td class="nm">' + esc(a.name) + '</td><td>' + esc(a.lane) + '</td><td class="n">' + fmt(a.orders) + '</td><td class="n"><b>' + fmt(a.cbm, 1) + '</b></td><td class="n ' + (a.late ? 'st-late' : '') + '">' + (a.late ? fmt(a.late) : '·') + '</td><td class="n">' + (a.soon ? fmt(a.soon) : '·') + '</td><td class="n">' + (a.orders ? fmt(a.old) : '·') + '</td><td class="n muted">' + (a.lcO ? fmt(a.lcC, 1) : '·') + '</td></tr>').join('') + '</tbody>';
   document.querySelectorAll('#osDest tbody tr').forEach((tr) => tr.addEventListener('click', () => { S.osDest = S.osDest === tr.dataset.d ? null : tr.dataset.d; renderOSDest(); renderOSList(); }));
 }
 
-function planCfg() {
-  return { orders: Number($('pOrd').value) || 0, cbm: Number($('pCbm').value) || 0, days: Math.max(1, Math.min(14, Number($('pDays').value) || 5)), pull: Math.max(0, Number($('pPull').value) || 0) };
+function seaSet() {
+  return new Set(String((S.meta && S.meta.settings.SEA_PROVINCES) || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
 }
 
+function fleetFor(area, sea) {
+  const all = (S.meta && S.meta.trucks) || [];
+  let f = all.filter((t) => (area === 'DK' ? t.dk : t.lk) && (sea ? /laut|sea/i.test(t.mode) : !/laut|sea/i.test(t.mode)));
+  if (!f.length) f = all.filter((t) => (area === 'DK' ? t.dk : t.lk));
+  if (!f.length) f = [{ code: 'TRUCK', name: 'Truck', mode: '', cbm: cap(area) }];
+  return f.slice().sort((a, b) => b.cbm - a.cbm);
+}
+
+function truckMix(v, fleet) {
+  const out = {};
+  if (!(v > 0)) return { mix: out, n: 0, capC: 0 };
+  const big = fleet[0];
+  let rem = v, n = 0, capC = 0;
+  while (rem > big.cbm + 1e-9) { out[big.code] = (out[big.code] || 0) + 1; rem -= big.cbm; n++; capC += big.cbm; }
+  const fit = fleet.slice().reverse().find((t) => t.cbm >= rem - 1e-9) || big;
+  out[fit.code] = (out[fit.code] || 0) + 1; n++; capC += fit.cbm;
+  return { mix: out, n, capC };
+}
+
+function mixText(m) { return Object.keys(m).map((k) => m[k] + ' ' + k).join(' + '); }
+
+function planCfg() {
+  return { orders: Number($('pOrd').value) || 0, cbm: Number($('pCbm').value) || 0, days: Math.max(1, Math.min(14, Number($('pDays').value) || 7)), pull: Math.max(0, Number($('pPull').value) || 0), full: Math.min(1, Math.max(0.5, (Number($('pFull').value) || 85) / 100)) };
+}
+
+const DAYMAP = { SENIN: 0, SELASA: 1, RABU: 2, KAMIS: 3, JUMAT: 4, JUMAAT: 4, SABTU: 5, MINGGU: 6 };
+const HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+function contSet(v) {
+  const u = String(v || '').toUpperCase();
+  if (!u.trim() || /EVERY|SETIAP|TIAP HARI|DAILY/.test(u)) return null;
+  const set = new Set((u.match(/[A-Z]+/g) || []).filter((w) => w in DAYMAP).map((w) => DAYMAP[w]));
+  return set.size ? set : null;
+}
+function contText(set) { return set ? [...set].sort().map((i) => HARI[i]).join(', ') : 'Every day'; }
+
 function buildPlan() {
-  const c = planCfg(), asof = S.os.asof;
-  const pool = S.osRows.filter((o) => o.state !== 'susp' && o.stage !== 'ld' && o.stage !== 'ns');
-  const inProc = (o) => (['rp', 'pc', 'st'].includes(o.stage) ? 0 : 1);
+  const c = planCfg(), asof = S.os.asof, lk = S.f.area === 'LK';
+  const end = addDays(asof, c.days - 1);
+  const fixed = S.osRows.filter((o) => o.planned);
+  const pool = S.osRows.filter((o) => !o.planned && o.state !== 'susp');
+  const inProc = (o) => (['rp', 'pc', 'st', 'ld'].includes(o.stage) ? 0 : 1);
+  const sea = seaSet(), laneSea = {}, sc = {};
+  pool.forEach((o) => { const x = sc[o.lane] || (sc[o.lane] = [0, 0]); x[sea.has(String(o.prov).toLowerCase()) ? 0 : 1] += o.cbm; });
+  Object.keys(sc).forEach((l) => { laneSea[l] = lk && sc[l][0] > sc[l][1]; });
+  S.osRows.forEach((o) => { o.plan = ''; o.planLate = false; o.rule = ''; });
+  fixed.forEach((o) => { o.plan = !o.plan_date || o.plan_date < asof ? asof : o.plan_date; o.rule = 'LC'; });
   pool.forEach((o) => {
-    o.plan = ''; o.planLate = false;
     const free = o.group === 'STO' || o.group === 'Flow Thru' || !o.deadline;
     o.earliest = free ? 0 : Math.max(0, diffDays(o.deadline, asof) - c.pull);
   });
-  pool.sort((a, b) => inProc(a) - inProc(b) || (a.deadline || '9999') .localeCompare(b.deadline || '9999') || (b.aging || 0) - (a.aging || 0));
+  pool.sort((a, b) => inProc(a) - inProc(b) || (a.deadline || '9999').localeCompare(b.deadline || '9999') || (b.aging || 0) - (a.aging || 0));
   const days = [];
   for (let i = 0; i < c.days; i++) {
-    const date = addDays(asof, i);
-    let remO = c.orders, remC = c.cbm;
-    const d = { date, orders: 0, lines: 0, cbm: 0, late: 0, lanes: {} };
+    const date = addDays(asof, i), wd = wdIdx(date);
+    const fx = fixed.filter((o) => o.plan === date);
+    const d = { date, fixO: fx.length, fixC: fx.reduce((x, o) => x + o.cbm, 0), orders: 0, cbm: 0, late: 0, lanes: {}, ftLanes: {} };
+    let remO = c.orders - d.fixO, remC = c.cbm - d.fixC;
+    const ft = new Set();
+    if (lk) {
+      const off = {};
+      pool.forEach((o) => { if (!o.plan && o.earliest <= i && o.cont && !o.cont.has(wd) && o.lane !== 'Unmapped') (off[o.lane] || (off[o.lane] = [])).push(o); });
+      Object.keys(off).forEach((l) => {
+        const big = fleetFor('LK', laneSea[l])[0].cbm, sum = off[l].reduce((x, o) => x + o.cbm, 0);
+        let n = Math.floor(sum / big);
+        if (sum - n * big >= c.full * big) n++;
+        if (!n) return;
+        let cum = 0;
+        for (const o of off[l]) { if (cum + o.cbm <= n * big + 1e-9) { ft.add(o); cum += o.cbm; } }
+        if (cum < c.full * big) off[l].forEach((o) => ft.delete(o));
+      });
+    }
     for (const o of pool) {
       if (o.plan || o.earliest > i) continue;
-      const empty = remO === c.orders && remC === c.cbm;
+      const onCont = !lk || !o.cont || o.cont.has(wd);
+      if (!onCont && !ft.has(o)) continue;
+      const empty = d.fixO + d.orders === 0;
       if ((remO >= 1 && o.cbm <= remC) || empty) {
-        o.plan = date; remO -= 1; remC -= o.cbm;
-        d.orders++; d.lines += o.lines; d.cbm += o.cbm;
+        o.plan = date; o.rule = !lk ? 'Daily' : onCont ? (o.cont ? 'Contdate' : 'Every day') : 'Full truck';
+        remO -= 1; remC -= o.cbm;
+        d.orders++; d.cbm += o.cbm;
         if (o.deadline && o.deadline < date) { o.planLate = true; d.late++; }
         d.lanes[o.lane] = (d.lanes[o.lane] || 0) + o.cbm;
+        if (!onCont) d.ftLanes[o.lane] = true;
       }
     }
     days.push(d);
   }
-  const end = addDays(asof, c.days - 1);
   const miss = pool.filter((o) => !o.plan && o.deadline && o.deadline <= end);
   const later = pool.filter((o) => !o.plan && !(o.deadline && o.deadline <= end));
-  S.osRows.forEach((o) => { if (!pool.includes(o)) { o.plan = ''; o.planLate = false; } });
-  return { c, days, miss, later, pool, parked: S.osRows.filter((o) => o.state === 'susp' || o.stage === 'ns'), loaded: S.osRows.filter((o) => o.stage === 'ld') };
+  return { c, days, miss, later, pool, fixed, laneSea, fixedOut: fixed.filter((o) => o.plan > end), parked: S.osRows.filter((o) => !o.planned && o.state === 'susp') };
 }
 
 function renderPlan() {
   const P1 = buildPlan();
   S.plan = P1;
   const c = P1.c, capT = cap(S.f.area);
-  const d0 = P1.days[0] || { orders: 0, cbm: 0 };
-  const util = (d) => Math.max(c.orders ? d.orders / c.orders : 0, c.cbm ? d.cbm / c.cbm : 0);
+  const d0 = P1.days[0] || { orders: 0, cbm: 0, fixO: 0, fixC: 0 };
+  const util = (d) => Math.max(c.orders ? (d.orders + d.fixO) / c.orders : 0, c.cbm ? (d.cbm + d.fixC) / c.cbm : 0);
   const lateAtPlan = P1.days.reduce((x, d) => x + d.late, 0);
   const planned = P1.days.reduce((x, d) => ({ o: x.o + d.orders, c: x.c + d.cbm }), { o: 0, c: 0 });
-  $('planSub').textContent = 'Fills each day up to the order and CBM capacity you set (whichever is reached first): orders already released or picked first (they must be finished), then by deadline (late first), then oldest. Customer orders are planned at most ' + c.pull + ' day(s) before their ship date; STO and Flow Thru can go any day. Suspended, pending (Not Started) and loaded orders are left out.';
+  const lcTot = P1.days.reduce((x, d) => ({ o: x.o + d.fixO, c: x.c + d.fixC }), { o: 0, c: 0 });
+  $('planSub').textContent = 'Plans every open order without an LC, from any month. Orders already in an LC are counted first on their LC date (overdue LCs on day 1). The rest fills each day up to the order and CBM capacity (whichever is reached first): orders already released or picked first, then by deadline (late first), then oldest. Customer orders go at most ' + c.pull + ' day(s) before their ship date; STO and Flow Thru can go any day. Only suspended orders are left out.' + (S.f.area === 'LK' ? ' LK: each order is planned on its store\'s contdate (shaded). A lane can go outside its contdate only as a full truck (≥ ' + Math.round(c.full * 100) + '% of its biggest truck), marked FT.' : '');
   $('planKpis').innerHTML =
-    kpi('Planned in ' + c.days + ' days', fmt(planned.o) + ' <small>orders</small>', fmt(planned.c, 1) + ' CBM') +
-    kpi('Day 1 load', pct(util(d0)), fmt(d0.orders) + ' orders · ' + fmt(d0.cbm, 1) + ' CBM of ' + fmt(c.orders) + ' / ' + fmt(c.cbm), util(d0) > 1 ? 'red' : util(d0) > 0.9 ? 'yel' : '') +
+    kpi('New plan · ' + c.days + ' days', fmt(planned.o) + ' <small>orders</small>', fmt(planned.c, 1) + ' CBM still to put in an LC') +
+    kpi('Already in LC', fmt(lcTot.o) + ' <small>orders</small>', fmt(lcTot.c, 1) + ' CBM in the window' + (P1.fixedOut.length ? ' · ' + fmt(P1.fixedOut.length) + ' later' : '')) +
+    kpi('Day 1 load', pct(util(d0)), fmt(d0.orders + d0.fixO) + ' orders · ' + fmt(d0.cbm + d0.fixC, 1) + ' CBM of ' + fmt(c.orders) + ' / ' + fmt(c.cbm), util(d0) > 1 ? 'red' : util(d0) > 0.9 ? 'yel' : '') +
     kpi('Will miss SLA', fmt(P1.miss.length + lateAtPlan) + ' <small>orders</small>', fmt(lateAtPlan) + ' planned after deadline · ' + fmt(P1.miss.length) + ' do not fit', P1.miss.length + lateAtPlan ? 'red' : '') +
-    kpi('Trucks day 1', fmt(S.f.area === 'DK' ? Math.ceil((d0.cbm || 0) / capT) : Object.values(d0.lanes || {}).reduce((x, v) => x + Math.ceil(v / capT), 0)), S.f.area === 'DK' ? 'day CBM ÷ ' + capT + ' (multi-drop)' : 'per lane at ' + capT + ' CBM') +
-    kpi('Not yet needed', fmt(P1.later.length) + ' <small>orders</small>', fmt(P1.later.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM due after the plan window') +
-    kpi('Parked / on truck', fmt(P1.parked.length + P1.loaded.length) + ' <small>orders</small>', fmt(P1.parked.length) + ' suspended or pending · ' + fmt(P1.loaded.length) + ' loaded');
-  $('planDay').innerHTML = '<thead><tr><th>Day</th><th class="n">Orders</th><th class="n">% orders</th><th class="n">CBM</th><th class="n">% CBM</th><th>Load vs capacity</th><th class="n">After deadline</th></tr></thead><tbody>' +
-    P1.days.map((d) => { const u = util(d); return '<tr class="flat"><td><b>' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</b></td><td class="n">' + fmt(d.orders) + '</td><td class="n">' + pct(c.orders ? d.orders / c.orders : 0) + '</td><td class="n">' + fmt(d.cbm, 1) + '</td><td class="n">' + pct(c.cbm ? d.cbm / c.cbm : 0) + '</td><td><div class="util"><i class="' + (u > 1 ? 'over' : u > 0.9 ? 'high' : '') + '" style="width:' + Math.min(90, u * 90) + 'px"></i>' + pct(u) + '</div></td><td class="n ' + (d.late ? 'st-late' : '') + '">' + (d.late ? fmt(d.late) : '·') + '</td></tr>'; }).join('') + '</tbody>';
+    '<div data-k="trucks"></div>' +
+    kpi('Not planned yet, not needed', fmt(P1.later.length) + ' <small>orders</small>', fmt(P1.later.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM due after the window · ' + fmt(P1.parked.length) + ' suspended');
+  $('planDay').innerHTML = '<thead><tr><th>Day</th><th class="n">In LC orders</th><th class="n">In LC CBM</th><th class="n">New orders</th><th class="n">New CBM</th><th class="n">Total orders</th><th class="n">Total CBM</th><th>Load vs capacity</th><th class="n">After deadline</th></tr></thead><tbody>' +
+    P1.days.map((d) => { const u = util(d); return '<tr class="flat"><td><b>' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</b></td><td class="n muted">' + fmt(d.fixO) + '</td><td class="n muted">' + fmt(d.fixC, 1) + '</td><td class="n"><b>' + fmt(d.orders) + '</b></td><td class="n"><b>' + fmt(d.cbm, 1) + '</b></td><td class="n">' + fmt(d.orders + d.fixO) + ' <span class="muted">' + pct(c.orders ? (d.orders + d.fixO) / c.orders : 0) + '</span></td><td class="n">' + fmt(d.cbm + d.fixC, 1) + ' <span class="muted">' + pct(c.cbm ? (d.cbm + d.fixC) / c.cbm : 0) + '</span></td><td><div class="util"><i class="' + (u > 1 ? 'over' : u > 0.9 ? 'high' : '') + '" style="width:' + Math.min(90, u * 90) + 'px"></i>' + pct(u) + '</div></td><td class="n ' + (d.late ? 'st-late' : '') + '">' + (d.late ? fmt(d.late) : '·') + '</td></tr>'; }).join('') + '</tbody>';
   $('planNote').innerHTML = P1.miss.length ? '<span class="st-late">' + fmt(P1.miss.length) + ' orders (' + fmt(P1.miss.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM) are due inside the plan window but do not fit the capacity.</span> Raise capacity, add a shift, or agree a new date with the store / CS.' : 'Everything due inside the plan window fits the capacity.';
+  const dk = S.f.area === 'DK', sea = seaSet();
   const lanes = {};
-  P1.days.forEach((d, i) => Object.keys(d.lanes).forEach((l) => { (lanes[l] || (lanes[l] = Array(P1.days.length).fill(0)))[i] += d.lanes[l]; }));
-  const rows = Object.keys(lanes).map((l) => ({ l, v: lanes[l], t: lanes[l].reduce((x, y) => x + y, 0) })).sort((a, b) => b.t - a.t);
-  $('truckTitle').textContent = S.f.area === 'DK' ? 'Truck forecast by city · CBM (routes are multi-drop, so trucks are counted on the day total ÷ ' + capT + ' CBM)' : 'Truck forecast by delivery lane · trucks of ' + capT + ' CBM and fill rate (OLF)';
-  const dk = S.f.area === 'DK';
-  const cell = (v) => {
-    if (!v) return '<td class="n muted">·</td>';
-    if (dk) return '<td class="n cell"><b>' + fmt(v, 1) + ' CBM</b><span class="muted">' + fmt(v / capT, 1) + ' truck eq.</span></td>';
-    const t = Math.ceil(v / capT), olf = v / (t * capT);
-    return '<td class="n cell"><b>' + fmt(t) + ' truck' + (t > 1 ? 's' : '') + '</b><span class="' + (olf >= 0.85 ? 'olf-ok' : olf >= 0.5 ? 'olf-mid' : 'olf-low') + '">' + fmt(v, 1) + ' CBM · ' + pct(olf) + '</span></td>';
-  };
-  const dayTot = P1.days.map((d, i) => dk ? Math.ceil(rows.reduce((x, r) => x + (r.v[i] || 0), 0) / capT) : rows.reduce((x, r) => x + Math.ceil((r.v[i] || 0) / capT), 0));
-  $('planTruck').innerHTML = '<thead><tr><th>' + (S.f.area === 'DK' ? 'City' : 'Lane') + '</th>' + P1.days.map((d) => '<th class="n">' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</th>').join('') + '</tr></thead><tbody>' +
-    rows.map((r) => '<tr class="flat"><td><b>' + esc(r.l) + '</b></td>' + r.v.map(cell).join('') + '</tr>').join('') +
-    '<tr class="grp"><td>' + (dk ? 'Trucks per day (multi-drop)' : 'Trucks per day') + '</td>' + dayTot.map((t) => '<td class="n">' + fmt(t) + '</td>').join('') + '</tr></tbody>';
+  P1.pool.forEach((o) => {
+    const i = P1.days.findIndex((d) => d.date === o.plan);
+    if (i < 0) return;
+    const L = lanes[o.lane] || (lanes[o.lane] = { l: o.lane, v: Array(P1.days.length).fill(0), seaC: 0, landC: 0 });
+    L.v[i] += o.cbm;
+    if (sea.has(String(o.prov).toLowerCase())) L.seaC += o.cbm; else L.landC += o.cbm;
+  });
+  const rows = Object.values(lanes).map((L) => {
+    L.sea = !dk && !!P1.laneSea[L.l];
+    const cs = P1.pool.find((o) => o.lane === L.l && o.cont !== undefined);
+    L.cont = cs ? cs.cont : null;
+    L.ft = P1.days.map((d) => !!d.ftLanes[L.l]);
+    L.fleet = fleetFor(S.f.area, L.sea);
+    L.mx = L.v.map((v) => truckMix(v, L.fleet));
+    L.t = L.v.reduce((x, y) => x + y, 0);
+    return L;
+  }).sort((a, b) => b.t - a.t);
+  S.truckRows = rows;
+  $('truckTitle').textContent = 'Trucks by ' + (dk ? 'city' : 'delivery lane') + ' · truck mix, CBM and fill rate (OLF)';
+  const olfC = (olf) => (olf >= 0.85 ? 'olf-ok' : olf >= 0.5 ? 'olf-mid' : 'olf-low');
+  const cell = (r, i) => { const v = r.v[i], m = r.mx[i], cd = !dk && r.cont && r.cont.has(wdIdx(P1.days[i].date));
+    return !v ? '<td class="n ' + (cd ? 'cd' : 'muted') + '">' + (cd ? '<span class="muted">contdate</span>' : '·') + '</td>' : '<td class="n cell' + (cd ? ' cd' : '') + '"><b>' + (r.ft[i] ? '<span class="pill today" title="Full truck outside the contdate">FT</span> ' : '') + esc(mixText(m.mix)) + '</b><span class="' + olfC(v / m.capC) + '">' + fmt(v, 1) + ' CBM · ' + pct(v / m.capC) + '</span></td>'; };
+  $('planTruck').innerHTML = '<thead><tr><th>' + (dk ? 'City' : 'Lane') + '</th>' + P1.days.map((d) => '<th class="n">' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map((r) => '<tr class="flat"><td><b>' + esc(r.l) + '</b>' + (r.sea ? ' <span class="pill">Laut</span>' : '') + (dk ? '' : '<div class="muted" style="font-size:11.5px">Contdate: ' + esc(contText(r.cont)) + '</div>') + '</td>' + r.v.map((v, i) => cell(r, i)).join('') + '</tr>').join('') + '</tbody>';
+  const types = ((S.meta && S.meta.trucks) || []).filter((t) => (dk ? t.dk : t.lk));
+  const cnt = {}, cbmD = P1.days.map(() => 0), capD = P1.days.map(() => 0);
+  rows.forEach((r) => r.mx.forEach((m, i) => { Object.keys(m.mix).forEach((k) => { (cnt[k] || (cnt[k] = P1.days.map(() => 0)))[i] += m.mix[k]; }); cbmD[i] += r.v[i]; capD[i] += m.capC; }));
+  const used = types.filter((t) => cnt[t.code]).concat(Object.keys(cnt).filter((k) => !types.some((t) => t.code === k)).map((k) => ({ code: k, name: k, mode: '', cbm: 0 })));
+  const totD = P1.days.map((d, i) => used.reduce((x, t) => x + cnt[t.code][i], 0));
+  S.truckDay1 = { n: totD[0] || 0, mix: used.filter((t) => cnt[t.code][0]).map((t) => cnt[t.code][0] + ' ' + t.code).join(' + ') };
+  $('planFleet').innerHTML = '<thead><tr><th>Truck</th><th>Mode</th><th class="n">CBM</th>' + P1.days.map((d) => '<th class="n">' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</th>').join('') + '<th class="n">Total</th></tr></thead><tbody>' +
+    (used.length ? used.map((t) => '<tr class="flat"><td><b>' + esc(t.code) + '</b>' + (t.name !== t.code ? ' <span class="muted">' + esc(t.name) + '</span>' : '') + '</td><td>' + esc(t.mode) + '</td><td class="n">' + fmt(t.cbm) + '</td>' + cnt[t.code].map((n) => '<td class="n">' + (n ? '<b>' + fmt(n) + '</b>' : '<span class="muted">·</span>') + '</td>').join('') + '<td class="n"><b>' + fmt(cnt[t.code].reduce((x, y) => x + y, 0)) + '</b></td></tr>').join('') : '<tr><td class="muted" colspan="9">No new orders planned.</td></tr>') +
+    '<tr class="grp"><td>Total trucks</td><td></td><td></td>' + totD.map((n) => '<td class="n">' + fmt(n) + '</td>').join('') + '<td class="n">' + fmt(totD.reduce((x, y) => x + y, 0)) + '</td></tr>' +
+    '<tr class="flat"><td class="muted">Fill rate (OLF)</td><td></td><td></td>' + cbmD.map((v, i) => '<td class="n ' + (capD[i] ? olfC(v / capD[i]) : '') + '">' + (capD[i] ? pct(v / capD[i]) : '·') + '</td>').join('') + '<td></td></tr></tbody>';
+  $('planKpis').querySelector('[data-k="trucks"]') && ($('planKpis').querySelector('[data-k="trucks"]').outerHTML = kpiTruck());
+}
+
+function kpiTruck() {
+  const t = S.truckDay1 || { n: 0, mix: '' };
+  return kpi('Trucks to rent day 1', fmt(t.n), t.mix || 'none');
+}
+
+function exportTrucks() {
+  if (!S.truckRows || !S.plan) return;
+  const out = [];
+  S.truckRows.forEach((r) => r.v.forEach((v, i) => { if (v) out.push([S.plan.days[i].date, r.l, S.f.area === 'DK' ? '' : contText(r.cont), r.ft[i] ? 'YES' : '', r.sea ? 'Laut' : 'Darat', Math.round(v * 100) / 100, mixText(r.mx[i].mix), r.mx[i].n, r.mx[i].capC, Math.round(v / r.mx[i].capC * 100) + '%', S.plan.pool.filter((o) => o.plan === S.plan.days[i].date && o.lane === r.l).length]); }));
+  out.sort((a, b) => a[0].localeCompare(b[0]) || b[3] - a[3]);
+  csvDownload('trucks_' + S.f.area + '_' + S.os.asof + '.csv', ['date', S.f.area === 'DK' ? 'city' : 'lane', 'contdate', 'full_truck_off_contdate', 'mode', 'cbm', 'truck_mix', 'trucks', 'truck_cbm', 'olf', 'orders'], out);
 }
 
 function osListRows() {
   const k = S.osTab;
   let rows = S.osRows.filter((o) => {
+    if (k === 'nolc') return !o.planned;
+    if (k === 'stale') return !o.in_last;
     if (k === 'late') return (o.state === 'late' || o.state === 'today') && ['ci', 'ai', 'al'].includes(o.stage);
     if (k === 'relLate') return o.state === 'late' && ['rp', 'pc', 'st', 'ld'].includes(o.stage);
     if (k === 'susp') return o.state === 'susp';
@@ -1230,8 +1353,8 @@ function renderOSList() {
   const rows = osListRows();
   const show = rows.slice(0, 500);
   $('osListSub').textContent = fmt(rows.length) + ' orders · ' + fmt(rows.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM' + (S.osDest !== null ? ' · destination ' + (S.osDest || '(blank)') : '') + (rows.length > 500 ? ' · showing first 500, export for all' : '');
-  $('osList').innerHTML = '<thead><tr><th>Order</th><th>Extern order</th><th>Type</th><th>Destination</th><th>' + (S.f.area === 'DK' ? 'City' : 'Lane') + '</th><th>Status</th><th>Owner</th><th class="n">Aging</th><th>Deadline</th><th>SLA</th><th class="n">Lines</th><th class="n">CBM</th><th>Plan</th>' + (S.osTab === 'moved' ? '<th>Original date</th>' : '') + (S.osTab === 'susp' ? '<th>Reason</th>' : '') + '</tr></thead><tbody>' +
-    show.map((o) => '<tr class="flat"><td><b>' + esc(o.orderkey) + '</b></td><td>' + esc(o.externorder) + '</td><td>' + esc(o.type) + '</td><td class="nm" title="' + esc(o.destName) + '">' + esc(o.dest + (o.destName ? ' · ' + o.destName : '')) + '</td><td>' + esc(o.lane) + '</td><td>' + esc(o.status) + '</td><td>' + esc(o.owner) + '</td><td class="n">' + fmt(o.aging) + '</td><td>' + esc(o.deadline ? dlabel(o.deadline) : '—') + '</td><td><span class="pill ' + (o.state === 'late' ? 'late' : o.state === 'today' ? 'today' : o.state === 'susp' ? 'susp' : '') + '">' + (o.state === 'late' ? o.daysLate + 'd late' : STATE_LABEL[o.state]) + '</span></td><td class="n">' + fmt(o.lines) + '</td><td class="n">' + fmt(o.cbm, 2) + '</td><td>' + (o.plan ? (o.planLate ? '<span class="st-late">' : '') + WD[wdIdx(o.plan)] + ' ' + dlabel(o.plan) + (o.planLate ? '</span>' : '') : '<span class="muted">—</span>') + '</td>' + (S.osTab === 'moved' ? '<td>' + esc(o.orig_rsd ? dlabel(o.orig_rsd) : '') + '</td>' : '') + (S.osTab === 'susp' ? '<td>' + esc(o.reason || '—') + '</td>' : '') + '</tr>').join('') + '</tbody>';
+  $('osList').innerHTML = '<thead><tr><th>Order</th><th>Extern order</th><th>Type</th><th>Destination</th><th>' + (S.f.area === 'DK' ? 'City' : 'Lane') + '</th><th>Status</th><th>Owner</th><th class="n">Aging</th><th>Deadline</th><th>SLA</th><th class="n">Lines</th><th class="n">CBM</th><th>LC</th><th>Plan</th>' + (S.osTab === 'moved' ? '<th>Original date</th>' : '') + (S.osTab === 'susp' ? '<th>Reason</th>' : '') + '</tr></thead><tbody>' +
+    show.map((o) => '<tr class="flat"><td><b>' + esc(o.orderkey) + '</b></td><td>' + esc(o.externorder) + '</td><td>' + esc(o.type) + '</td><td class="nm" title="' + esc(o.destName) + '">' + esc(o.dest + (o.destName ? ' · ' + o.destName : '')) + '</td><td>' + esc(o.lane) + '</td><td>' + esc(o.status) + '</td><td>' + esc(o.owner) + '</td><td class="n">' + fmt(o.aging) + '</td><td>' + esc(o.deadline ? dlabel(o.deadline) : '—') + '</td><td><span class="pill ' + (o.state === 'late' ? 'late' : o.state === 'today' ? 'today' : o.state === 'susp' ? 'susp' : '') + '">' + (o.state === 'late' ? o.daysLate + 'd late' : STATE_LABEL[o.state]) + '</span></td><td class="n">' + fmt(o.lines) + '</td><td class="n">' + fmt(o.cbm, 2) + '</td><td>' + (o.lc_no ? esc(o.lc_no) : '<span class="st-late">No LC</span>') + '</td><td>' + (o.plan ? (o.planLate ? '<span class="st-late">' : '') + WD[wdIdx(o.plan)] + ' ' + dlabel(o.plan) + (o.planLate ? '</span>' : '') : '<span class="muted">—</span>') + '</td>' + (S.osTab === 'moved' ? '<td>' + esc(o.orig_rsd ? dlabel(o.orig_rsd) : '') + '</td>' : '') + (S.osTab === 'susp' ? '<td>' + esc(o.reason || '—') + '</td>' : '') + '</tr>').join('') + '</tbody>';
 }
 
 function renderOSTrend() {
@@ -1257,21 +1380,21 @@ function csvDownload(name, head, rows) {
 
 function exportPlan() {
   if (!S.plan) return;
-  const rows = S.plan.pool.filter((o) => o.plan).sort((a, b) => a.plan.localeCompare(b.plan) || a.lane.localeCompare(b.lane));
-  csvDownload('plan_' + S.f.area + '_' + S.os.asof + '.csv', ['plan_date', 'lane_or_city', 'destination', 'destination_name', 'orderkey', 'externorder', 'type', 'status', 'deadline', 'aging_days', 'lines', 'cbm', 'after_deadline'],
-    rows.map((o) => [o.plan, o.lane, o.dest, o.destName, o.orderkey, o.externorder, o.type, o.status, o.deadline, o.aging, o.lines, o.cbm, o.planLate ? 'YES' : '']));
+  const rows = S.plan.pool.filter((o) => o.plan && o.plan <= addDays(S.os.asof, S.plan.c.days - 1)).sort((a, b) => a.plan.localeCompare(b.plan) || a.lane.localeCompare(b.lane));
+  csvDownload('plan_' + S.f.area + '_' + S.os.asof + '.csv', ['plan_date', 'lane_or_city', 'destination', 'destination_name', 'orderkey', 'externorder', 'type', 'status', 'deadline', 'aging_days', 'lines', 'cbm', 'after_deadline', 'rule'],
+    rows.map((o) => [o.plan, o.lane, o.dest, o.destName, o.orderkey, o.externorder, o.type, o.status, o.deadline, o.aging, o.lines, o.cbm, o.planLate ? 'YES' : '', o.rule]));
 }
 
 function exportList() {
   const rows = osListRows();
-  csvDownload('outstanding_' + S.f.area + '_' + S.osTab + '_' + S.os.asof + '.csv', ['orderkey', 'externorder', 'type', 'destination', 'destination_name', 'lane_or_city', 'status', 'owner', 'aging_days', 'deadline', 'sla', 'days_late', 'lines', 'cbm', 'plan_date', 'original_ship_date', 'ship_date', 'suspend_reason'],
-    rows.map((o) => [o.orderkey, o.externorder, o.type, o.dest, o.destName, o.lane, o.status, o.owner, o.aging, o.deadline, STATE_LABEL[o.state], o.daysLate, o.lines, o.cbm, o.plan, o.orig_rsd, o.rsd, o.reason]));
+  csvDownload('outstanding_' + S.f.area + '_' + S.osTab + '_' + S.os.asof + '.csv', ['orderkey', 'externorder', 'type', 'destination', 'destination_name', 'lane_or_city', 'status', 'owner', 'aging_days', 'deadline', 'sla', 'days_late', 'lines', 'cbm', 'lc_no', 'plan_date', 'original_ship_date', 'ship_date', 'suspend_reason'],
+    rows.map((o) => [o.orderkey, o.externorder, o.type, o.dest, o.destName, o.lane, o.status, o.owner, o.aging, o.deadline, STATE_LABEL[o.state], o.daysLate, o.lines, o.cbm, o.lc_no, o.plan, o.orig_rsd, o.rsd, o.reason]));
 }
 
 async function savePlanCfg() {
   const a = S.f.area, c = planCfg();
   const o = {};
-  o['PLAN_CAP_' + a + '_ORDERS'] = c.orders; o['PLAN_CAP_' + a + '_CBM'] = c.cbm; o.PLAN_HORIZON_DAYS = c.days; o.PLAN_PULL_DAYS = c.pull;
+  o['PLAN_CAP_' + a + '_ORDERS'] = c.orders; o['PLAN_CAP_' + a + '_CBM'] = c.cbm; o.PLAN_HORIZON_DAYS = c.days; o.PLAN_PULL_DAYS = c.pull; o.PLAN_FULL_TRUCK = c.full;
   $('pSave').textContent = 'Saving…';
   try { await api('saveSettings', { settings: o }); $('pSave').textContent = 'Saved'; } catch (e) { $('pSave').textContent = 'Save capacity'; showMsg(esc(e.message)); return; }
   setTimeout(() => { $('pSave').textContent = 'Save capacity'; }, 1500);
@@ -1392,9 +1515,10 @@ $('fDay').addEventListener('change', (e) => { S.dayDate = e.target.value; loadDa
 $('vSwitch').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
 $('osTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.osTab = b.dataset.v; document.querySelectorAll('#osTabs button').forEach((x) => x.classList.toggle('on', x === b)); renderOSList(); });
 $('osDestQ').addEventListener('input', () => renderOSDest());
-['pOrd', 'pCbm', 'pDays', 'pPull'].forEach((id) => $(id).addEventListener('change', () => { if (S.osRows) { renderPlan(); renderOSList(); } }));
+['pOrd', 'pCbm', 'pDays', 'pPull', 'pFull'].forEach((id) => $(id).addEventListener('change', () => { if (S.osRows) { renderPlan(); renderOSList(); } }));
 $('pSave').addEventListener('click', savePlanCfg);
 $('pExport').addEventListener('click', exportPlan);
+$('tExport').addEventListener('click', exportTrucks);
 $('osExport').addEventListener('click', exportList);
 $('rTabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-v]');
