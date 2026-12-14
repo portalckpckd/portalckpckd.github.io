@@ -335,6 +335,13 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <p class="muted" id="ordMsg"></p>
         </div>
         <div class="card">
+          <h3>Sync store master from db_Store</h3>
+          <p class="muted lead">Updates store name, city, area, lane (COVERAGE), contdate (CONTDATE) and lead time from the live db_Store sheet. Staff names and phone numbers are not read. The db_Store file must be shared (Viewer is enough) with the Google account that runs this web app.</p>
+          <div class="row"><input type="text" id="dbId" placeholder="Paste the db_Store Google Sheets link" style="flex:1;min-width:280px"><button class="btn pri" id="dbBtn">Sync from db_Store</button></div>
+          <p class="muted" id="dbMsg"></p>
+          <div class="tbl hidden" id="dbChgBox" style="max-height:260px;margin-top:8px"><table class="t" id="dbChg"></table></div>
+        </div>
+        <div class="card">
           <h3>Import store master</h3>
           <p class="muted lead">store_master.csv: store_code, store_name, bu, site_type, city, province, lat, lng, area, lane, cont_days, lead_time.</p>
           <div class="row"><input type="file" id="stFile" accept=".csv,text/csv"><button class="btn pri" id="stBtn">Upload</button></div>
@@ -458,6 +465,7 @@ async function loadMeta() {
   busy(true); showMsg('');
   try {
     S.meta = await api('init');
+    if (S.meta.settings.DB_STORE_ID && !$('dbId').value) $('dbId').value = S.meta.settings.DB_STORE_ID;
     if (S.meta.settings.DC_NAME && S.meta.settings.DC_NAME !== S.dc) { S.dc = S.meta.settings.DC_NAME; saveSession(); }
     $('sub').textContent = 'Order Planning · ' + (S.dc || 'DC') + ' · ' + (S.f.area === 'DK' ? 'Dalam Kota' : 'Luar Kota');
     S.store = {}; S.meta.stores.forEach((s) => { S.store[s.code] = s; });
@@ -1461,6 +1469,21 @@ async function mpSave() {
   setTimeout(() => { $('mpSave').textContent = 'Save manpower'; }, 1500);
 }
 
+async function syncDb() {
+  const id = $('dbId').value.trim();
+  $('dbMsg').textContent = 'Syncing…';
+  try {
+    const r = await api('syncStores', { id });
+    $('dbMsg').innerHTML = 'Synced ' + esc(r.at) + ': read ' + fmt(r.read) + ' rows · ' + fmt(r.added) + ' new sites · ' + fmt(r.updated) + ' updated' + (r.no_location ? ' · <span class="st-late">' + fmt(r.no_location) + ' sites have no map location (unknown city)</span>' : '') + '.';
+    $('dbChgBox').classList.toggle('hidden', !r.changes.length);
+    $('dbChg').innerHTML = '<thead><tr><th>Site</th><th>Name</th><th>Field</th><th>Was</th><th>Now</th></tr></thead><tbody>' +
+      r.changes.map((c) => '<tr class="flat"><td><b>' + esc(c[0]) + '</b></td><td class="nm">' + esc(c[1]) + '</td><td>' + esc(c[2] === 'cont_days' ? 'contdate' : c[2]) + '</td><td class="muted">' + esc(c[3] || '—') + '</td><td><b>' + esc(c[4] || '—') + '</b></td></tr>').join('') + '</tbody>';
+    await loadMeta();
+    S.osAll = null;
+    if (S.view === 'os') loadOS();
+  } catch (e) { $('dbMsg').textContent = e.message; }
+}
+
 function kpiTruck() {
   const t = S.truckDay1 || { n: 0, mix: '' };
   return kpi('Trucks to rent day 1', fmt(t.n), t.mix || 'none');
@@ -1661,6 +1684,7 @@ $('mpCopy').addEventListener('click', mpCopy);
 $('mpSave').addEventListener('click', mpSave);
 $('pSave').addEventListener('click', savePlanCfg);
 $('pExport').addEventListener('click', exportPlan);
+$('dbBtn').addEventListener('click', syncDb);
 $('tExport').addEventListener('click', exportTrucks);
 $('osExport').addEventListener('click', exportList);
 $('rTabs').addEventListener('click', (e) => {
