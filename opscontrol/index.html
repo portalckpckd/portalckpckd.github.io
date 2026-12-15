@@ -268,7 +268,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
             <div class="seg" id="mLayers"><button data-v="prov" class="on">Province heat</button><button data-v="store" class="on">Stores</button><button data-v="lane">Lane flows</button><button data-v="top" class="on">Top 3</button></div>
           </div>
           <div id="map"></div>
-          <div class="muted" style="margin-top:6px" id="mapNote">Location = destination store / DC from the store master (city level). Customer orders are placed at their booking store.</div>
+          <div class="muted" style="margin-top:6px" id="mapNote"></div>
         </div>
         <div class="side">
           <div class="card">
@@ -288,7 +288,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
         </div>
         <div class="card">
           <h3>Weekday pattern</h3>
-          <div class="muted lead">Average per weekday in the selected period.</div>
+          
           <div class="chartbox"><canvas id="wdChart"></canvas></div>
         </div>
       </div>
@@ -304,12 +304,12 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           </div>
         </div>
         <div class="grid2 sec2">
-          <div class="card"><h3>Where outstanding orders are stuck</h3><div class="muted lead">Current WMS status split by SLA status. Owner = team that has to move it next.</div><div class="tbl"><table class="t" id="osStage"></table></div></div>
-          <div class="card"><h3>Aging</h3><div class="muted lead">Days since interface (GR for Flow Thru), suspended days excluded.</div><div class="chartbox"><canvas id="osAgeChart"></canvas></div></div>
+          <div class="card"><h3>Where outstanding orders are stuck</h3><div class="tbl"><table class="t" id="osStage"></table></div></div>
+          <div class="card"><h3>Aging</h3><div class="chartbox"><canvas id="osAgeChart"></canvas></div></div>
         </div>
-        <div class="card sec"><h3>Open orders by month interfaced</h3><div class="muted lead">Every open order in the database, whatever month it came in. "Not yet planned" = no LC number yet.</div><div class="tbl"><table class="t" id="osMonth"></table></div></div>
+        <div class="card sec"><h3>Open orders by month interfaced</h3><div class="tbl"><table class="t" id="osMonth"></table></div></div>
         <div class="card sec">
-          <div class="maphead"><div class="grow"><h3>Not yet planned by destination</h3><div class="muted">Trading partner / consignee, open orders without an LC. Click a row to filter the order list below; click again to clear.</div></div><input type="text" id="osDestQ" placeholder="Search code, name, lane"></div>
+          <div class="maphead"><div class="grow"><h3>Not yet planned by destination</h3><div class="muted">Click a row to filter the list</div></div><input type="text" id="osDestQ" placeholder="Search code, name, lane"></div>
           <div class="tbl" style="max-height:420px"><table class="t" id="osDest"></table></div>
         </div>
         <div class="card sec">
@@ -339,7 +339,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <div class="tabs" id="osTabs"><button data-v="nolc" class="on">Not yet planned (no LC)</button><button data-v="late">Late / due today, not released</button><button data-v="relLate">Released but late</button><button data-v="susp">Suspended</button><button data-v="moved">Ship date moved</button><button data-v="all">All outstanding</button><button data-v="stale" id="osStaleTab" class="hidden">Not in latest import</button></div>
           <div class="tbl" style="max-height:540px"><table class="t" id="osList"></table></div>
         </div>
-        <div class="card sec"><h3>Outstanding trend</h3><div class="muted lead">Saved automatically at every import (planner scope).</div><div class="chartbox"><canvas id="osTrend"></canvas></div></div>
+        <div class="card sec"><h3>Outstanding trend</h3><div class="chartbox"><canvas id="osTrend"></canvas></div></div>
       </div>
     </section>
 
@@ -347,27 +347,27 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
       <div class="grid2">
         <div class="card">
           <h3>Import order export</h3>
-          <p class="muted lead">Interface export CSV (one row per SKU line, like the November file). Orders are matched by ORDERKEY, so overlapping periods are safe to re-import.</p>
+          <p class="muted lead">WMS order export (CSV)</p>
           <div class="row"><input type="file" id="ordFile" accept=".csv,text/csv"><button class="btn pri" id="ordBtn">Upload</button></div>
           <p class="muted" id="ordMsg"></p>
         </div>
         <div class="card">
           <h3>Sync store master from db_Store</h3>
-          <p class="muted lead">Updates store name, city, area, lane (COVERAGE), contdate (CONTDATE) and lead time from the live db_Store sheet. Staff names and phone numbers are not read. The db_Store file must be shared (Viewer is enough) with the Google account that runs this web app.</p>
+          <p class="muted lead">Contdate, lane, area and city from db_Store</p>
           <div class="row"><input type="text" id="dbId" placeholder="Paste the db_Store Google Sheets link" style="flex:1;min-width:280px"><button class="btn pri" id="dbBtn">Sync from db_Store</button></div>
           <p class="muted" id="dbMsg"></p>
           <div class="tbl hidden" id="dbChgBox" style="max-height:260px;margin-top:8px"><table class="t" id="dbChg"></table></div>
         </div>
         <div class="card">
           <h3>Import store master</h3>
-          <p class="muted lead">store_master.csv: store_code, store_name, bu, site_type, city, province, lat, lng, area, lane, cont_days, lead_time.</p>
+          <p class="muted lead">store_master.csv</p>
           <div class="row"><input type="file" id="stFile" accept=".csv,text/csv"><button class="btn pri" id="stBtn">Upload</button></div>
           <p class="muted" id="stMsg"></p>
         </div>
       </div>
       <div class="card" style="margin-top:12px">
         <h3>Destinations without a location</h3>
-        <p class="muted lead">Volume in the selected period that cannot be placed on the map. Add them to the store master and re-import it.</p>
+        
         <div class="tbl" style="max-height:360px"><table class="t" id="unmTbl"></table></div>
       </div>
       <div class="card" style="margin-top:12px">
@@ -690,7 +690,7 @@ function renderRank(A) {
       '<td class="n">' + (c === null ? '<span class="muted">' + (prevOk() ? 'new' : '—') + '</span>' : '<span class="' + (c >= 0 ? 'up' : 'down') + '">' + (c >= 0 ? '▲' : '▼') + pct(Math.abs(c)) + '</span>') + '</td></tr>';
   }).join('');
   $('rankTbl').innerHTML = '<thead>' + head + '</thead><tbody>' + body + '</tbody>';
-  $('scopeLead').textContent = total ? nIn + ' of ' + rows.filter((r) => r.key !== 'Unmapped').length + ' ' + ({ province: 'provinces', city: 'cities', lane: 'lanes', store: 'destinations' }[kind]) + ' carry ' + Math.round(share * 100) + '% of ' + unit() + ' (marked IN). Recalculated for every filter, so the scope follows the trend. Click a row to filter.' : 'No volume for this filter.';
+  $('scopeLead').textContent = total ? nIn + ' of ' + rows.filter((r) => r.key !== 'Unmapped').length + ' ' + ({ province: 'provinces', city: 'cities', lane: 'lanes', store: 'destinations' }[kind]) + ' carry ' + Math.round(share * 100) + '% of ' + unit() : 'No volume';
   document.querySelectorAll('#rankTbl tbody tr').forEach((tr) => tr.addEventListener('click', () => {
     const k = tr.dataset.k;
     S.sel = S.sel && S.sel.kind === kind && S.sel.key === k ? null : { kind, key: k, label: tr.dataset.l };
@@ -936,7 +936,7 @@ function renderTrend(A) {
   const prevLine = days.map((d, i) => byP[addDays(pr.from, i)] || 0);
   const showPrev = prevOk();
   $('trendTitle').textContent = 'Daily ' + unit() + (S.sel ? ' · ' + (S.sel.label || S.sel.key) : '');
-  $('trendSub').textContent = (S.f.area === 'ALL' ? 'DK + LK' : S.f.area + ' only') + ', split by order group. ' + (S.f.basis === 'IN' ? 'By interface date (ADDDATE).' : 'By ship date (Shipped Complete).') + (showPrev ? ' Dashed line = same day in the previous period.' : ' Previous period appears once earlier data is imported.');
+  $('trendSub').textContent = showPrev ? 'Dashed = previous period' : '';
   if (S.charts.trend) S.charts.trend.destroy();
   S.charts.trend = new Chart($('trendChart'), {
     data: { labels: days.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: [
@@ -1197,8 +1197,8 @@ function renderOS() {
   const by = (st) => R.filter((o) => o.state === st);
   const NP = R.filter((o) => !o.planned), stale = R.filter((o) => !o.in_last);
   const months = [...new Set(R.map((o) => o.month).filter(Boolean))].sort();
-  $('osSub').innerHTML = esc(S.f.area + ' outstanding = every open order in the database (interfaced ' + (months.length ? months[0] + ' to ' + months[months.length - 1] : '—') + '), not yet Shipped Complete, planner scope (E-Commerce 3PL excluded). As of ' + r.asof + ' · last import ' + (r.last_import || '—') + '.') +
-    (stale.length ? ' <span class="st-late">' + fmt(stale.length) + ' open orders were not in the latest import, so their status may be old. Include them in your next extract.</span>' : '');
+  $('osSub').innerHTML = esc('As of ' + r.asof + ' · last import ' + (r.last_import || '—')) +
+    (stale.length ? ' · <span class="st-late">' + fmt(stale.length) + ' orders not in latest import</span>' : '');
   $('osStaleTab').classList.toggle('hidden', !stale.length);
   const npBy = (st) => NP.filter((o) => o.state === st);
   const card = (label, rows, cls, sub) => kpi(label, fmt(rows.length) + ' <small>orders</small>', fmt(sum(rows, 'cbm'), 1) + ' CBM' + (sub ? ' · ' + sub : ''), cls);
@@ -1233,9 +1233,7 @@ function renderOS() {
 function renderIO() {
   const f = (S.os && S.os.flow) || [], dk = S.f.area === 'DK', allV = S.f.area === 'ALL';
   const outL = dk ? 'Loaded (out)' : allV ? 'Out' : 'Out by LC date';
-  $('ioSub').textContent = allV ? 'DK + LK together. Interfaced = new orders by add date. Out = DK Loaded on the night before the request ship date, plus LK Loaded / Shipped Complete on its LC date. Open = interfaced but not yet out at the end of the day. Today is partial.' : dk
-    ? 'Interfaced = new orders by add date. Out = DK orders Loaded on the night before their request ship date (RSD 16 Dec → out 15 Dec). Open = interfaced but not yet out at the end of the day. Today is partial, up to the last import.'
-    : 'Interfaced = new orders by add date. Out = LK orders Loaded or Shipped Complete, counted on their LC date (the date in the LC number), so it matches the LC report even when Shipped Complete is posted after midnight. Open = interfaced but not yet out at the end of the day. Today is partial, up to the last import.';
+  $('ioSub').textContent = dk ? 'Out = Loaded (night before RSD)' : allV ? 'Out = DK Loaded · LK by LC date' : 'Out = by LC date';
   if (S.charts.io) S.charts.io.destroy();
   S.charts.io = new Chart($('ioChart'), {
     data: { labels: f.map((x) => WD[wdIdx(x.date)] + ' ' + dlabel(x.date)), datasets: [
@@ -1441,7 +1439,7 @@ function renderPlan() {
   const lateAtPlan = P1.days.reduce((x, d) => x + d.late, 0);
   const planned = P1.days.reduce((x, d) => ({ o: x.o + d.orders, c: x.c + d.cbm }), { o: 0, c: 0 });
   const lcTot = P1.days.reduce((x, d) => ({ o: x.o + d.fixO, c: x.c + d.fixC }), { o: 0, c: 0 });
-  $('planSub').textContent = 'Plans every open order without an LC, from any month. Orders already in an LC are counted first on their LC date (overdue LCs on day 1). The rest fills each day up to its capacity (picker / sweeper MPP for the whole DC when entered, else the manual orders / CBM for this area): orders already released or picked first, then by deadline (late first), then oldest. Customer orders go at most ' + c.pull + ' day(s) before their ship date; STO and Flow Thru can go any day. Only suspended orders are left out.' + (S.f.area === 'LK' ? ' LK: each order is planned on its store\'s contdate (shaded). A lane can go outside its contdate only as a full truck (≥ ' + Math.round(c.full * 100) + '% of its biggest truck), marked FT.' : '');
+  $('planSub').textContent = '';
   $('planKpis').innerHTML =
     kpi('New plan · ' + c.days + ' days', fmt(planned.o) + ' <small>orders</small>', fmt(planned.c, 1) + ' CBM · ' + contEq(planned.c) + ' cont 40ft still to put in an LC') +
     kpi('Already in LC', fmt(lcTot.o) + ' <small>orders</small>', fmt(lcTot.c, 1) + ' CBM · ' + contEq(lcTot.c) + ' cont 40ft in the window' + (P1.fixedOut.length ? ' · ' + fmt(P1.fixedOut.length) + ' later' : '')) +
@@ -1452,7 +1450,7 @@ function renderPlan() {
   $('planDay').innerHTML = '<thead><tr><th>Day</th><th class="n">In LC orders</th><th class="n">In LC CBM</th><th class="n">New orders</th><th class="n">New CBM</th><th class="n">Total orders</th><th class="n">Case IDs</th><th class="n">Total CBM</th><th class="n">Cont 40ft</th><th>Capacity</th><th>Heat</th><th class="n">After deadline</th></tr></thead><tbody>' +
     P1.days.map((d) => { const u = util(d); return '<tr class="flat"><td><b>' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</b></td><td class="n muted">' + fmt(d.fixO) + '</td><td class="n muted">' + fmt(d.fixC, 1) + '</td><td class="n"><b>' + fmt(d.orders) + '</b></td><td class="n"><b>' + fmt(d.cbm, 1) + '</b></td><td class="n">' + fmt(d.orders + d.fixO) + '</td><td class="n">' + fmt(d.cases + d.fixK) + '</td><td class="n">' + fmt(d.cbm + d.fixC, 1) + '</td><td class="n"><b>' + contEq(d.cbm + d.fixC) + '</b></td><td class="muted" style="font-size:12px">' + (d.cap.mpp ? 'MPP (DC) · ' + d.cap.roles.map((cr) => cr.role + ' ' + fmt(cr.cap) + ' ≈' + fmt(cr.cap / S.cpc) + ' CBM').join(' / ') : 'Manual · ' + fmt(d.cap.orders) + ' ord / ' + fmt(d.cap.cbm) + ' CBM') + '</td><td><div class="util"><i class="' + (u > 1 ? 'over' : u > 0.85 ? 'high' : '') + '" style="width:' + Math.min(90, u * 90) + 'px"></i>' + pct(u) + '</div></td><td class="n ' + (d.late ? 'st-late' : '') + '">' + (d.late ? fmt(d.late) : '·') + '</td></tr>'; }).join('') + '</tbody>';
   renderHeat(P1, ld);
-  $('planNote').innerHTML = P1.miss.length ? '<span class="st-late">' + fmt(P1.miss.length) + ' orders (' + fmt(P1.miss.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM) are due inside the plan window but do not fit the capacity.</span> Raise capacity, add a shift, or agree a new date with the store / CS.' : 'Everything due inside the plan window fits the capacity.';
+  $('planNote').innerHTML = P1.miss.length ? '<span class="st-late">' + fmt(P1.miss.length) + ' orders (' + fmt(P1.miss.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM) do not fit before their deadline</span>' : '';
   const dk = S.f.area === 'DK', allV = S.f.area === 'ALL', sea = seaSet();
   const lanes = {};
   P1.pool.forEach((o) => {
@@ -1514,7 +1512,7 @@ function renderHeat(P1, ld) {
 function renderMP() {
   const roles = (S.os.mp && S.os.mp.roles) || [], c = planCfg();
   const days = []; for (let i = 0; i < c.days; i++) days.push(addDays(S.os.asof, i));
-  $('mpSub').textContent = 'DC total (DK + LK together, same numbers on both tabs). Enter only the heads per day; rates are fixed in M_Role (Picker ' + roles.filter((r) => roleStep(r) === 'pick').map((r) => fmt(r.rate)).join('/') + ', Sweeper ' + roles.filter((r) => roleStep(r) === 'sweep').map((r) => fmt(r.rate)).join('/') + ' case IDs per man per day). Workload = planned CBM × ' + fmt(S.cpc) + ' case IDs. Picker covers orders not yet Picked Complete, Sweeper orders not yet Staged. The plan fills each day (DK and LK by priority) until the weaker role is full; days without MPP use the manual orders / CBM per area.';
+  $('mpSub').textContent = 'DC total (DK + LK) · heads per day';
   $('mpTbl').innerHTML = '<thead><tr><th>Role</th><th class="n">Rate / person / day</th>' + days.map((d) => '<th class="n">' + WD[wdIdx(d)] + ' ' + dlabel(d) + '</th>').join('') + '</tr></thead><tbody>' +
     roles.map((r) => '<tr class="flat"><td><b>' + esc(r.role) + '</b></td><td class="n muted">' + fmt(r.rate) + ' ' + UNIT[r.unit] + '</td>' + days.map((d) => { const h = mpHeads(d, r.role); return '<td class="n"><input type="number" min="0" data-d="' + d + '" data-r="' + esc(r.role) + '" value="' + (h === null ? '' : h) + '" class="' + (h === null ? '' : 'has') + '"></td>'; }).join('') + '</tr>').join('') +
     '<tr class="grp"><td>Total headcount</td><td></td>' + days.map((d) => { const t = roles.reduce((x, r) => x + (mpHeads(d, r.role) || 0), 0); return '<td class="n" id="mpT_' + d + '">' + (t ? fmt(t) : '·') + '</td>'; }).join('') + '</tr></tbody>';
@@ -1711,7 +1709,7 @@ function renderLC() {
   const today = dayAll(z.asof), tom = dayAll(addDays(z.asof, 1)), yest = dayAll(addDays(z.asof, -1));
   const areaTxt = allV ? 'DK + LK' : S.f.area;
   $('lcTitle').textContent = 'LC monitor · ' + areaTxt;
-  $('lcSub').textContent = 'LCs by their LC date (the date in the LC number), ' + dlabel(z.from) + ' → ' + dlabel(z.to) + '. Done = DK Loaded / LK Shipped Complete. Case IDs = real count where the extract has CASEID, else CBM × ' + fmt((S.lcCpc || 5)) + '. Planner scope only (E-Commerce 3PL excluded). Click a day to see its LCs.';
+  $('lcSub').textContent = dlabel(z.from) + ' → ' + dlabel(z.to);
   const lk = (a) => fmt(a.length) + ' <small>LC</small>';
   const sub = (a) => fmt(sum(a, 'cbm'), 1) + ' CBM · ' + fmt(sum(a, 'orders')) + ' orders · ' + fmt(sum(a, 'caseid')) + ' case IDs';
   const split = (d) => allV ? ' · DK ' + by[d].DK.length + ' / LK ' + by[d].LK.length : '';
@@ -1757,7 +1755,7 @@ function renderDay() {
   const isLatest = d.latest && d.date === d.latest.slice(0, 10);
   const wd = WD[wdIdx(d.date)];
   $('dayTitle').textContent = (isLatest ? 'Latest day' : 'Day') + ' · ' + wd + ' ' + dlabel(d.date) + ' · ' + (S.f.area === 'ALL' ? 'DK + LK' : S.f.area) + ' orders interfaced';
-  $('daySub').textContent = '00:00 → ' + d.cutoff + (isLatest ? ' (last order interfaced at ' + d.cutoff + ', last import ' + (d.last_import || '—') + ')' : '') + '. Compared with ' + WD[wdIdx(d.yday)] + ' ' + dlabel(d.yday) + ' up to the same time.';
+  $('daySub').textContent = '00:00 → ' + d.cutoff + ' · vs ' + WD[wdIdx(d.yday)] + ' ' + dlabel(d.yday);
   const c = (a, b) => (b ? (a - b) / b : null);
   const ch = (a, b) => { const v = c(a, b); return v === null ? '<span class="muted">no orders yesterday by ' + d.cutoff + '</span>' : '<span class="' + (v >= 0 ? 'up' : 'down') + '">' + (v >= 0 ? '▲ ' : '▼ ') + pct(Math.abs(v)) + '</span> vs yesterday by ' + d.cutoff; };
   const t = d.total, y = d.yesterday;
