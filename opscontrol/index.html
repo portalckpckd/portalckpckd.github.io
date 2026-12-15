@@ -1192,10 +1192,10 @@ function renderOS() {
 
 function renderIO() {
   const f = (S.os && S.os.flow) || [], dk = S.f.area === 'DK';
-  const outL = dk ? 'Loaded (out)' : 'Shipped complete';
+  const outL = dk ? 'Loaded (out)' : 'Out by LC date';
   $('ioSub').textContent = dk
     ? 'Interfaced = new orders by add date. Out = DK orders Loaded on the night before their request ship date (RSD 16 Dec → out 15 Dec). Open = interfaced but not yet out at the end of the day. Today is partial, up to the last import.'
-    : 'Interfaced = new orders by add date. Out = LK orders Shipped Complete (truck left the DC). Open = interfaced but not yet out at the end of the day. Today is partial, up to the last import.';
+    : 'Interfaced = new orders by add date. Out = LK orders Loaded or Shipped Complete, counted on their LC date (the date in the LC number), so it matches the LC report even when Shipped Complete is posted after midnight. Open = interfaced but not yet out at the end of the day. Today is partial, up to the last import.';
   if (S.charts.io) S.charts.io.destroy();
   S.charts.io = new Chart($('ioChart'), {
     data: { labels: f.map((x) => WD[wdIdx(x.date)] + ' ' + dlabel(x.date)), datasets: [
@@ -1205,7 +1205,7 @@ function renderIO() {
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { beginAtZero: true, title: { display: true, text: 'CBM per day' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Open CBM' } } } }
   });
   const rows = f.slice().reverse();
-  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n">Interfaced</th><th class="n">CBM in</th><th class="n">' + (dk ? 'Loaded' : 'Shipped') + '</th><th class="n">CBM out</th><th class="n">Net CBM</th><th class="n">Open CBM</th></tr></thead><tbody>' +
+  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n">Interfaced</th><th class="n">CBM in</th><th class="n">' + (dk ? 'Loaded' : 'Out (LC)') + '</th><th class="n">CBM out</th><th class="n">Net CBM</th><th class="n">Open CBM</th></tr></thead><tbody>' +
     rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill">partial</span>' : '') + '</td><td class="n">' + fmt(x.in_o) + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n">' + fmt(x.out_o) + '</td><td class="n">' + fmt(x.out_c, 1) + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '+' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
 }
 
