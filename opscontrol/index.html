@@ -1666,7 +1666,7 @@ function rankLabel(r) { return (RANK_LABEL.find((x) => r >= x[0]) || [0, '—'])
 async function loadLC() {
   try {
     const r = await api('lc', { area: S.f.area });
-    S.lc = { asof: r.asof, from: r.from, to: r.to, rows: r.rows.map((a) => { const o = {}; r.cols.forEach((c, i) => { o[c] = a[i]; }); return o; }) };
+    S.lc = { asof: r.asof, from: r.from, to: r.to, rows: r.rows.map((a) => { const o = {}; r.cols.forEach((c, i) => { o[c] = a[i]; }); if (o.type === 'C') o.area = 'DK'; return o; }).filter((o) => S.f.area === 'ALL' || o.area === S.f.area) };
     if (!S.lcDay || S.lcDay < r.from || S.lcDay > r.to) S.lcDay = r.asof;
     renderLC();
   } catch (e) { showMsg(esc(e.message)); }
