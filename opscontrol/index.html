@@ -333,6 +333,10 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
             <div style="margin-top:16px"><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase" id="truckTitle">Truck forecast</h4><div class="tbl" style="max-height:440px"><table class="t" id="planTruck"></table></div></div>
           </div>
         </div>
+        <div class="card sec">
+          <div class="maphead"><div class="grow"><h3>SLA risk orders</h3><div class="muted" id="riskSub"></div></div><select id="riskWhy"><option value="">All risks</option><option>Pushed past deadline</option><option>Not placed</option><option>Already late</option></select><button class="btn" id="riskExport">Export risk CSV</button></div>
+          <div class="tbl" style="max-height:480px"><table class="t" id="riskTbl"></table></div>
+        </div>
       </div>
     </section>
 
@@ -1447,6 +1451,9 @@ function renderPlan() {
   const util = (d) => Math.max(0, ...d.cap.roles.map((cr) => (cr.cap ? d.rl[cr.role] / cr.cap : (d.rl[cr.role] ? 9 : 0))));
   const lateAtPlan = P1.pool.filter((o) => o.planLate).length, already = P1.pool.filter((o) => o.state === 'late').length;
   const laterC = P1.later.reduce((x, o) => x + o.cbm, 0);
+  const missSet = new Set(P1.miss);
+  const risk = P1.pool.filter((o) => o.planLate || missSet.has(o) || o.state === 'late').map((o) => Object.assign(o, { riskWhy: missSet.has(o) ? 'Not placed' : o.state === 'late' ? 'Already late' : 'Pushed past deadline' }));
+  S.risk = risk;
   const planned = P1.days.reduce((x, d) => ({ o: x.o + d.orders, c: x.c + d.cbm, k: x.k + d.cases, f: x.f + d.fxC, s: x.s + d.stC }), { o: 0, c: 0, k: 0, f: 0, s: 0 });
   const outC = P1.pool.reduce((x, o) => x + o.cbm, 0);
   const peak = P1.days.reduce((b, d) => (d.cbm > b.cbm ? d : b), P1.days[0] || { cbm: 0, cases: 0, date: S.os.asof });
@@ -1455,15 +1462,13 @@ function renderPlan() {
   $('planSub').textContent = '';
   $('planKpis').innerHTML =
     kpi('Outstanding (no LC)', fmt(P1.pool.length) + ' <small>orders</small>', fmt(outC, 1) + ' CBM · ' + fmt(outC * S.cpc) + ' case IDs') +
-    kpi('Target', (S.f.area === 'LK' ? c.lk : S.f.area === 'DK' ? c.dk : 'DK ' + c.dk + ' / LK ' + c.lk) + ' <small>days</small>', sp) +
     kpi('Planned', fmt(planned.c, 1) + ' <small>CBM</small>', 'customer ' + fmt(planned.f, 1) + ' · STO ' + fmt(planned.s, 1) + (laterC ? ' · ' + fmt(laterC, 1) + ' later (ship date after target)' : '')) +
     '<div data-k="trucks"></div>' +
-    kpi('Peak day', fmt(peak.cbm, 1) + ' <small>CBM</small>', WD[wdIdx(peak.date)] + ' ' + dlabel(peak.date) + ' · ' + fmt(peak.cases) + ' case IDs') +
-    kpi('Peak heat', hot.cap.mpp ? pct(util(hot)) : '—', hot.cap.mpp ? WD[wdIdx(hot.date)] + ' ' + dlabel(hot.date) : 'enter MPP', util(hot) > 1 ? 'red' : util(hot) > 0.85 ? 'yel' : '') +
-    kpi('SLA risk', fmt(P1.miss.length + lateAtPlan) + ' <small>orders</small>', fmt(lateAtPlan) + ' pushed past deadline · ' + fmt(P1.miss.length) + ' not placed · ' + fmt(already) + ' already late', P1.miss.length + lateAtPlan ? 'red' : '');
+    kpi('SLA risk', pct(P1.pool.length ? risk.length / P1.pool.length : 0) + ' <small>of orders</small>', fmt(risk.length) + ' orders · ' + fmt(lateAtPlan) + ' pushed late · ' + fmt(P1.miss.length) + ' not placed · ' + fmt(already) + ' already late', risk.length ? 'red' : '');
   $('planDay').innerHTML = '<thead><tr><th>Day</th><th class="n">Customer CBM</th><th class="n">STO CBM</th><th class="n">Total CBM</th><th class="n">Case IDs</th><th class="n">Cont 40ft</th><th>Heat</th><th class="n">Pushed late</th></tr></thead><tbody>' +
     P1.days.map((d) => { const u = util(d); return '<tr class="flat"><td><b>' + WD[wdIdx(d.date)] + ' ' + dlabel(d.date) + '</b></td><td class="n">' + fmt(d.fxC, 1) + '</td><td class="n">' + fmt(d.stC, 1) + '</td><td class="n"><b>' + fmt(d.cbm, 1) + '</b></td><td class="n">' + fmt(d.cases) + '</td><td class="n">' + contEq(d.cbm) + '</td><td>' + (d.cap.mpp ? '<div class="util"><i class="' + (u > 1 ? 'over' : u > 0.85 ? 'high' : '') + '" style="width:' + Math.min(90, u * 90) + 'px"></i>' + pct(u) + '</div>' : '<span class="muted">no MPP</span>') + '</td><td class="n ' + (d.late ? 'st-late' : '') + '">' + (d.late ? fmt(d.late) : '·') + '</td></tr>'; }).join('') + '</tbody>';
   renderHeat(P1, ld);
+  renderRisk();
   $('planNote').innerHTML = P1.miss.length ? '<span class="st-late">' + fmt(P1.miss.length) + ' orders (' + fmt(P1.miss.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM) not placed in the target</span>' : '';
   const dk = S.f.area === 'DK', allV = S.f.area === 'ALL', sea = seaSet();
   const lanes = {};
@@ -1576,8 +1581,24 @@ async function syncDb() {
 }
 
 function kpiTruck() {
-  const t = S.truckDay1 || { n: 0, mix: '' };
-  return kpi('Trucks to rent day 1', fmt(t.n), t.mix || 'none');
+  const t = S.truckDay1 || { n: 0, mix: '' }, P1 = S.plan;
+  const tot = P1 ? P1.days.reduce((x, d) => x + d.cbm, 0) : 0, d1 = P1 && P1.days[0] ? P1.days[0].cbm : 0;
+  return kpi('Cont 40ft equivalent', contEq(tot) + ' <small>cont 40ft</small>', 'day 1 ≈ ' + contEq(d1) + ' cont 40ft · ' + fmt(t.n) + ' trucks' + (t.mix ? ' (' + t.mix + ')' : ''));
+}
+
+function renderRisk() {
+  if (!$('riskTbl')) return;
+  const why = $('riskWhy').value, rows = (S.risk || []).filter((o) => !why || o.riskWhy === why).sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || b.cbm - a.cbm);
+  $('riskSub').textContent = fmt(rows.length) + ' orders · ' + fmt(rows.reduce((x, o) => x + o.cbm, 0), 1) + ' CBM' + (rows.length > 400 ? ' · first 400 shown' : '');
+  $('riskTbl').innerHTML = '<thead><tr><th>Order</th><th>Extern order</th>' + (S.f.area === 'ALL' ? '<th>Area</th>' : '') + '<th>Type</th><th>Destination</th><th>City / lane</th><th>Status</th><th>Deadline</th><th>Plan</th><th class="n">Days late</th><th class="n">CBM</th><th>Risk</th></tr></thead><tbody>' +
+    rows.slice(0, 400).map((o) => { const dl = o.deadline ? (o.plan && o.plan > o.deadline ? diffDays(o.plan, o.deadline) : o.deadline < S.os.asof ? diffDays(S.os.asof, o.deadline) : 0) : 0;
+      return '<tr class="flat"><td><b>' + esc(o.orderkey) + '</b></td><td>' + esc(o.externorder) + '</td>' + (S.f.area === 'ALL' ? '<td>' + o.area + '</td>' : '') + '<td>' + esc(o.type) + '</td><td class="nm" title="' + esc(o.destName) + '">' + esc(o.dest + (o.destName ? ' · ' + o.destName : '')) + '</td><td>' + esc(o.lane) + '</td><td>' + esc(o.status) + '</td><td>' + esc(o.deadline ? dlabel(o.deadline) : '—') + '</td><td>' + (o.plan ? WD[wdIdx(o.plan)] + ' ' + dlabel(o.plan) : '<span class="st-late">—</span>') + '</td><td class="n st-late">' + (dl ? fmt(dl) : '·') + '</td><td class="n">' + fmt(o.cbm, 2) + '</td><td><span class="pill ' + (o.riskWhy === 'Pushed past deadline' ? 'today' : 'late') + '">' + o.riskWhy + '</span></td></tr>'; }).join('') + '</tbody>';
+}
+
+function exportRisk() {
+  const rows = S.risk || [];
+  csvDownload('sla_risk_' + S.f.area + '_' + S.os.asof + '.csv', ['orderkey', 'externorder', 'area', 'type', 'destination', 'destination_name', 'lane_or_city', 'status', 'deadline', 'plan_date', 'cbm', 'risk'],
+    rows.map((o) => [o.orderkey, o.externorder, o.area, o.type, o.dest, o.destName, o.lane, o.status, o.deadline, o.plan, o.cbm, o.riskWhy]));
 }
 
 function exportTrucks() {
@@ -1852,6 +1873,8 @@ $('mpCopy').addEventListener('click', mpCopy);
 $('mpSave').addEventListener('click', mpSave);
 $('pSave').addEventListener('click', savePlanCfg);
 $('pExport').addEventListener('click', exportPlan);
+$('riskExport').addEventListener('click', exportRisk);
+$('riskWhy').addEventListener('change', renderRisk);
 $('lcExport').addEventListener('click', exportLC);
 $('dbBtn').addEventListener('click', syncDb);
 $('tExport').addEventListener('click', exportTrucks);
