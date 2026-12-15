@@ -430,7 +430,7 @@ function applyTheme(t) {
 }
 const S = { token: null, name: '', role: '', dc: '', meta: null, store: {}, type: {}, laneHub: {}, flow: null, flowKey: '',
   f: { basis: 'IN', area: 'DK', group: 'SCOPE', metric: 'cbm', from: '', to: '' }, day: null, dayDate: '', mode: 'vol', layers: { prov: true, store: true, lane: false, top: true },
-  rank: 'province', sel: null, view: 'monitor', os: null, osRows: null, osTab: 'nolc', mpMap: {}, mpDirty: false, osAll: null, osRes: null, capMan: null, cpc: 5, osDest: null, plan: null, geo: null, map: null, L: {}, charts: {} };
+  rank: 'province', sel: null, view: 'monitor', os: null, osRows: null, osTab: 'nolc', mpMap: {}, mpDirty: false, osAll: null, osPromise: null, cache: {}, osRes: null, capMan: null, cpc: 5, osDest: null, plan: null, geo: null, map: null, L: {}, charts: {} };
 const fmt = (v, dp) => v === null || v === undefined || !isFinite(v) ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: dp === undefined ? 0 : dp });
 const pct = (v) => v === null || v === undefined || !isFinite(v) ? '—' : Math.round(v * 100) + '%';
 const esc = (s) => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -451,6 +451,13 @@ async function api(action, payload) {
   if (!j.ok) throw new Error(j.error || 'Request failed');
   return j;
 }
+
+function capi(action, payload) {
+  const key = action + '|' + JSON.stringify(payload || {});
+  if (!S.cache[key]) S.cache[key] = api(action, payload).catch((e) => { delete S.cache[key]; throw e; });
+  return S.cache[key];
+}
+function clearCache() { S.cache = {}; S.osAll = null; S.osPromise = null; S.lc = null; }
 
 function saveSession() { try { localStorage.setItem('opsc_s', JSON.stringify({ token: S.token, name: S.name, role: S.role, dc: S.dc })); } catch (e) {} }
 function loadSession() { try { const s = JSON.parse(localStorage.getItem('opsc_s') || 'null'); if (s && s.token) Object.assign(S, s); } catch (e) {} }
@@ -495,6 +502,7 @@ async function loadMeta() {
     applyPreset();
     await loadFlow();
     loadDay();
+    setTimeout(() => { fetchOS().catch(() => {}); }, 800);
   } catch (e) { showMsg(esc(e.message)); }
   busy(false);
 }
@@ -1049,6 +1057,7 @@ async function uploadOrders() {
     $('ordMsg').textContent = 'Done: ' + fmt(data.length - 1) + ' lines → ' + fmt(r.orders) + ' orders (' + fmt(r.added) + ' new, ' + fmt(r.updated) + ' updated). ' + fmt(r.total) + ' orders stored.';
     $('ordFile').value = '';
     S.flowKey = ''; S.dayDate = ''; $('fDay').value = '';
+    clearCache();
     await loadMeta(); loadLog(); if (S.view === 'os') loadOS();
   } catch (e) { $('ordMsg').textContent = 'Failed: ' + e.message; }
   $('ordBtn').disabled = false;
@@ -1128,10 +1137,23 @@ function mapOS(r, area) {
   }).filter((o) => o.inScope);
 }
 
+function fetchOS() {
+  if (S.osAll) return Promise.resolve();
+  if (!S.osPromise) S.osPromise = Promise.all([api('outstanding', { area: 'DK' }), api('outstanding', { area: 'LK' })]).then(([dk, lk]) => { prepOS(dk, lk); }).catch((e) => { S.osPromise = null; throw e; });
+  return S.osPromise;
+}
+
 async function loadOS() {
   busy(true);
   try {
-    const [dk, lk] = await Promise.all([api('outstanding', { area: 'DK' }), api('outstanding', { area: 'LK' })]);
+    await fetchOS();
+    sliceOS();
+  } catch (e) { showMsg(esc(e.message)); }
+  busy(false);
+}
+
+function prepOS(dk, lk) {
+  {
     S.osRes = { DK: dk, LK: lk };
     S.osAll = mapOS(dk, 'DK').concat(mapOS(lk, 'LK'));
     const p = dk.plan;
@@ -1142,9 +1164,7 @@ async function loadOS() {
     $('pFull').value = Math.round((p.PLAN_FULL_TRUCK || 0.85) * 100);
     S.mpMap = {}; S.mpDirty = false;
     ((dk.mp && dk.mp.rows) || []).forEach((x) => { S.mpMap[x.date + '|' + x.role] = x.heads; });
-    sliceOS();
-  } catch (e) { showMsg(esc(e.message)); }
-  busy(false);
+  }
 }
 
 function mergeOS(d, l) {
@@ -1538,7 +1558,7 @@ async function syncDb() {
     $('dbChg').innerHTML = '<thead><tr><th>Site</th><th>Name</th><th>Field</th><th>Was</th><th>Now</th></tr></thead><tbody>' +
       r.changes.map((c) => '<tr class="flat"><td><b>' + esc(c[0]) + '</b></td><td class="nm">' + esc(c[1]) + '</td><td>' + esc(c[2] === 'cont_days' ? 'contdate' : c[2]) + '</td><td class="muted">' + esc(c[3] || '—') + '</td><td><b>' + esc(c[4] || '—') + '</b></td></tr>').join('') + '</tbody>';
     await loadMeta();
-    S.osAll = null;
+    clearCache();
     if (S.view === 'os') loadOS();
   } catch (e) { $('dbMsg').textContent = e.message; }
 }
@@ -1651,7 +1671,7 @@ function dayM(b) { return S.f.metric === 'trucks' ? b.cbm / cap(S.f.area) : b[S.
 
 async function loadDay() {
   try {
-    const r = await api('day', { area: S.f.area, group: S.f.group, date: S.dayDate || '' });
+    const r = await capi('day', { area: S.f.area, group: S.f.group, date: S.dayDate || '' });
     S.day = r;
     if (r.date && !$('fDay').value) $('fDay').value = r.date;
     renderDay();
@@ -1665,8 +1685,9 @@ function rankLabel(r) { return (RANK_LABEL.find((x) => r >= x[0]) || [0, '—'])
 
 async function loadLC() {
   try {
-    const r = await api('lc', { area: S.f.area });
-    S.lc = { asof: r.asof, from: r.from, to: r.to, rows: r.rows.map((a) => { const o = {}; r.cols.forEach((c, i) => { o[c] = a[i]; }); if (o.type === 'C') o.area = 'DK'; return o; }).filter((o) => S.f.area === 'ALL' || o.area === S.f.area) };
+    const r = await capi('lc', { area: 'ALL' });
+    S.lcCpc = r.cpc || 5;
+    S.lc = { asof: r.asof, from: r.from, to: r.to, rows: r.rows.map((a) => { const o = {}; r.cols.forEach((c, i) => { o[c] = a[i]; }); if (o.type === 'C') o.area = 'DK'; o.caseid = o.cases > 0 ? o.cases : Math.round(o.cbm * (r.cpc || 5)); return o; }).filter((o) => S.f.area === 'ALL' || o.area === S.f.area) };
     if (!S.lcDay || S.lcDay < r.from || S.lcDay > r.to) S.lcDay = r.asof;
     renderLC();
   } catch (e) { showMsg(esc(e.message)); }
@@ -1690,9 +1711,9 @@ function renderLC() {
   const today = dayAll(z.asof), tom = dayAll(addDays(z.asof, 1)), yest = dayAll(addDays(z.asof, -1));
   const areaTxt = allV ? 'DK + LK' : S.f.area;
   $('lcTitle').textContent = 'LC monitor · ' + areaTxt;
-  $('lcSub').textContent = 'LCs by their LC date (the date in the LC number), ' + dlabel(z.from) + ' → ' + dlabel(z.to) + '. Done = DK Loaded / LK Shipped Complete. Planner scope only (E-Commerce 3PL excluded). Click a day to see its LCs.';
+  $('lcSub').textContent = 'LCs by their LC date (the date in the LC number), ' + dlabel(z.from) + ' → ' + dlabel(z.to) + '. Done = DK Loaded / LK Shipped Complete. Case IDs = real count where the extract has CASEID, else CBM × ' + fmt((S.lcCpc || 5)) + '. Planner scope only (E-Commerce 3PL excluded). Click a day to see its LCs.';
   const lk = (a) => fmt(a.length) + ' <small>LC</small>';
-  const sub = (a) => fmt(sum(a, 'cbm'), 1) + ' CBM · ' + fmt(sum(a, 'orders')) + ' orders' + (a.length ? ' · avg ' + fmt(sum(a, 'cbm') / a.length, 1) + ' CBM/LC' : '');
+  const sub = (a) => fmt(sum(a, 'cbm'), 1) + ' CBM · ' + fmt(sum(a, 'orders')) + ' orders · ' + fmt(sum(a, 'caseid')) + ' case IDs';
   const split = (d) => allV ? ' · DK ' + by[d].DK.length + ' / LK ' + by[d].LK.length : '';
   const notDone = today.filter((L) => lcState(L) !== 'done');
   $('lcKpis').innerHTML = kpi('Yesterday ' + dlabel(addDays(z.asof, -1)), lk(yest), sub(yest) + split(addDays(z.asof, -1))) +
@@ -1709,25 +1730,25 @@ function renderLC() {
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, onClick: (e, el) => { if (el.length) { S.lcDay = days[el[0].index]; renderLC(); } },
       scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { stacked: true, beginAtZero: true, title: { display: true, text: 'LCs' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'CBM' } } } }
   });
-  $('lcDays').innerHTML = '<thead><tr><th>Day</th>' + (allV ? '<th class="n">DK</th><th class="n">LK</th>' : '') + '<th class="n">' + (allV ? 'Total LC' : 'LCs') + '</th><th class="n">Orders</th><th class="n">CBM</th><th class="n">CBM/LC</th><th class="n">Done</th></tr></thead><tbody>' +
+  $('lcDays').innerHTML = '<thead><tr><th>Day</th>' + (allV ? '<th class="n">DK</th><th class="n">LK</th>' : '') + '<th class="n">' + (allV ? 'Total LC' : 'LCs') + '</th><th class="n">Orders</th><th class="n">CBM</th><th class="n">Case IDs</th><th class="n">Done</th></tr></thead><tbody>' +
     days.slice().reverse().map((d) => { const a = dayAll(d), dn = a.filter((L) => lcState(L) === 'done').length;
       return '<tr data-d="' + d + '" class="' + (d === S.lcDay ? 'sel' : '') + '"><td><b>' + WD[wdIdx(d)] + ' ' + dlabel(d) + '</b>' + (d === z.asof ? ' <span class="pill today">today</span>' : d > z.asof ? ' <span class="pill">planned</span>' : '') + '</td>' +
         (allV ? '<td class="n">' + fmt(by[d].DK.length) + '</td><td class="n">' + fmt(by[d].LK.length) + '</td>' : '') + '<td class="n"><b>' + fmt(a.length) + '</b></td>' +
-        '<td class="n">' + fmt(sum(a, 'orders')) + '</td><td class="n">' + fmt(sum(a, 'cbm'), 1) + '</td><td class="n">' + (a.length ? fmt(sum(a, 'cbm') / a.length, 1) : '·') + '</td><td class="n ' + (a.length && dn < a.length && d <= z.asof ? 'st-late' : '') + '">' + (a.length ? fmt(dn) + '/' + fmt(a.length) : '·') + '</td></tr>'; }).join('') + '</tbody>';
+        '<td class="n">' + fmt(sum(a, 'orders')) + '</td><td class="n">' + fmt(sum(a, 'cbm'), 1) + '</td><td class="n">' + (a.length ? fmt(sum(a, 'caseid')) : '·') + '</td><td class="n ' + (a.length && dn < a.length && d <= z.asof ? 'st-late' : '') + '">' + (a.length ? fmt(dn) + '/' + fmt(a.length) : '·') + '</td></tr>'; }).join('') + '</tbody>';
   document.querySelectorAll('#lcDays tbody tr').forEach((tr) => tr.addEventListener('click', () => { S.lcDay = tr.dataset.d; renderLC(); }));
   const sel = dayAll(S.lcDay).sort((a, b) => a.area.localeCompare(b.area) || a.type.localeCompare(b.type) || a.lc.localeCompare(b.lc));
   $('lcListTitle').textContent = 'LCs on ' + WD[wdIdx(S.lcDay)] + ' ' + dlabel(S.lcDay) + ' · ' + sel.length + ' LC · ' + fmt(sum(sel, 'cbm'), 1) + ' CBM';
   const stCls = { done: 'olf-ok', loaded: 'olf-ok', proc: 'olf-mid', wait: 'st-late' };
-  $('lcList').innerHTML = '<thead><tr><th>LC</th>' + (allV ? '<th>Area</th>' : '') + '<th>Type</th><th>Destinations</th><th class="n">Stops</th><th class="n">Orders</th><th class="n">CBM</th><th>Status</th></tr></thead><tbody>' +
+  $('lcList').innerHTML = '<thead><tr><th>LC</th>' + (allV ? '<th>Area</th>' : '') + '<th>Type</th><th>Destinations</th><th class="n">Stops</th><th class="n">Orders</th><th class="n">CBM</th><th class="n">Case IDs</th><th>Status</th></tr></thead><tbody>' +
     (sel.length ? sel.map((L) => { const st = lcState(L); const names = String(L.dests || '').split(' ').filter(Boolean).map((c) => (S.store[c] && S.store[c].name ? S.store[c].name.replace(/^ST HCIR\s+/, '') : c));
-      return '<tr class="flat"><td><b>' + esc(L.lc) + '</b>' + (L.mixed ? ' <span class="pill today" title="This LC has both DK and LK orders; it is counted once, under the area with most CBM">mixed ' + esc(L.mixed) + '</span>' : '') + '</td>' + (allV ? '<td>' + L.area + '</td>' : '') + '<td>' + esc(L.type + ' · ' + (LC_TYPE[L.type] || '')) + '</td><td class="nm" title="' + esc(names.join(', ')) + '">' + esc(names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '')) + '</td><td class="n">' + fmt(L.stops) + '</td><td class="n">' + fmt(L.orders) + '</td><td class="n"><b>' + fmt(L.cbm, 2) + '</b></td><td class="' + stCls[st] + '"><b>' + (st === 'done' ? 'Done' : L.min_rank === L.max_rank ? rankLabel(L.min_rank) : rankLabel(L.min_rank) + ' → ' + rankLabel(L.max_rank)) + '</b> <span class="muted">' + fmt(L.done) + '/' + fmt(L.orders) + ' loaded+</span></td></tr>'; }).join('')
-      : '<tr><td colspan="8" class="muted">No LC on this day.</td></tr>') + '</tbody>';
+      return '<tr class="flat"><td><b>' + esc(L.lc) + '</b>' + (L.mixed ? ' <span class="pill today" title="This LC has both DK and LK orders; it is counted once, under the area with most CBM">mixed ' + esc(L.mixed) + '</span>' : '') + '</td>' + (allV ? '<td>' + L.area + '</td>' : '') + '<td>' + esc(L.type + ' · ' + (LC_TYPE[L.type] || '')) + '</td><td class="nm" title="' + esc(names.join(', ')) + '">' + esc(names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '')) + '</td><td class="n">' + fmt(L.stops) + '</td><td class="n">' + fmt(L.orders) + '</td><td class="n"><b>' + fmt(L.cbm, 2) + '</b></td><td class="n">' + fmt(L.caseid) + '</td><td class="' + stCls[st] + '"><b>' + (st === 'done' ? 'Done' : L.min_rank === L.max_rank ? rankLabel(L.min_rank) : rankLabel(L.min_rank) + ' → ' + rankLabel(L.max_rank)) + '</b> <span class="muted">' + fmt(L.done) + '/' + fmt(L.orders) + ' loaded+</span></td></tr>'; }).join('')
+      : '<tr><td colspan="9" class="muted">No LC on this day.</td></tr>') + '</tbody>';
 }
 
 function exportLC() {
   if (!S.lc) return;
-  csvDownload('lc_' + S.f.area + '_' + S.lc.from + '_' + S.lc.to + '.csv', ['lc_date', 'lc', 'area', 'type', 'type_name', 'stops', 'orders', 'cbm', 'status_from', 'status_to', 'orders_loaded_or_shipped', 'destinations', 'mixed_area_orders'],
-    S.lc.rows.map((L) => [L.date, L.lc, L.area, L.type, LC_TYPE[L.type] || '', L.stops, L.orders, L.cbm, rankLabel(L.min_rank), rankLabel(L.max_rank), L.done, L.dests, L.mixed]));
+  csvDownload('lc_' + S.f.area + '_' + S.lc.from + '_' + S.lc.to + '.csv', ['lc_date', 'lc', 'area', 'type', 'type_name', 'stops', 'orders', 'cbm', 'case_ids', 'status_from', 'status_to', 'orders_loaded_or_shipped', 'destinations', 'mixed_area_orders'],
+    S.lc.rows.map((L) => [L.date, L.lc, L.area, L.type, LC_TYPE[L.type] || '', L.stops, L.orders, L.cbm, L.caseid, rankLabel(L.min_rank), rankLabel(L.max_rank), L.done, L.dests, L.mixed]));
 }
 
 function renderDay() {
