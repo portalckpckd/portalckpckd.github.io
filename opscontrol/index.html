@@ -81,6 +81,7 @@ html[data-theme=dark] .pill.late{background:#3b1520;color:#ff8da1}
 html[data-theme=dark] .pill.susp{background:#2a2142;color:#c3a8ff}
 td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
+th.lch small{display:block;font-size:10.5px;font-weight:600;text-transform:none;opacity:.8;white-space:nowrap}
 td.cd{background:rgba(2,56,118,.06)}
 #heatTbl td.cell span{display:block;margin-top:2px}
 #heatTbl td.cell span.heat{display:inline-block;margin:0}
@@ -236,6 +237,15 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <div class="dayleft"><div class="kpis" id="dayKpis"></div><h4 id="hourTitle">Interfaced per hour</h4><div class="chartbox sm"><canvas id="hourChart"></canvas></div></div>
           <div class="dayright"><h4>Status of these orders now</h4><div class="fbar" id="flowBar"></div><div class="tbl"><table class="t" id="flowTbl"></table></div></div>
         </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div class="maphead"><div class="grow"><h3 id="lcTitle">LC monitor</h3><div class="muted" id="lcSub"></div></div><button class="btn" id="lcExport">Export LC CSV</button></div>
+        <div class="kpis" id="lcKpis"></div>
+        <div class="grid2">
+          <div class="chartbox"><canvas id="lcChart"></canvas></div>
+          <div class="tbl" style="max-height:330px"><table class="t" id="lcDays"></table></div>
+        </div>
+        <div style="margin-top:12px"><h4 style="margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase" id="lcListTitle"></h4><div class="tbl" style="max-height:420px"><table class="t" id="lcList"></table></div></div>
       </div>
       <h2 class="sec" id="scopeTitle">Booking scope</h2>
       <div class="bar">
@@ -415,6 +425,7 @@ function applyTheme(t) {
   if (S.map) setBase();
   if (S.A) { renderMap(S.A); renderTrend(S.A); }
   if (S.day) renderDay();
+  if (S.lc) renderLC();
   if (S.osRows && S.view === 'os') renderOS();
 }
 const S = { token: null, name: '', role: '', dc: '', meta: null, store: {}, type: {}, laneHub: {}, flow: null, flowKey: '',
@@ -1644,7 +1655,81 @@ async function loadDay() {
     S.day = r;
     if (r.date && !$('fDay').value) $('fDay').value = r.date;
     renderDay();
+    loadLC();
   } catch (e) { showMsg(esc(e.message)); }
+}
+
+const LC_TYPE = { C: 'Reguler', H: 'Hub', O: 'Other DC', T: 'DC Hub', X: 'Other delivery' };
+const RANK_LABEL = [[8, 'Shipped'], [7, 'Loaded'], [6, 'Staged'], [5, 'Picked'], [4, 'Picking'], [3, 'Allocated'], [0, 'Not released']];
+function rankLabel(r) { return (RANK_LABEL.find((x) => r >= x[0]) || [0, '—'])[1]; }
+
+async function loadLC() {
+  try {
+    const r = await api('lc', { area: S.f.area });
+    S.lc = { asof: r.asof, from: r.from, to: r.to, rows: r.rows.map((a) => { const o = {}; r.cols.forEach((c, i) => { o[c] = a[i]; }); return o; }) };
+    if (!S.lcDay || S.lcDay < r.from || S.lcDay > r.to) S.lcDay = r.asof;
+    renderLC();
+  } catch (e) { showMsg(esc(e.message)); }
+}
+
+function lcState(L) {
+  const doneR = L.area === 'DK' ? 7 : 8;
+  return L.min_rank >= doneR ? 'done' : L.min_rank >= 7 ? 'loaded' : L.max_rank >= 4 ? 'proc' : 'wait';
+}
+
+function renderLC() {
+  const z = S.lc;
+  if (!z) return;
+  const allV = S.f.area === 'ALL', days = [];
+  for (let d = z.from; d <= z.to; d = addDays(d, 1)) days.push(d);
+  const by = {};
+  days.forEach((d) => { by[d] = { DK: [], LK: [] }; });
+  z.rows.forEach((L) => { if (by[L.date]) by[L.date][L.area === 'DK' ? 'DK' : 'LK'].push(L); });
+  const sum = (a, f) => a.reduce((x, o) => x + o[f], 0);
+  const dayAll = (d) => by[d].DK.concat(by[d].LK);
+  const today = dayAll(z.asof), tom = dayAll(addDays(z.asof, 1)), yest = dayAll(addDays(z.asof, -1));
+  const areaTxt = allV ? 'DK + LK' : S.f.area;
+  $('lcTitle').textContent = 'LC monitor · ' + areaTxt;
+  $('lcSub').textContent = 'LCs by their LC date (the date in the LC number), ' + dlabel(z.from) + ' → ' + dlabel(z.to) + '. Done = DK Loaded / LK Shipped Complete. Planner scope only (E-Commerce 3PL excluded). Click a day to see its LCs.';
+  const lk = (a) => fmt(a.length) + ' <small>LC</small>';
+  const sub = (a) => fmt(sum(a, 'cbm'), 1) + ' CBM · ' + fmt(sum(a, 'orders')) + ' orders' + (a.length ? ' · avg ' + fmt(sum(a, 'cbm') / a.length, 1) + ' CBM/LC' : '');
+  const split = (d) => allV ? ' · DK ' + by[d].DK.length + ' / LK ' + by[d].LK.length : '';
+  const notDone = today.filter((L) => lcState(L) !== 'done');
+  $('lcKpis').innerHTML = kpi('Yesterday ' + dlabel(addDays(z.asof, -1)), lk(yest), sub(yest) + split(addDays(z.asof, -1))) +
+    kpi('Today ' + dlabel(z.asof), lk(today), sub(today) + split(z.asof), 'yel') +
+    kpi('Today not done yet', lk(notDone), fmt(sum(notDone, 'cbm'), 1) + ' CBM still in the DC', notDone.length ? 'red' : '') +
+    kpi('Tomorrow ' + dlabel(addDays(z.asof, 1)), lk(tom), sub(tom) + split(addDays(z.asof, 1)));
+  if (S.charts.lc) S.charts.lc.destroy();
+  const ds = allV
+    ? [{ type: 'bar', label: 'DK LCs', data: days.map((d) => by[d].DK.length), backgroundColor: P().dk, stack: 's', yAxisID: 'y' }, { type: 'bar', label: 'LK LCs', data: days.map((d) => by[d].LK.length), backgroundColor: P().lk, stack: 's', yAxisID: 'y' }]
+    : [{ type: 'bar', label: S.f.area + ' LCs', data: days.map((d) => dayAll(d).length), backgroundColor: S.f.area === 'DK' ? P().dk : P().lk, yAxisID: 'y' }];
+  ds.push({ type: 'line', label: 'CBM', data: days.map((d) => Math.round(sum(dayAll(d), 'cbm'))), borderColor: '#f8d700', backgroundColor: '#f8d700', yAxisID: 'y2', tension: 0, pointRadius: 2 });
+  S.charts.lc = new Chart($('lcChart'), {
+    data: { labels: days.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: ds },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, onClick: (e, el) => { if (el.length) { S.lcDay = days[el[0].index]; renderLC(); } },
+      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { stacked: true, beginAtZero: true, title: { display: true, text: 'LCs' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'CBM' } } } }
+  });
+  const types = [...new Set(z.rows.map((L) => L.type))].sort();
+  $('lcDays').innerHTML = '<thead><tr><th>Day</th>' + (allV ? '<th class="n">DK</th><th class="n">LK</th>' : '') + '<th class="n">LCs</th>' + types.map((t) => '<th class="n lch" title="LC ' + esc(t) + ' = ' + esc(LC_TYPE[t] || 'unknown type') + '">' + esc(t) + '<small>' + esc(LC_TYPE[t] || 'LC ' + t) + '</small></th>').join('') + '<th class="n">Orders</th><th class="n">CBM</th><th class="n">CBM/LC</th><th class="n">Done</th></tr></thead><tbody>' +
+    days.slice().reverse().map((d) => { const a = dayAll(d), dn = a.filter((L) => lcState(L) === 'done').length;
+      return '<tr data-d="' + d + '" class="' + (d === S.lcDay ? 'sel' : '') + '"><td><b>' + WD[wdIdx(d)] + ' ' + dlabel(d) + '</b>' + (d === z.asof ? ' <span class="pill today">today</span>' : d > z.asof ? ' <span class="pill">planned</span>' : '') + '</td>' +
+        (allV ? '<td class="n">' + fmt(by[d].DK.length) + '</td><td class="n">' + fmt(by[d].LK.length) + '</td>' : '') + '<td class="n"><b>' + fmt(a.length) + '</b></td>' +
+        types.map((t) => { const n = a.filter((L) => L.type === t).length; return '<td class="n">' + (n ? fmt(n) : '<span class="muted">·</span>') + '</td>'; }).join('') +
+        '<td class="n">' + fmt(sum(a, 'orders')) + '</td><td class="n">' + fmt(sum(a, 'cbm'), 1) + '</td><td class="n">' + (a.length ? fmt(sum(a, 'cbm') / a.length, 1) : '·') + '</td><td class="n ' + (a.length && dn < a.length && d <= z.asof ? 'st-late' : '') + '">' + (a.length ? fmt(dn) + '/' + fmt(a.length) : '·') + '</td></tr>'; }).join('') + '</tbody>';
+  document.querySelectorAll('#lcDays tbody tr').forEach((tr) => tr.addEventListener('click', () => { S.lcDay = tr.dataset.d; renderLC(); }));
+  const sel = dayAll(S.lcDay).sort((a, b) => a.area.localeCompare(b.area) || a.type.localeCompare(b.type) || a.lc.localeCompare(b.lc));
+  $('lcListTitle').textContent = 'LCs on ' + WD[wdIdx(S.lcDay)] + ' ' + dlabel(S.lcDay) + ' · ' + sel.length + ' LC · ' + fmt(sum(sel, 'cbm'), 1) + ' CBM';
+  const stCls = { done: 'olf-ok', loaded: 'olf-ok', proc: 'olf-mid', wait: 'st-late' };
+  $('lcList').innerHTML = '<thead><tr><th>LC</th>' + (allV ? '<th>Area</th>' : '') + '<th>Type</th><th>Destinations</th><th class="n">Stops</th><th class="n">Orders</th><th class="n">CBM</th><th class="n">Cont 40ft</th><th>Status</th></tr></thead><tbody>' +
+    (sel.length ? sel.map((L) => { const st = lcState(L); const names = String(L.dests || '').split(' ').filter(Boolean).map((c) => (S.store[c] && S.store[c].name ? S.store[c].name.replace(/^ST HCIR\s+/, '') : c));
+      return '<tr class="flat"><td><b>' + esc(L.lc) + '</b></td>' + (allV ? '<td>' + L.area + '</td>' : '') + '<td>' + esc(L.type + ' · ' + (LC_TYPE[L.type] || '')) + '</td><td class="nm" title="' + esc(names.join(', ')) + '">' + esc(names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '')) + '</td><td class="n">' + fmt(L.stops) + '</td><td class="n">' + fmt(L.orders) + '</td><td class="n"><b>' + fmt(L.cbm, 2) + '</b></td><td class="n">' + fmt(L.cbm / bench(), 2) + '</td><td class="' + stCls[st] + '"><b>' + (st === 'done' ? 'Done' : L.min_rank === L.max_rank ? rankLabel(L.min_rank) : rankLabel(L.min_rank) + ' → ' + rankLabel(L.max_rank)) + '</b> <span class="muted">' + fmt(L.done) + '/' + fmt(L.orders) + ' loaded+</span></td></tr>'; }).join('')
+      : '<tr><td colspan="9" class="muted">No LC on this day.</td></tr>') + '</tbody>';
+}
+
+function exportLC() {
+  if (!S.lc) return;
+  csvDownload('lc_' + S.f.area + '_' + S.lc.from + '_' + S.lc.to + '.csv', ['lc_date', 'lc', 'area', 'type', 'type_name', 'stops', 'orders', 'cbm', 'status_from', 'status_to', 'orders_loaded_or_shipped', 'destinations'],
+    S.lc.rows.map((L) => [L.date, L.lc, L.area, L.type, LC_TYPE[L.type] || '', L.stops, L.orders, L.cbm, rankLabel(L.min_rank), rankLabel(L.max_rank), L.done, L.dests]));
 }
 
 function renderDay() {
@@ -1733,6 +1818,7 @@ $('mpCopy').addEventListener('click', mpCopy);
 $('mpSave').addEventListener('click', mpSave);
 $('pSave').addEventListener('click', savePlanCfg);
 $('pExport').addEventListener('click', exportPlan);
+$('lcExport').addEventListener('click', exportLC);
 $('dbBtn').addEventListener('click', syncDb);
 $('tExport').addEventListener('click', exportTrucks);
 $('osExport').addEventListener('click', exportList);
