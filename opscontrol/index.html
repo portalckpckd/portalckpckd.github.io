@@ -1722,14 +1722,14 @@ function renderLC() {
   const stCls = { done: 'olf-ok', loaded: 'olf-ok', proc: 'olf-mid', wait: 'st-late' };
   $('lcList').innerHTML = '<thead><tr><th>LC</th>' + (allV ? '<th>Area</th>' : '') + '<th>Type</th><th>Destinations</th><th class="n">Stops</th><th class="n">Orders</th><th class="n">CBM</th><th class="n">Cont 40ft</th><th>Status</th></tr></thead><tbody>' +
     (sel.length ? sel.map((L) => { const st = lcState(L); const names = String(L.dests || '').split(' ').filter(Boolean).map((c) => (S.store[c] && S.store[c].name ? S.store[c].name.replace(/^ST HCIR\s+/, '') : c));
-      return '<tr class="flat"><td><b>' + esc(L.lc) + '</b></td>' + (allV ? '<td>' + L.area + '</td>' : '') + '<td>' + esc(L.type + ' · ' + (LC_TYPE[L.type] || '')) + '</td><td class="nm" title="' + esc(names.join(', ')) + '">' + esc(names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '')) + '</td><td class="n">' + fmt(L.stops) + '</td><td class="n">' + fmt(L.orders) + '</td><td class="n"><b>' + fmt(L.cbm, 2) + '</b></td><td class="n">' + fmt(L.cbm / bench(), 2) + '</td><td class="' + stCls[st] + '"><b>' + (st === 'done' ? 'Done' : L.min_rank === L.max_rank ? rankLabel(L.min_rank) : rankLabel(L.min_rank) + ' → ' + rankLabel(L.max_rank)) + '</b> <span class="muted">' + fmt(L.done) + '/' + fmt(L.orders) + ' loaded+</span></td></tr>'; }).join('')
+      return '<tr class="flat"><td><b>' + esc(L.lc) + '</b>' + (L.mixed ? ' <span class="pill today" title="This LC has both DK and LK orders; it is counted once, under the area with most CBM">mixed ' + esc(L.mixed) + '</span>' : '') + '</td>' + (allV ? '<td>' + L.area + '</td>' : '') + '<td>' + esc(L.type + ' · ' + (LC_TYPE[L.type] || '')) + '</td><td class="nm" title="' + esc(names.join(', ')) + '">' + esc(names.slice(0, 3).join(', ') + (names.length > 3 ? ' …' : '')) + '</td><td class="n">' + fmt(L.stops) + '</td><td class="n">' + fmt(L.orders) + '</td><td class="n"><b>' + fmt(L.cbm, 2) + '</b></td><td class="n">' + fmt(L.cbm / bench(), 2) + '</td><td class="' + stCls[st] + '"><b>' + (st === 'done' ? 'Done' : L.min_rank === L.max_rank ? rankLabel(L.min_rank) : rankLabel(L.min_rank) + ' → ' + rankLabel(L.max_rank)) + '</b> <span class="muted">' + fmt(L.done) + '/' + fmt(L.orders) + ' loaded+</span></td></tr>'; }).join('')
       : '<tr><td colspan="9" class="muted">No LC on this day.</td></tr>') + '</tbody>';
 }
 
 function exportLC() {
   if (!S.lc) return;
-  csvDownload('lc_' + S.f.area + '_' + S.lc.from + '_' + S.lc.to + '.csv', ['lc_date', 'lc', 'area', 'type', 'type_name', 'stops', 'orders', 'cbm', 'status_from', 'status_to', 'orders_loaded_or_shipped', 'destinations'],
-    S.lc.rows.map((L) => [L.date, L.lc, L.area, L.type, LC_TYPE[L.type] || '', L.stops, L.orders, L.cbm, rankLabel(L.min_rank), rankLabel(L.max_rank), L.done, L.dests]));
+  csvDownload('lc_' + S.f.area + '_' + S.lc.from + '_' + S.lc.to + '.csv', ['lc_date', 'lc', 'area', 'type', 'type_name', 'stops', 'orders', 'cbm', 'status_from', 'status_to', 'orders_loaded_or_shipped', 'destinations', 'mixed_area_orders'],
+    S.lc.rows.map((L) => [L.date, L.lc, L.area, L.type, LC_TYPE[L.type] || '', L.stops, L.orders, L.cbm, rankLabel(L.min_rank), rankLabel(L.max_rank), L.done, L.dests, L.mixed]));
 }
 
 function renderDay() {
