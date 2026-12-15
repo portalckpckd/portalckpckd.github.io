@@ -1709,12 +1709,10 @@ function renderLC() {
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, onClick: (e, el) => { if (el.length) { S.lcDay = days[el[0].index]; renderLC(); } },
       scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { stacked: true, beginAtZero: true, title: { display: true, text: 'LCs' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'CBM' } } } }
   });
-  const types = [...new Set(z.rows.map((L) => L.type))].sort();
-  $('lcDays').innerHTML = '<thead><tr><th>Day</th>' + (allV ? '<th class="n">DK</th><th class="n">LK</th>' : '') + '<th class="n">LCs</th>' + types.map((t) => '<th class="n lch" title="LC ' + esc(t) + ' = ' + esc(LC_TYPE[t] || 'unknown type') + '">' + esc(t) + '<small>' + esc(LC_TYPE[t] || 'LC ' + t) + '</small></th>').join('') + '<th class="n">Orders</th><th class="n">CBM</th><th class="n">CBM/LC</th><th class="n">Done</th></tr></thead><tbody>' +
+  $('lcDays').innerHTML = '<thead><tr><th>Day</th>' + (allV ? '<th class="n">DK</th><th class="n">LK</th>' : '') + '<th class="n">' + (allV ? 'Total LC' : 'LCs') + '</th><th class="n">Orders</th><th class="n">CBM</th><th class="n">CBM/LC</th><th class="n">Done</th></tr></thead><tbody>' +
     days.slice().reverse().map((d) => { const a = dayAll(d), dn = a.filter((L) => lcState(L) === 'done').length;
       return '<tr data-d="' + d + '" class="' + (d === S.lcDay ? 'sel' : '') + '"><td><b>' + WD[wdIdx(d)] + ' ' + dlabel(d) + '</b>' + (d === z.asof ? ' <span class="pill today">today</span>' : d > z.asof ? ' <span class="pill">planned</span>' : '') + '</td>' +
         (allV ? '<td class="n">' + fmt(by[d].DK.length) + '</td><td class="n">' + fmt(by[d].LK.length) + '</td>' : '') + '<td class="n"><b>' + fmt(a.length) + '</b></td>' +
-        types.map((t) => { const n = a.filter((L) => L.type === t).length; return '<td class="n">' + (n ? fmt(n) : '<span class="muted">·</span>') + '</td>'; }).join('') +
         '<td class="n">' + fmt(sum(a, 'orders')) + '</td><td class="n">' + fmt(sum(a, 'cbm'), 1) + '</td><td class="n">' + (a.length ? fmt(sum(a, 'cbm') / a.length, 1) : '·') + '</td><td class="n ' + (a.length && dn < a.length && d <= z.asof ? 'st-late' : '') + '">' + (a.length ? fmt(dn) + '/' + fmt(a.length) : '·') + '</td></tr>'; }).join('') + '</tbody>';
   document.querySelectorAll('#lcDays tbody tr').forEach((tr) => tr.addEventListener('click', () => { S.lcDay = tr.dataset.d; renderLC(); }));
   const sel = dayAll(S.lcDay).sort((a, b) => a.area.localeCompare(b.area) || a.type.localeCompare(b.type) || a.lc.localeCompare(b.lc));
