@@ -286,6 +286,13 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
       <div id="v-os" class="hidden">
         <div class="muted lead" id="osSub"></div>
         <div class="kpis" id="osKpis"></div>
+        <div class="card sec" style="margin-top:0;margin-bottom:12px">
+          <div class="maphead"><div class="grow"><h3>Daily in vs out</h3><div class="muted" id="ioSub"></div></div></div>
+          <div class="grid2">
+            <div class="chartbox"><canvas id="ioChart"></canvas></div>
+            <div class="tbl" style="max-height:330px"><table class="t" id="ioTbl"></table></div>
+          </div>
+        </div>
         <div class="grid2 sec2">
           <div class="card"><h3>Where outstanding orders are stuck</h3><div class="muted lead">Current WMS status split by SLA status. Owner = team that has to move it next.</div><div class="tbl"><table class="t" id="osStage"></table></div></div>
           <div class="card"><h3>Aging</h3><div class="muted lead">Days since interface (GR for Flow Thru), suspended days excluded.</div><div class="chartbox"><canvas id="osAgeChart"></canvas></div></div>
@@ -1173,6 +1180,7 @@ function renderOS() {
   html += '<tr class="grp"><td>Total</td><td></td>' + states.map((s) => '<td class="n">' + fmt(by(s).length) + '</td>').join('') + '<td class="n">' + fmt(NP.length) + '</td><td class="n">' + fmt(R.length - NP.length) + '</td><td class="n">' + fmt(R.length) + '</td><td class="n">' + fmt(sum(R, 'cbm'), 1) + '</td></tr></tbody>';
   $('osStage').innerHTML = html;
   renderAging(R);
+  renderIO();
   $('osMonth').innerHTML = '<thead><tr><th>Month interfaced</th><th class="n">Not planned orders</th><th class="n">Not planned CBM</th><th class="n">of which late</th><th class="n">In LC orders</th><th class="n">In LC CBM</th><th class="n">Total orders</th><th class="n">Total CBM</th></tr></thead><tbody>' +
     months.concat(R.some((o) => !o.month) ? [''] : []).map((m) => { const a = R.filter((o) => o.month === m), n = a.filter((o) => !o.planned), l = a.filter((o) => o.planned), nl = n.filter((o) => o.state === 'late');
       return '<tr class="flat"><td><b>' + esc(m || '(no date)') + '</b></td><td class="n ' + (n.length ? 'st-late' : '') + '">' + fmt(n.length) + '</td><td class="n">' + fmt(sum(n, 'cbm'), 1) + '</td><td class="n">' + (nl.length ? fmt(nl.length) : '·') + '</td><td class="n">' + fmt(l.length) + '</td><td class="n">' + fmt(sum(l, 'cbm'), 1) + '</td><td class="n"><b>' + fmt(a.length) + '</b></td><td class="n">' + fmt(sum(a, 'cbm'), 1) + '</td></tr>'; }).join('') + '</tbody>';
@@ -1180,6 +1188,25 @@ function renderOS() {
   renderPlan();
   renderOSList();
   renderOSTrend();
+}
+
+function renderIO() {
+  const f = (S.os && S.os.flow) || [], dk = S.f.area === 'DK';
+  const outL = dk ? 'Loaded (out)' : 'Shipped complete';
+  $('ioSub').textContent = dk
+    ? 'Interfaced = new orders by add date. Out = DK orders Loaded on the night before their request ship date (RSD 16 Dec → out 15 Dec). Open = interfaced but not yet out at the end of the day. Today is partial, up to the last import.'
+    : 'Interfaced = new orders by add date. Out = LK orders Shipped Complete (truck left the DC). Open = interfaced but not yet out at the end of the day. Today is partial, up to the last import.';
+  if (S.charts.io) S.charts.io.destroy();
+  S.charts.io = new Chart($('ioChart'), {
+    data: { labels: f.map((x) => WD[wdIdx(x.date)] + ' ' + dlabel(x.date)), datasets: [
+      { type: 'bar', label: 'Interfaced CBM', data: f.map((x) => x.in_c), backgroundColor: dk ? P().dk : P().lk, yAxisID: 'y', order: 2 },
+      { type: 'bar', label: outL + ' CBM', data: f.map((x) => x.out_c), backgroundColor: '#18a999', yAxisID: 'y', order: 2 },
+      { type: 'line', label: 'Open CBM (end of day)', data: f.map((x) => x.open_c), borderColor: '#f8d700', backgroundColor: '#f8d700', yAxisID: 'y2', tension: 0, pointRadius: 2, order: 1 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { beginAtZero: true, title: { display: true, text: 'CBM per day' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Open CBM' } } } }
+  });
+  const rows = f.slice().reverse();
+  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n">Interfaced</th><th class="n">CBM in</th><th class="n">' + (dk ? 'Loaded' : 'Shipped') + '</th><th class="n">CBM out</th><th class="n">Net CBM</th><th class="n">Open CBM</th></tr></thead><tbody>' +
+    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill">partial</span>' : '') + '</td><td class="n">' + fmt(x.in_o) + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n">' + fmt(x.out_o) + '</td><td class="n">' + fmt(x.out_c, 1) + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '+' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
 }
 
 function renderAging(R) {
@@ -1218,6 +1245,8 @@ function fleetFor(area, sea) {
   const all = (S.meta && S.meta.trucks) || [];
   let f = all.filter((t) => (area === 'DK' ? t.dk : t.lk) && (sea ? /laut|sea/i.test(t.mode) : !/laut|sea/i.test(t.mode)));
   if (!f.length) f = all.filter((t) => (area === 'DK' ? t.dk : t.lk));
+  const prime = all.find((t) => t.code === 'C40');
+  if (area === 'LK' && prime && !f.includes(prime)) f = f.concat([prime]);
   if (!f.length) f = [{ code: 'TRUCK', name: 'Truck', mode: '', cbm: cap(area) }];
   return f.slice().sort((a, b) => b.cbm - a.cbm);
 }
