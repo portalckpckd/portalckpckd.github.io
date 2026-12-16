@@ -1198,7 +1198,7 @@ function renderOS() {
   if ($('osStaleTab')) $('osStaleTab').classList.toggle('hidden', !stale.length);
   const npBy = (st) => NP.filter((o) => o.state === st);
   const card = (label, rows, cls, sub) => kpi(label, fmt(rows.length) + ' <small>orders</small>', fmt(sum(rows, 'cbm'), 1) + ' CBM' + (sub ? ' · ' + sub : ''), cls);
-  $('osKpis').innerHTML = card('Not yet planned', NP, 'red', 'no LC yet') +
+  $('osKpis').innerHTML = card('Open (not out yet)', R, '', fmt(NP.length) + ' no LC · ' + fmt(R.length - NP.length) + ' in LC') + card('Not yet planned', NP, 'red', 'no LC yet') +
     card('Not planned · late', npBy('late'), 'red', 'oldest ' + fmt(Math.max(0, ...npBy('late').map((o) => o.daysLate))) + ' days') +
     card('Not planned · due today', npBy('today'), 'yel') + card('Not planned · due tomorrow', npBy('tmrw'), '') +
     card('Already in LC', R.filter((o) => o.planned), '', 'not shipped yet') + card('Suspended', by('susp'), '', 'SLA paused');
@@ -1455,14 +1455,14 @@ function renderPlan() {
   const risk = P1.pool.filter((o) => o.planLate || missSet.has(o) || o.state === 'late').map((o) => Object.assign(o, { riskWhy: missSet.has(o) ? 'Not placed' : o.state === 'late' ? 'Already late' : 'Pushed past deadline' }));
   S.risk = risk;
   const planned = P1.days.reduce((x, d) => ({ o: x.o + d.orders, c: x.c + d.cbm, k: x.k + d.cases, f: x.f + d.fxC, s: x.s + d.stC }), { o: 0, c: 0, k: 0, f: 0, s: 0 });
-  const outC = P1.pool.reduce((x, o) => x + o.cbm, 0);
+  const outC = P1.pool.reduce((x, o) => x + o.cbm, 0), parkC = P1.parked.reduce((x, o) => x + o.cbm, 0), missC = P1.miss.reduce((x, o) => x + o.cbm, 0);
   const peak = P1.days.reduce((b, d) => (d.cbm > b.cbm ? d : b), P1.days[0] || { cbm: 0, cases: 0, date: S.os.asof });
   const hot = P1.days.reduce((b, d) => (util(d) > util(b) ? d : b), P1.days[0] || d0);
   const sp = ['Front load', 'Even', 'Back load'][c.split];
   $('planSub').textContent = '';
   $('planKpis').innerHTML =
-    kpi('Outstanding (no LC)', fmt(P1.pool.length) + ' <small>orders</small>', fmt(outC, 1) + ' CBM · ' + fmt(outC * S.cpc) + ' case IDs') +
-    kpi('Planned', fmt(planned.c, 1) + ' <small>CBM</small>', 'customer ' + fmt(planned.f, 1) + ' · STO ' + fmt(planned.s, 1) + (laterC ? ' · ' + fmt(laterC, 1) + ' later (ship date after target)' : '')) +
+    kpi('Outstanding (no LC)', fmt(P1.pool.length + P1.parked.length) + ' <small>orders</small>', fmt(outC + parkC, 1) + ' CBM · ' + fmt((outC + parkC) * S.cpc) + ' case IDs' + (P1.parked.length ? ' · ' + fmt(parkC, 1) + ' CBM suspended, not planned' : '')) +
+    kpi('Planned', fmt(planned.c, 1) + ' <small>CBM</small>', 'customer ' + fmt(planned.f, 1) + ' · STO ' + fmt(planned.s, 1) + ' · later ' + fmt(laterC, 1) + ' (ship date after target)' + (missC ? ' · not placed ' + fmt(missC, 1) : '')) +
     '<div data-k="trucks"></div>' +
     kpi('SLA risk', pct(P1.pool.length ? risk.length / P1.pool.length : 0) + ' <small>of orders</small>', fmt(risk.length) + ' orders · ' + fmt(lateAtPlan) + ' pushed late · ' + fmt(P1.miss.length) + ' not placed · ' + fmt(already) + ' already late', risk.length ? 'red' : '');
   $('planDay').innerHTML = '<thead><tr><th>Day</th><th class="n">Customer CBM</th><th class="n">STO CBM</th><th class="n">Total CBM</th><th class="n">Case IDs</th><th class="n">Cont 40ft</th><th>Heat</th><th class="n">Pushed late</th></tr></thead><tbody>' +
@@ -1729,7 +1729,7 @@ async function loadLC() {
 }
 
 function lcState(L) {
-  const doneR = L.area === 'DK' ? 7 : 8;
+  const doneR = 7;
   return L.min_rank >= doneR ? 'done' : L.min_rank >= 7 ? 'loaded' : L.max_rank >= 4 ? 'proc' : 'wait';
 }
 
@@ -1746,7 +1746,7 @@ function renderLC() {
   const today = dayAll(z.asof), tom = dayAll(addDays(z.asof, 1)), yest = dayAll(addDays(z.asof, -1));
   const areaTxt = allV ? 'DK + LK' : S.f.area;
   $('lcTitle').textContent = 'LC monitor · ' + areaTxt;
-  $('lcSub').textContent = dlabel(z.from) + ' → ' + dlabel(z.to);
+  $('lcSub').textContent = dlabel(z.from) + ' → ' + dlabel(z.to) + (S.f.area === 'LK' ? '' : ' · DK LC date = delivery day, loaded the night before');
   const lk = (a) => fmt(a.length) + ' <small>LC</small>';
   const sub = (a) => fmt(sum(a, 'cbm'), 1) + ' CBM · ' + fmt(sum(a, 'orders')) + ' orders · ' + fmt(sum(a, 'caseid')) + ' case IDs';
   const split = (d) => allV ? ' · DK ' + by[d].DK.length + ' / LK ' + by[d].LK.length : '';
