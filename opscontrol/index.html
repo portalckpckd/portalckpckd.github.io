@@ -81,6 +81,9 @@ html[data-theme=dark] .pill.late{background:#3b1520;color:#ff8da1}
 html[data-theme=dark] .pill.susp{background:#2a2142;color:#c3a8ff}
 td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
+.sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+.t .io-out{background:rgba(24,169,153,.12);color:#0f7f73}
+html[data-theme=dark] .t .io-out{background:rgba(24,169,153,.16);color:#5fe0cf}
 .tmarks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-4px 0 8px;font-size:12.5px;color:var(--muted)}
 .tmarks b{color:var(--text)}
 .pill.up{background:#e3f4ea;color:#1b7a43}.pill.down{background:#fde4e9;color:#c4153a}
@@ -1305,8 +1308,8 @@ function renderIO() {
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { beginAtZero: true, title: { display: true, text: 'CBM per day' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Open CBM' } } } }
   });
   const rows = f.slice().reverse();
-  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n">Interfaced</th><th class="n">CBM in</th><th class="n">' + (dk ? 'Loaded' : allV ? 'Out' : 'Out (LC)') + '</th><th class="n">CBM out</th><th class="n">Net CBM</th><th class="n">Open CBM</th></tr></thead><tbody>' +
-    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill">partial</span>' : '') + '</td><td class="n">' + fmt(x.in_o) + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n">' + fmt(x.out_o) + '</td><td class="n">' + fmt(x.out_c, 1) + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '+' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
+  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + (dk ? P().dk : allV ? '#d99a00' : P().lk) + '"></span>CBM in</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Open CBM</th></tr></thead><tbody>' +
+    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill">partial</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b></td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
 }
 
 function renderAging(R) {
