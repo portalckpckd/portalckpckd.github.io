@@ -314,6 +314,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
         </div>
         <div class="card sec">
           <div class="maphead"><div class="grow"><h3>Capacity plan &amp; truck forecast</h3><div class="muted" id="planSub"></div></div>
+            <label class="inl">Plan from<select id="pStart"><option value="0">Today</option><option value="1" selected>Tomorrow</option><option value="2">+2 days</option><option value="3">+3 days</option></select></label>
             <label class="inl">DK clear in<input type="number" id="pDk" class="num" min="1" max="14"></label>
             <label class="inl">LK clear in<input type="number" id="pLk" class="num" min="1" max="14"></label>
             <span class="seg" id="pSplit"><button data-v="0">Front</button><button data-v="1" class="on">Even</button><button data-v="2">Back</button></span>
@@ -1156,6 +1157,7 @@ function prepOS(dk, lk) {
     const p = dk.plan;
     S.cpc = Number(p.CASE_PER_CBM) || 5;
     S.capMan = { DK: { orders: num0(p.PLAN_CAP_DK_ORDERS), cbm: num0(p.PLAN_CAP_DK_CBM) }, LK: { orders: num0(p.PLAN_CAP_LK_ORDERS), cbm: num0(p.PLAN_CAP_LK_CBM) } };
+    $('pStart').value = String(p.PLAN_START === undefined || p.PLAN_START === '' ? 1 : Number(p.PLAN_START));
     $('pDk').value = p.PLAN_DK_DAYS || 3;
     $('pLk').value = p.PLAN_LK_DAYS || 7;
     S.split = p.PLAN_SPLIT === undefined || p.PLAN_SPLIT === '' ? 1 : Number(p.PLAN_SPLIT);
@@ -1329,9 +1331,11 @@ function dayCap(date) {
   return out;
 }
 
+function planStart() { return addDays(S.os.asof, planCfg().start); }
+
 function planCfg() {
   const dk = Math.max(1, Math.min(14, Number($('pDk').value) || 3)), lk = Math.max(1, Math.min(14, Number($('pLk').value) || 7));
-  return { dk, lk, days: Math.max(dk, lk), split: S.split === undefined ? 1 : S.split, full: Math.min(1, Math.max(0.5, (Number($('pFull').value) || 85) / 100)) };
+  return { dk, lk, days: Math.max(dk, lk), start: Math.max(0, Number($('pStart').value) || 0), split: S.split === undefined ? 1 : S.split, full: Math.min(1, Math.max(0.5, (Number($('pFull').value) || 85) / 100)) };
 }
 
 const DAYMAP = { SENIN: 0, SELASA: 1, RABU: 2, KAMIS: 3, JUMAT: 4, JUMAAT: 4, SABTU: 5, MINGGU: 6 };
@@ -1345,7 +1349,7 @@ function contSet(v) {
 function contText(set) { return set ? [...set].sort().map((i) => HARI[i]).join(', ') : 'Every day'; }
 
 function buildPlan() {
-  const c = planCfg(), asof = S.os.asof, N = c.days;
+  const c = planCfg(), today = S.os.asof, asof = addDays(today, c.start), N = c.days;
   const dates = Array.from({ length: N }, (_, i) => addDays(asof, i));
   const lim = { DK: c.dk, LK: c.lk };
   const all = S.osAll;
@@ -1365,7 +1369,7 @@ function buildPlan() {
     if (rule === 'STO' || rule === 'Full truck') A.stC += o.cbm; else A.fxC += o.cbm;
     A.lanes[o.lane] = (A.lanes[o.lane] || 0) + o.cbm;
     if (rule === 'Full truck') A.ftLanes[o.lane] = true;
-    if (o.deadline && o.deadline >= asof && o.deadline < d.date) { o.planLate = true; A.late++; }
+    if (o.deadline && o.deadline >= today && o.deadline < d.date) { o.planLate = true; A.late++; }
     mpRoles().forEach((r) => { if (needs(o, r)) { const v = uval(o, r.unit); d.rl[r.role] += v; d.rlA[o.area][r.role] += v; } });
     load[i] += o.cases || 0;
   };
@@ -1445,7 +1449,7 @@ function renderPlan() {
   const P1 = planView(buildPlan(), S.f.area);
   S.plan = P1;
   const c = P1.c, capT = cap(S.f.area);
-  const d0 = P1.days[0] || { orders: 0, cbm: 0, lines: 0, cases: 0, fixO: 0, fixC: 0, fixL: 0, fixK: 0, rl: {}, cap: dayCap(S.os.asof) };
+  const d0 = P1.days[0] || { orders: 0, cbm: 0, lines: 0, cases: 0, fixO: 0, fixC: 0, fixL: 0, fixK: 0, rl: {}, cap: dayCap(planStart()) };
   const ld = (d, u) => (u === 'orders' ? d.orders + d.fixO : u === 'cbm' ? d.cbm + d.fixC : u === 'cases' ? d.cases + d.fixK : d.lines + d.fixL);
   const rt = (d, u) => (d.cap[u] && isFinite(d.cap[u]) ? ld(d, u) / d.cap[u] : 0);
   const util = (d) => Math.max(0, ...d.cap.roles.map((cr) => (cr.cap ? d.rl[cr.role] / cr.cap : (d.rl[cr.role] ? 9 : 0))));
@@ -1456,7 +1460,7 @@ function renderPlan() {
   S.risk = risk;
   const planned = P1.days.reduce((x, d) => ({ o: x.o + d.orders, c: x.c + d.cbm, k: x.k + d.cases, f: x.f + d.fxC, s: x.s + d.stC }), { o: 0, c: 0, k: 0, f: 0, s: 0 });
   const outC = P1.pool.reduce((x, o) => x + o.cbm, 0), parkC = P1.parked.reduce((x, o) => x + o.cbm, 0), missC = P1.miss.reduce((x, o) => x + o.cbm, 0);
-  const peak = P1.days.reduce((b, d) => (d.cbm > b.cbm ? d : b), P1.days[0] || { cbm: 0, cases: 0, date: S.os.asof });
+  const peak = P1.days.reduce((b, d) => (d.cbm > b.cbm ? d : b), P1.days[0] || { cbm: 0, cases: 0, date: planStart() });
   const hot = P1.days.reduce((b, d) => (util(d) > util(b) ? d : b), P1.days[0] || d0);
   const sp = ['Front load', 'Even', 'Back load'][c.split];
   $('planSub').textContent = '';
@@ -1530,7 +1534,7 @@ function renderHeat(P1, ld) {
 
 function renderMP() {
   const roles = (S.os.mp && S.os.mp.roles) || [], c = planCfg();
-  const days = []; for (let i = 0; i < c.days; i++) days.push(addDays(S.os.asof, i));
+  const days = []; for (let i = 0; i < c.days; i++) days.push(addDays(planStart(), i));
   $('mpSub').textContent = 'DC total (DK + LK) · heads per day';
   $('mpTbl').innerHTML = '<thead><tr><th>Role</th><th class="n">Rate / person / day</th>' + days.map((d) => '<th class="n">' + WD[wdIdx(d)] + ' ' + dlabel(d) + '</th>').join('') + '</tr></thead><tbody>' +
     roles.map((r) => '<tr class="flat"><td><b>' + esc(r.role) + '</b></td><td class="n muted">' + fmt(r.rate) + ' ' + UNIT[r.unit] + '</td>' + days.map((d) => { const h = mpHeads(d, r.role); return '<td class="n"><input type="number" min="0" data-d="' + d + '" data-r="' + esc(r.role) + '" value="' + (h === null ? '' : h) + '" class="' + (h === null ? '' : 'has') + '"></td>'; }).join('') + '</tr>').join('') +
@@ -1550,7 +1554,7 @@ function mpInput(e) {
 }
 
 function mpCopy() {
-  const roles = (S.os.mp && S.os.mp.roles) || [], c = planCfg(), d0 = S.os.asof;
+  const roles = (S.os.mp && S.os.mp.roles) || [], c = planCfg(), d0 = planStart();
   roles.forEach((r) => { const h = mpHeads(d0, r.role); for (let i = 1; i < c.days; i++) S.mpMap[addDays(d0, i) + '|' + r.role] = h === null ? '' : h; });
   S.mpDirty = true;
   renderMP(); renderPlan(); renderOSList();
@@ -1558,7 +1562,7 @@ function mpCopy() {
 
 async function mpSave() {
   const roles = (S.os.mp && S.os.mp.roles) || [], c = planCfg(), rows = [];
-  for (let i = 0; i < c.days; i++) { const d = addDays(S.os.asof, i); roles.forEach((r) => { const h = mpHeads(d, r.role); rows.push({ date: d, role: r.role, heads: h === null ? '' : h }); }); }
+  for (let i = 0; i < c.days; i++) { const d = addDays(planStart(), i); roles.forEach((r) => { const h = mpHeads(d, r.role); rows.push({ date: d, role: r.role, heads: h === null ? '' : h }); }); }
   $('mpSave').textContent = 'Saving…';
   try { await api('saveManpower', { area: 'ALL', rows }); S.mpDirty = false; $('mpSave').textContent = 'Saved'; }
   catch (e) { $('mpSave').textContent = 'Save manpower'; showMsg(esc(e.message)); return; }
@@ -1657,7 +1661,7 @@ function csvDownload(name, head, rows) {
 
 function exportPlan() {
   if (!S.plan) return;
-  const rows = S.plan.pool.filter((o) => o.plan && o.plan <= addDays(S.os.asof, S.plan.c.days - 1)).sort((a, b) => a.plan.localeCompare(b.plan) || a.lane.localeCompare(b.lane));
+  const rows = S.plan.pool.filter((o) => o.plan && o.plan <= addDays(planStart(), S.plan.c.days - 1)).sort((a, b) => a.plan.localeCompare(b.plan) || a.lane.localeCompare(b.lane));
   csvDownload('plan_' + S.f.area + '_' + S.os.asof + '.csv', ['plan_date', 'lane_or_city', 'destination', 'destination_name', 'orderkey', 'externorder', 'type', 'status', 'deadline', 'aging_days', 'lines', 'case_ids_est', 'cbm', 'after_deadline', 'rule'],
     rows.map((o) => [o.plan, o.lane, o.dest, o.destName, o.orderkey, o.externorder, o.type, o.status, o.deadline, o.aging, o.lines, o.cases, o.cbm, o.planLate ? 'YES' : '', o.rule]));
 }
@@ -1671,7 +1675,7 @@ function exportList() {
 async function savePlanCfg() {
   const a = S.f.area, c = planCfg();
   const o = {};
-  o.PLAN_DK_DAYS = c.dk; o.PLAN_LK_DAYS = c.lk; o.PLAN_SPLIT = c.split; o.PLAN_FULL_TRUCK = c.full;
+  o.PLAN_START = c.start; o.PLAN_DK_DAYS = c.dk; o.PLAN_LK_DAYS = c.lk; o.PLAN_SPLIT = c.split; o.PLAN_FULL_TRUCK = c.full;
   $('pSave').textContent = 'Saving…';
   try { await api('saveSettings', { settings: o }); $('pSave').textContent = 'Saved'; } catch (e) { $('pSave').textContent = 'Save plan'; showMsg(esc(e.message)); return; }
   setTimeout(() => { $('pSave').textContent = 'Save plan'; }, 1500);
@@ -1866,7 +1870,7 @@ $('fDay').addEventListener('change', (e) => { S.dayDate = e.target.value; loadDa
 $('vSwitch').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
 if ($('osTabs')) $('osTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.osTab = b.dataset.v; document.querySelectorAll('#osTabs button').forEach((x) => x.classList.toggle('on', x === b)); renderOSList(); });
 $('osDestQ').addEventListener('input', () => renderOSDest());
-['pDk', 'pLk', 'pFull'].forEach((id) => $(id).addEventListener('change', () => { if (S.osRows) { renderMP(); renderPlan(); renderOSList(); } }));
+['pStart', 'pDk', 'pLk', 'pFull'].forEach((id) => $(id).addEventListener('change', () => { if (S.osRows) { renderMP(); renderPlan(); renderOSList(); } }));
 $('pSplit').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.split = Number(b.dataset.v); document.querySelectorAll('#pSplit button').forEach((x) => x.classList.toggle('on', x === b)); if (S.osRows) { renderPlan(); renderOSList(); } });
 $('mpTbl').addEventListener('change', mpInput);
 $('mpCopy').addEventListener('click', mpCopy);
