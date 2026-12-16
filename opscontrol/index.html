@@ -953,14 +953,50 @@ function renderTrend(A) {
   $('trendSub').textContent = '';
   const arrow = (v) => (Math.round(v * 100) === 0 ? '■ 0%' : (v > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(v * 100)) + '%');
   const pill = (lab, v, ref) => (ref ? '<span class="pill ' + (v >= ref ? 'up' : 'down') + '">' + lab + ' ' + arrow((v - ref) / ref) + '</span>' : '');
-  $('trendMarks').innerHTML = marks.map((i) => {
+  $('trendMarks').innerHTML = '';
+  const rowsM = marks.map((i) => {
     const rin = showPrev && prevLine[i] > 0 ? prevLine[i] : i > 0 ? totals[i - 1] : 0, rout = i > 0 ? outs[i - 1] : 0;
-    return '<span class="tm"><b>' + (days[i] === todayJ ? 'Today' : 'Yesterday') + ' ' + WD[wdIdx(days[i])] + ' ' + dlabel(days[i]) + '</b> in ' + fmt(totals[i], dp()) + ' ' + pill('', totals[i], rin) + ' · out ' + fmt(outs[i], dp()) + ' ' + pill('', outs[i], rout) + '</span>';
-  }).join('');
-  const markPlugin = { id: 'ioMarks', beforeDatasetsDraw(ch) {
-    const ctx = ch.ctx, xs = ch.scales.x, ca = ch.chartArea, w = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) || 20;
-    marks.forEach((i) => { ctx.save(); ctx.fillStyle = dark ? 'rgba(248,215,0,.10)' : 'rgba(248,215,0,.18)'; ctx.fillRect(xs.getPixelForValue(i) - w / 2, ca.top, w, ca.bottom - ca.top); ctx.restore(); });
-  } };
+    return { i, lab: (days[i] === todayJ ? 'Today ' : 'Yesterday ') + WD[wdIdx(days[i])] + ' ' + dlabel(days[i]), vin: totals[i], rin, vout: outs[i], rout };
+  });
+  const markPlugin = { id: 'ioMarks',
+    beforeDatasetsDraw(ch) {
+      const ctx = ch.ctx, xs = ch.scales.x, ca = ch.chartArea, w = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) || 20;
+      marks.forEach((i) => { ctx.save(); ctx.fillStyle = dark ? 'rgba(248,215,0,.10)' : 'rgba(248,215,0,.18)'; ctx.fillRect(xs.getPixelForValue(i) - w / 2, ca.top, w, ca.bottom - ca.top); ctx.restore(); });
+    },
+    afterDraw(ch) {
+      if (!rowsM.length) return;
+      const ctx = ch.ctx, ca = ch.chartArea, xs = ch.scales.x;
+      const F = (wt) => wt + ' 12px Nunito Sans, sans-serif';
+      const txt = dark ? '#e8eef7' : '#13253d', mut = dark ? '#9fb0c7' : '#5d6b7e';
+      const segs = rowsM.map((r) => {
+        const sg = [[r.lab + '   ', F('800'), txt, null], ['In ' + fmt(r.vin, dp()) + ' ', F('600'), mut, null]];
+        if (r.rin) { const v = (r.vin - r.rin) / r.rin; sg.push([arrow(v), F('800'), null, v >= 0]); }
+        sg.push(['   Out ' + fmt(r.vout, dp()) + ' ', F('600'), mut, null]);
+        if (r.rout) { const v = (r.vout - r.rout) / r.rout; sg.push([arrow(v), F('800'), null, v >= 0]); }
+        return sg;
+      });
+      ctx.save();
+      const wid = (sg) => sg.reduce((x, s) => { ctx.font = s[1]; return x + ctx.measureText(s[0]).width + (s[3] !== null ? 10 : 0); }, 0);
+      const bw = Math.max(...segs.map(wid)) + 20, bh = segs.length * 22 + 12;
+      const ax = xs.getPixelForValue(marks[marks.length - 1]);
+      const bx = Math.max(ca.left + 4, Math.min(ca.right - bw - 4, ax - bw + 30)), by = ca.top + 4;
+      ctx.fillStyle = dark ? 'rgba(15,26,43,.94)' : 'rgba(255,255,255,.96)';
+      ctx.strokeStyle = dark ? 'rgba(248,215,0,.55)' : 'rgba(199,150,0,.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 8); else ctx.rect(bx, by, bw, bh); ctx.fill(); ctx.stroke();
+      segs.forEach((sg, k) => {
+        let x = bx + 10; const y = by + 17 + k * 22;
+        sg.forEach(([t, f, col, up]) => {
+          ctx.font = f; const tw = ctx.measureText(t).width;
+          if (up !== null) {
+            ctx.fillStyle = up ? (dark ? '#143323' : '#e3f4ea') : (dark ? '#3b1520' : '#fde4e9');
+            ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y - 9, tw + 10, 17, 8); else ctx.rect(x, y - 9, tw + 10, 17); ctx.fill();
+            ctx.fillStyle = up ? (dark ? '#7fe0a6' : '#1b7a43') : (dark ? '#ff8da1' : '#c4153a');
+            ctx.textBaseline = 'middle'; ctx.fillText(t, x + 5, y); x += tw + 10;
+          } else { ctx.fillStyle = col; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y); x += tw; }
+        });
+      });
+      ctx.restore();
+    } };
   if (S.charts.trend) S.charts.trend.destroy();
   S.charts.trend = new Chart($('trendChart'), {
     data: { labels: days.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: [
@@ -969,7 +1005,7 @@ function renderTrend(A) {
       ...groups.map((g, i) => ({ type: 'bar', label: g + ' in', data: days.map((d) => (by[d] || {})[g] || 0), backgroundColor: GC[g] || extra[i % extra.length], stack: 's' }))] },
     plugins: [markPlugin],
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y, dp()), footer: (it) => { const i = it[0].dataIndex, n = totals[i] - outs[i]; return 'In ' + fmt(totals[i], dp()) + ' · Out ' + fmt(outs[i], dp()) + ' · Net ' + (n > 0 ? '+' : '') + fmt(n, dp()); } } } },
-      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, beginAtZero: true, grace: '22%', title: { display: true, text: unit() } } } }
+      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, beginAtZero: true, suggestedMax: Math.max(1, ...totals, ...outs, ...(showPrev ? prevLine : [0])) * (rowsM.length ? 1.45 : 1.1), title: { display: true, text: unit() } } } }
   });
   const sum = [0, 0, 0, 0, 0, 0, 0], cnt = [0, 0, 0, 0, 0, 0, 0];
   days.forEach((d, i) => { sum[wdIdx(d)] += totals[i]; cnt[wdIdx(d)]++; });
