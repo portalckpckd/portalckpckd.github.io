@@ -83,6 +83,7 @@ td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
 .sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
 .t .io-out{background:rgba(24,169,153,.12);color:#0f7f73}
+.ioavg{display:flex;gap:14px;align-items:center;font-size:13px;margin-right:12px;white-space:nowrap}.ioavg b{font-size:15px}
 html[data-theme=dark] .t .io-out{background:rgba(24,169,153,.16);color:#5fe0cf}
 .tmarks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-4px 0 8px;font-size:12.5px;color:var(--muted)}
 .tmarks b{color:var(--text)}
@@ -304,7 +305,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
         <div class="muted lead" id="osSub"></div>
         <div class="kpis" id="osKpis"></div>
         <div class="card sec" style="margin-top:0;margin-bottom:12px">
-          <div class="maphead"><div class="grow"><h3>Daily in vs out</h3><div class="muted" id="ioSub"></div></div></div>
+          <div class="maphead"><div class="grow"><h3>Daily in vs out</h3><div class="muted" id="ioSub"></div></div><div class="ioavg" id="ioAvg"></div><span class="seg" id="ioAvgSeg"><button data-v="W" class="on">Weekly</button><button data-v="M">Monthly</button></span></div>
           <div class="grid2">
             <div class="chartbox"><canvas id="ioChart"></canvas></div>
             <div class="tbl" style="max-height:330px"><table class="t" id="ioTbl"></table></div>
@@ -1296,7 +1297,7 @@ function renderOS() {
 }
 
 function renderIO() {
-  const f = (S.os && S.os.flow) || [], dk = S.f.area === 'DK', allV = S.f.area === 'ALL';
+  const fAll = (S.os && S.os.flow) || [], f = fAll.slice(-21), dk = S.f.area === 'DK', allV = S.f.area === 'ALL';
   const outL = dk ? 'Loaded (out)' : allV ? 'Out' : 'Out by LC date';
   $('ioSub').textContent = dk ? 'Out = Loaded (night before RSD)' : allV ? 'Out = DK Loaded · LK by LC date' : 'Out = by LC date';
   if (S.charts.io) S.charts.io.destroy();
@@ -1310,6 +1311,17 @@ function renderIO() {
   const rows = f.slice().reverse();
   $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + (dk ? P().dk : allV ? '#d99a00' : P().lk) + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' +
     rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill">partial</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b></td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
+  renderIOAvg(fAll);
+}
+
+function renderIOAvg(fAll) {
+  const mode = S.ioAvg || 'W', n = mode === 'M' ? 30 : 7, dk = S.f.area === 'DK', allV = S.f.area === 'ALL';
+  document.querySelectorAll('#ioAvgSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === mode));
+  const past = fAll.slice(0, -1), nz = past.filter((x) => x.in_c > 0), thr = nz.length ? 0.05 * nz.reduce((t, x) => t + x.in_c, 0) / nz.length : 0;
+  const first = past.findIndex((x) => x.in_c > 0 && x.in_c >= thr);
+  const d = first < 0 ? [] : past.slice(first).slice(-n);
+  const ai = d.length ? d.reduce((t, x) => t + x.in_c, 0) / d.length : 0, ao = d.length ? d.reduce((t, x) => t + x.out_c, 0) / d.length : 0;
+  $('ioAvg').innerHTML = '<span class="muted">Avg/day · last ' + d.length + ' days</span><span><span class="sq" style="background:' + (dk ? P().dk : allV ? '#d99a00' : P().lk) + '"></span>Interface <b>' + fmt(ai, 1) + '</b></span><span><span class="sq" style="background:#18a999"></span>Out <b>' + fmt(ao, 1) + '</b></span>';
 }
 
 function renderAging(R) {
@@ -1938,6 +1950,8 @@ $('vSwitch').addEventListener('click', (e) => { const b = e.target.closest('butt
 if ($('osTabs')) $('osTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.osTab = b.dataset.v; document.querySelectorAll('#osTabs button').forEach((x) => x.classList.toggle('on', x === b)); renderOSList(); });
 $('osDestQ').addEventListener('input', () => renderOSDest());
 ['pStart', 'pDk', 'pLk', 'pFull'].forEach((id) => $(id).addEventListener('change', () => { if (S.osRows) { renderMP(); renderPlan(); renderOSList(); } }));
+$('ioAvgSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.ioAvg = b.dataset.v; try { localStorage.setItem('opsc_ioavg', S.ioAvg); } catch (x) {} if (S.os) renderIOAvg(S.os.flow || []); });
+try { S.ioAvg = localStorage.getItem('opsc_ioavg') || 'W'; } catch (x) { S.ioAvg = 'W'; }
 $('pSplit').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.split = Number(b.dataset.v); document.querySelectorAll('#pSplit button').forEach((x) => x.classList.toggle('on', x === b)); if (S.osRows) { renderPlan(); renderOSList(); } });
 $('mpTbl').addEventListener('change', mpInput);
 $('mpCopy').addEventListener('click', mpCopy);
