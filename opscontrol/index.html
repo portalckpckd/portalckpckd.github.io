@@ -83,7 +83,7 @@ td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
 .sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
 .t .io-out{background:rgba(24,169,153,.12);color:#0f7f73}
-table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}
+table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}#ioTbl td.io-out{white-space:nowrap}.io-tg{font-weight:600;opacity:.75;font-size:12px}
 html[data-theme=dark] table.t tbody tr.io-today td{background:rgba(248,215,0,.10)}
 table.t tbody tr.io-plan td{font-style:italic;border-bottom:2px dashed var(--line)}table.t tbody tr.io-plan td.io-out{background:repeating-linear-gradient(135deg,rgba(24,169,153,.10) 0 6px,rgba(24,169,153,.20) 6px 12px)}
 .ioavg{display:flex;gap:14px;align-items:center;font-size:13px;margin-right:12px;white-space:nowrap}.ioavg b{font-size:15px}
@@ -1244,7 +1244,8 @@ function mergeOS(d, l) {
   const tr = {};
   (d.trend || []).concat(l.trend || []).forEach((t) => { const k = String(t.at).slice(0, 16); const a = tr[k] || (tr[k] = { at: t.at, orders: 0, cbm: 0, late: 0, late_cbm: 0 }); a.orders += t.orders; a.cbm += t.cbm; a.late += t.late; a.late_cbm += t.late_cbm; });
   const nx = d.next || l.next ? { date: (d.next || l.next).date, out_o: ((d.next || {}).out_o || 0) + ((l.next || {}).out_o || 0), out_c: ((d.next || {}).out_c || 0) + ((l.next || {}).out_c || 0) } : null;
-  return Object.assign({}, d, { area: 'ALL', flow: fl, next: nx, trend: Object.values(tr).sort((a, b) => String(a.at).localeCompare(String(b.at))), last_import: d.last_import > l.last_import ? d.last_import : l.last_import });
+  const tg = d.target || l.target ? { date: (d.target || l.target).date, out_o: ((d.target || {}).out_o || 0) + ((l.target || {}).out_o || 0), out_c: ((d.target || {}).out_c || 0) + ((l.target || {}).out_c || 0) } : null;
+  return Object.assign({}, d, { area: 'ALL', flow: fl, next: nx, target: tg, trend: Object.values(tr).sort((a, b) => String(a.at).localeCompare(String(b.at))), last_import: d.last_import > l.last_import ? d.last_import : l.last_import });
 }
 
 function num0(v) { const n = Number(v); return isFinite(n) ? n : 0; }
@@ -1302,7 +1303,7 @@ function renderOS() {
 
 function renderIO() {
   const fAll = (S.os && S.os.flow) || [], f = fAll.slice(-21), dk = S.f.area === 'DK', allV = S.f.area === 'ALL';
-  const nx = S.os && S.os.next, inCol = dk ? P().dk : allV ? '#d99a00' : P().lk;
+  const nx = S.os && S.os.next, tg = S.os && S.os.target && S.os.target.date === (f[f.length - 1] || {}).date ? S.os.target : null, inCol = dk ? P().dk : allV ? '#d99a00' : P().lk;
   const outL = dk ? 'Loaded (out)' : allV ? 'Out' : 'Out by LC date';
   $('ioSub').textContent = '';
   const cf = nx ? f.concat([{ date: nx.date, in_c: null, out_c: null, open_c: null, plan: nx.out_c }]) : f;
@@ -1320,8 +1321,8 @@ function renderIO() {
   });
   const rows = f.slice().reverse();
   const nxRow = nx ? '<tr class="flat io-plan"><td><b>' + WD[wdIdx(nx.date)] + ' ' + dlabel(nx.date) + '</b> <span class="pill">Plan</span></td><td class="n muted">·</td><td class="n io-out"><b>' + fmt(nx.out_c, 1) + '</b></td><td class="n muted">·</td><td class="n muted">·</td></tr>' : '';
-  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' + nxRow +
-    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today progress</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b></td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
+  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out' + (tg ? ' <span class="io-tg">/ target</span>' : '') + '</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' + nxRow +
+    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today progress</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b>' + (i === 0 && tg ? '<span class="io-tg"> / ' + fmt(tg.out_c, 1) + (tg.out_c ? ' · ' + Math.round(100 * x.out_c / tg.out_c) + '%' : '') + '</span>' : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
   renderIOAvg(fAll);
 }
 
