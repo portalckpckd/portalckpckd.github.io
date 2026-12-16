@@ -1308,7 +1308,7 @@ function renderIO() {
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { beginAtZero: true, title: { display: true, text: 'CBM per day' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding CBM' } } } }
   });
   const rows = f.slice().reverse();
-  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + (dk ? P().dk : allV ? '#d99a00' : P().lk) + '"></span>CBM in</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' +
+  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + (dk ? P().dk : allV ? '#d99a00' : P().lk) + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' +
     rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill">partial</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b></td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
 }
 
