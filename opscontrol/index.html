@@ -948,7 +948,7 @@ function renderTrend(A) {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const outC = dark ? '#9887ef' : '#6a4ce2';
   const todayJ = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
-  const marks = [addDays(todayJ, -1), todayJ].map((d) => days.indexOf(d)).filter((i) => i >= 0);
+  const marks = [todayJ].map((d) => days.indexOf(d)).filter((i) => i >= 0);
   $('trendTitle').textContent = 'Daily ' + unit() + ' in vs out' + (S.sel ? ' · ' + (S.sel.label || S.sel.key) : '');
   $('trendSub').textContent = '';
   const arrow = (v) => (Math.round(v * 100) === 0 ? '■ 0%' : (v > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(v * 100)) + '%');
