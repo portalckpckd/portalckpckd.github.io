@@ -81,6 +81,10 @@ html[data-theme=dark] .pill.late{background:#3b1520;color:#ff8da1}
 html[data-theme=dark] .pill.susp{background:#2a2142;color:#c3a8ff}
 td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
+.tmarks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-4px 0 8px;font-size:12.5px;color:var(--muted)}
+.tmarks b{color:var(--text)}
+.pill.up{background:#e3f4ea;color:#1b7a43}.pill.down{background:#fde4e9;color:#c4153a}
+html[data-theme=dark] .pill.up{background:#143323;color:#7fe0a6}html[data-theme=dark] .pill.down{background:#3b1520;color:#ff8da1}
 th.lch small{display:block;font-size:10.5px;font-weight:600;text-transform:none;opacity:.8;white-space:nowrap}
 td.cd{background:rgba(2,56,118,.06)}
 #heatTbl td.cell span{display:block;margin-top:2px}
@@ -283,7 +287,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
       <div class="lower">
         <div class="card">
           <h3 id="trendTitle">Daily volume</h3>
-          <div class="muted lead" id="trendSub"></div>
+          <div class="muted lead" id="trendSub"></div><div id="trendMarks" class="tmarks"></div>
           <div class="chartbox"><canvas id="trendChart"></canvas></div>
         </div>
         <div class="card">
@@ -568,13 +572,19 @@ function cap(area) { return area === 'LK' ? S.meta.settings.TRUCK_LK_CBM : S.met
 function aggregate() {
   const d = S.flow.dict, basis = S.f.basis === 'OUT' ? 1 : 0, pr = prevRange();
   const okType = d.type.map(typeIn);
-  const cur = {}, prev = {}, daily = {}, dailyPrev = {};
+  const cur = {}, prev = {}, daily = {}, dailyPrev = {}, io = [{}, {}];
   const blank = () => ({ orders: 0, lines: 0, cbm: 0, trucks: 0, DK: 0, LK: 0 });
   S.flow.rows.forEach((r) => {
-    if (r[1] !== basis || !okType[r[3]]) return;
+    if (!okType[r[3]]) return;
     const area = d.area[r[4]];
     if (S.f.area !== 'ALL' && area !== S.f.area) return;
     const date = d.date[r[0]], dest = d.dest[r[2]];
+    if (date >= S.f.from && date <= S.f.to) {
+      const grp0 = (S.type[d.type[r[3]]] || { group: 'Other' }).group, kk = date + '|' + dest + '|' + area + '|' + grp0, m = io[r[1]];
+      const z = m[kk] || (m[kk] = Object.assign(blank(), { date, dest, area, grp: grp0 }));
+      z.orders += r[5]; z.lines += r[6]; z.cbm += r[7]; z.trucks += r[7] / cap(area);
+    }
+    if (r[1] !== basis) return;
     const inCur = date >= S.f.from && date <= S.f.to, inPrev = date >= pr.from && date <= pr.to;
     if (!inCur && !inPrev) return;
     const t = r[7] / cap(area);
@@ -588,7 +598,7 @@ function aggregate() {
     const b = dd[dk] || (dd[dk] = Object.assign(blank(), { date, dest, area, grp }));
     b.orders += r[5]; b.lines += r[6]; b.cbm += r[7]; b.trucks += t;
   });
-  return { cur: Object.values(cur), prev: Object.values(prev), daily: Object.values(daily), dailyPrev: Object.values(dailyPrev), days: pr.days };
+  return { cur: Object.values(cur), prev: Object.values(prev), daily: Object.values(daily), dailyPrev: Object.values(dailyPrev), dailyIn: Object.values(io[0]), dailyOut: Object.values(io[1]), days: pr.days };
 }
 
 function keyOf(row, kind) {
@@ -924,42 +934,42 @@ function renderTrend(A) {
   const days = [];
   for (let d = S.f.from; d <= S.f.to; d = addDays(d, 1)) days.push(d);
   const pr = prevRange();
-  const by = {}, byP = {}, gTot = {};
-  A.daily.filter(inSel).forEach((r) => { const b = by[r.date] || (by[r.date] = {}); b[r.grp] = (b[r.grp] || 0) + M(r); gTot[r.grp] = (gTot[r.grp] || 0) + M(r); });
-  A.dailyPrev.filter(inSel).forEach((r) => { byP[r.date] = (byP[r.date] || 0) + M(r); });
+  const by = {}, byP = {}, gTot = {}, outBy = {};
+  A.dailyIn.filter(inSel).forEach((r) => { const b = by[r.date] || (by[r.date] = {}); b[r.grp] = (b[r.grp] || 0) + M(r); gTot[r.grp] = (gTot[r.grp] || 0) + M(r); });
+  A.dailyOut.filter(inSel).forEach((r) => { outBy[r.date] = (outBy[r.date] || 0) + M(r); });
+  if (S.f.basis !== 'OUT') A.dailyPrev.filter(inSel).forEach((r) => { byP[r.date] = (byP[r.date] || 0) + M(r); });
   const groups = Object.keys(gTot).filter((g) => gTot[g] > 0).sort((a, b) => gTot[b] - gTot[a]);
   const GC = { 'Customer': P().dk, 'STO': P().lk, 'Flow Thru': '#f8d700', 'E-Commerce': '#18a999', 'E-Commerce 3PL': '#8e6bd8', 'Other': '#9aa3ad' };
   const extra = ['#e07b00', '#5bc0de', '#c2185b'];
   const totals = days.map((d) => groups.reduce((x, g) => x + ((by[d] || {})[g] || 0), 0));
+  const outs = days.map((d) => outBy[d] || 0);
   const prevLine = days.map((d, i) => byP[addDays(pr.from, i)] || 0);
-  const showPrev = prevOk();
-  $('trendTitle').textContent = 'Daily ' + unit() + (S.sel ? ' · ' + (S.sel.label || S.sel.key) : '');
+  const showPrev = prevOk() && S.f.basis !== 'OUT';
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const outC = dark ? '#9887ef' : '#6a4ce2';
   const todayJ = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
   const marks = [addDays(todayJ, -1), todayJ].map((d) => days.indexOf(d)).filter((i) => i >= 0);
-  const refOf = (i) => (showPrev && prevLine[i] > 0 ? prevLine[i] : i > 0 ? totals[i - 1] : 0);
-  $('trendSub').textContent = (showPrev ? 'Dashed = previous period · ' : '') + (marks.length ? '% = vs ' + (showPrev ? 'previous period' : 'day before') + ' · today is partial' : '');
-  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const markPlugin = { id: 'pctMarks', afterDatasetsDraw(ch) {
-    const ctx = ch.ctx, xs = ch.scales.x, ys = ch.scales.y;
-    marks.forEach((i) => {
-      const ref = refOf(i); if (!ref) return;
-      const ch1 = (totals[i] - ref) / ref, txt = (Math.round(ch1 * 100) === 0 ? '■ 0%' : (ch1 > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(ch1 * 100)) + '%');
-      const x = xs.getPixelForValue(i), y = ys.getPixelForValue(Math.max(totals[i], showPrev ? prevLine[i] : 0)) - 10;
-      ctx.save(); ctx.font = '800 12px Nunito Sans, sans-serif'; const w = ctx.measureText(txt).width + 12;
-      ctx.fillStyle = ch1 >= 0 ? (dark ? '#143323' : '#e3f4ea') : (dark ? '#3b1520' : '#fde4e9');
-      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - 16, w, 18, 9); else ctx.rect(x - w / 2, y - 16, w, 18); ctx.fill();
-      ctx.fillStyle = ch1 >= 0 ? (dark ? '#7fe0a6' : '#1b7a43') : (dark ? '#ff8da1' : '#c4153a');
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y - 7); ctx.restore();
-    });
+  $('trendTitle').textContent = 'Daily ' + unit() + ' in vs out' + (S.sel ? ' · ' + (S.sel.label || S.sel.key) : '');
+  $('trendSub').textContent = '';
+  const arrow = (v) => (Math.round(v * 100) === 0 ? '■ 0%' : (v > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(v * 100)) + '%');
+  const pill = (lab, v, ref) => (ref ? '<span class="pill ' + (v >= ref ? 'up' : 'down') + '">' + lab + ' ' + arrow((v - ref) / ref) + '</span>' : '');
+  $('trendMarks').innerHTML = marks.map((i) => {
+    const rin = showPrev && prevLine[i] > 0 ? prevLine[i] : i > 0 ? totals[i - 1] : 0, rout = i > 0 ? outs[i - 1] : 0;
+    return '<span class="tm"><b>' + (days[i] === todayJ ? 'Today' : 'Yesterday') + ' ' + WD[wdIdx(days[i])] + ' ' + dlabel(days[i]) + '</b> in ' + fmt(totals[i], dp()) + ' ' + pill('', totals[i], rin) + ' · out ' + fmt(outs[i], dp()) + ' ' + pill('', outs[i], rout) + '</span>';
+  }).join('');
+  const markPlugin = { id: 'ioMarks', beforeDatasetsDraw(ch) {
+    const ctx = ch.ctx, xs = ch.scales.x, ca = ch.chartArea, w = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) || 20;
+    marks.forEach((i) => { ctx.save(); ctx.fillStyle = dark ? 'rgba(248,215,0,.10)' : 'rgba(248,215,0,.18)'; ctx.fillRect(xs.getPixelForValue(i) - w / 2, ca.top, w, ca.bottom - ca.top); ctx.restore(); });
   } };
   if (S.charts.trend) S.charts.trend.destroy();
   S.charts.trend = new Chart($('trendChart'), {
     data: { labels: days.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: [
-      ...groups.map((g, i) => ({ type: 'bar', label: g, data: days.map((d) => (by[d] || {})[g] || 0), backgroundColor: GC[g] || extra[i % extra.length], stack: 's' })),
-      ...(showPrev ? [{ type: 'line', label: 'Previous period (total)', data: prevLine, borderColor: dark ? 'rgba(255,255,255,.9)' : '#1d2b3a', backgroundColor: dark ? '#ffffff' : '#1d2b3a', borderDash: [7, 4], pointRadius: 2.5, pointHoverRadius: 4, borderWidth: 2.5, tension: 0, order: -1 }] : [])] },
+      { type: 'line', label: 'Out', data: outs, borderColor: outC, backgroundColor: outC, borderWidth: 2.5, pointRadius: 3, pointHoverRadius: 5, tension: 0, order: -2 },
+      ...(showPrev ? [{ type: 'line', label: 'Previous period in', data: prevLine, borderColor: dark ? 'rgba(255,255,255,.85)' : '#1d2b3a', backgroundColor: dark ? '#ffffff' : '#1d2b3a', borderDash: [7, 4], pointRadius: 2, borderWidth: 2.5, tension: 0, order: -1 }] : []),
+      ...groups.map((g, i) => ({ type: 'bar', label: g + ' in', data: days.map((d) => (by[d] || {})[g] || 0), backgroundColor: GC[g] || extra[i % extra.length], stack: 's' }))] },
     plugins: [markPlugin],
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y, dp()), footer: (it) => 'Total: ' + fmt(totals[it[0].dataIndex], dp()) } } },
-      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, grace: '12%', title: { display: true, text: unit() } } } }
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y, dp()), footer: (it) => { const i = it[0].dataIndex, n = totals[i] - outs[i]; return 'In ' + fmt(totals[i], dp()) + ' · Out ' + fmt(outs[i], dp()) + ' · Net ' + (n > 0 ? '+' : '') + fmt(n, dp()); } } } },
+      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, beginAtZero: true, grace: '22%', title: { display: true, text: unit() } } } }
   });
   const sum = [0, 0, 0, 0, 0, 0, 0], cnt = [0, 0, 0, 0, 0, 0, 0];
   days.forEach((d, i) => { sum[wdIdx(d)] += totals[i]; cnt[wdIdx(d)]++; });
