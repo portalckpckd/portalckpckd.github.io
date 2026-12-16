@@ -75,7 +75,7 @@ html[data-theme=dark] input[type=number],html[data-theme=dark] input[type=text]{
 html[data-theme=dark] .st-today{color:#ffc04d}
 .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:800;background:var(--soft);color:var(--muted)}
 .pill.late{background:#fde4e9;color:var(--red)}
-.pill.today{background:var(--warn);color:var(--warnT)}
+.pill.today,.pill.tdy{background:var(--warn);color:var(--warnT)}
 .pill.susp{background:#ece4fb;color:#6b3fc4}
 html[data-theme=dark] .pill.late{background:#3b1520;color:#ff8da1}
 html[data-theme=dark] .pill.susp{background:#2a2142;color:#c3a8ff}
@@ -83,6 +83,9 @@ td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
 .sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
 .t .io-out{background:rgba(24,169,153,.12);color:#0f7f73}
+table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}
+html[data-theme=dark] table.t tbody tr.io-today td{background:rgba(248,215,0,.10)}
+table.t tbody tr.io-plan td{font-style:italic;border-bottom:2px dashed var(--line)}table.t tbody tr.io-plan td.io-out{background:repeating-linear-gradient(135deg,rgba(24,169,153,.10) 0 6px,rgba(24,169,153,.20) 6px 12px)}
 .ioavg{display:flex;gap:14px;align-items:center;font-size:13px;margin-right:12px;white-space:nowrap}.ioavg b{font-size:15px}
 html[data-theme=dark] .t .io-out{background:rgba(24,169,153,.16);color:#5fe0cf}
 .tmarks{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-4px 0 8px;font-size:12.5px;color:var(--muted)}
@@ -1240,7 +1243,8 @@ function mergeOS(d, l) {
   const fl = (d.flow || []).map((x, i) => { const y = (l.flow || [])[i] || {}; const o = { date: x.date }; ['in_o', 'in_c', 'out_o', 'out_c', 'open_o', 'open_c'].forEach((k) => { o[k] = (x[k] || 0) + (y[k] || 0); }); return o; });
   const tr = {};
   (d.trend || []).concat(l.trend || []).forEach((t) => { const k = String(t.at).slice(0, 16); const a = tr[k] || (tr[k] = { at: t.at, orders: 0, cbm: 0, late: 0, late_cbm: 0 }); a.orders += t.orders; a.cbm += t.cbm; a.late += t.late; a.late_cbm += t.late_cbm; });
-  return Object.assign({}, d, { area: 'ALL', flow: fl, trend: Object.values(tr).sort((a, b) => String(a.at).localeCompare(String(b.at))), last_import: d.last_import > l.last_import ? d.last_import : l.last_import });
+  const nx = d.next || l.next ? { date: (d.next || l.next).date, out_o: ((d.next || {}).out_o || 0) + ((l.next || {}).out_o || 0), out_c: ((d.next || {}).out_c || 0) + ((l.next || {}).out_c || 0) } : null;
+  return Object.assign({}, d, { area: 'ALL', flow: fl, next: nx, trend: Object.values(tr).sort((a, b) => String(a.at).localeCompare(String(b.at))), last_import: d.last_import > l.last_import ? d.last_import : l.last_import });
 }
 
 function num0(v) { const n = Number(v); return isFinite(n) ? n : 0; }
@@ -1268,10 +1272,10 @@ function renderOS() {
   if ($('osStaleTab')) $('osStaleTab').classList.toggle('hidden', !stale.length);
   const npBy = (st) => NP.filter((o) => o.state === st);
   const card = (label, rows, cls, sub) => kpi(label, fmt(rows.length) + ' <small>orders</small>', fmt(sum(rows, 'cbm'), 1) + ' CBM' + (sub ? ' · ' + sub : ''), cls);
-  $('osKpis').innerHTML = card('Open (not out yet)', R, '', fmt(NP.length) + ' no LC · ' + fmt(R.length - NP.length) + ' in LC') + card('Not yet planned', NP, 'red', 'no LC yet') +
+  $('osKpis').innerHTML = card('Open (not out yet)', R, '', fmt(NP.length) + ' no LC · ' + fmt(R.length - NP.length) + ' in LC') + card('Not yet planned', NP, 'red') +
     card('Not planned · late', npBy('late'), 'red', 'oldest ' + fmt(Math.max(0, ...npBy('late').map((o) => o.daysLate))) + ' days') +
-    card('Not planned · due today', npBy('today'), 'yel') + card('Not planned · due tomorrow', npBy('tmrw'), '') +
-    card('Already in LC', R.filter((o) => o.planned), '', 'not shipped yet') + card('Suspended', by('susp'), '', 'SLA paused');
+    card('Not planned · due today', npBy('today'), 'yel') +
+    card('Already in LC', R.filter((o) => o.planned), '') + card('Suspended', by('susp'), '');
   const states = ['late', 'today', 'tmrw', 'later', 'susp'];
   const lbl = { ci: 'Created internally', ns: 'Not started (pending)', ai: 'Allocation issue', al: 'Allocated', rp: 'Released / picking', pc: 'Picked complete', st: 'Staged', ld: 'Loaded (not shipped)', other: 'Other' };
   let html = '<thead><tr><th>Status</th><th>Owner</th>' + states.map((s) => '<th class="n">' + STATE_LABEL[s] + '</th>').join('') + '<th class="n">No LC</th><th class="n">In LC</th><th class="n">Orders</th><th class="n">CBM</th></tr></thead><tbody>';
@@ -1298,19 +1302,26 @@ function renderOS() {
 
 function renderIO() {
   const fAll = (S.os && S.os.flow) || [], f = fAll.slice(-21), dk = S.f.area === 'DK', allV = S.f.area === 'ALL';
+  const nx = S.os && S.os.next, inCol = dk ? P().dk : allV ? '#d99a00' : P().lk;
   const outL = dk ? 'Loaded (out)' : allV ? 'Out' : 'Out by LC date';
-  $('ioSub').textContent = dk ? 'Out = Loaded (night before RSD)' : allV ? 'Out = DK Loaded · LK by LC date' : 'Out = by LC date';
+  $('ioSub').textContent = '';
+  const cf = nx ? f.concat([{ date: nx.date, in_c: null, out_c: null, open_c: null, plan: nx.out_c }]) : f;
+  const ti = f.length - 1, dark = document.documentElement.dataset.theme === 'dark';
+  const todayMark = { id: 'ioToday', beforeDatasetsDraw(c) { const xs = c.scales.x, ca = c.chartArea; if (ti < 0) return; const w = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) || 20; const ctx = c.ctx; ctx.save(); ctx.fillStyle = dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.22)'; ctx.fillRect(xs.getPixelForValue(ti) - w / 2, ca.top, w, ca.bottom - ca.top); ctx.restore(); } };
   if (S.charts.io) S.charts.io.destroy();
   S.charts.io = new Chart($('ioChart'), {
-    data: { labels: f.map((x) => WD[wdIdx(x.date)] + ' ' + dlabel(x.date)), datasets: [
-      { type: 'bar', label: 'Interfaced CBM', data: f.map((x) => x.in_c), backgroundColor: dk ? P().dk : allV ? '#d99a00' : P().lk, yAxisID: 'y', order: 2 },
-      { type: 'bar', label: outL + ' CBM', data: f.map((x) => x.out_c), backgroundColor: '#18a999', yAxisID: 'y', order: 2 },
-      { type: 'line', label: 'Outstanding CBM (end of day)', data: f.map((x) => x.open_c), borderColor: '#f8d700', backgroundColor: '#f8d700', yAxisID: 'y2', tension: 0, pointRadius: 2, order: 1 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { beginAtZero: true, title: { display: true, text: 'CBM per day' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding CBM' } } } }
+    data: { labels: cf.map((x) => WD[wdIdx(x.date)] + ' ' + dlabel(x.date)), datasets: [
+      { type: 'bar', label: 'Interfaced CBM', data: cf.map((x) => x.in_c), backgroundColor: inCol, yAxisID: 'y', order: 2, stack: 'i' },
+      { type: 'bar', label: outL + ' CBM', data: cf.map((x) => x.out_c), backgroundColor: '#18a999', yAxisID: 'y', order: 2, stack: 'o' },
+      { type: 'bar', label: 'Planned out (LC)', data: cf.map((x) => x.plan === undefined ? null : x.plan), backgroundColor: 'rgba(24,169,153,.28)', borderColor: '#18a999', borderWidth: 1.5, borderDash: [4, 3], yAxisID: 'y', order: 2, stack: 'o' },
+      { type: 'line', label: 'Outstanding CBM (end of day)', data: cf.map((x) => x.open_c), borderColor: '#f8d700', backgroundColor: '#f8d700', yAxisID: 'y2', tension: 0, pointRadius: 2, order: 1 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { filter: (l) => nx || l.text !== 'Planned out (LC)' } } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 11 } }, y: { beginAtZero: true, title: { display: true, text: 'CBM per day' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding CBM' } } } },
+    plugins: [todayMark]
   });
   const rows = f.slice().reverse();
-  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + (dk ? P().dk : allV ? '#d99a00' : P().lk) + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' +
-    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill">partial</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b></td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
+  const nxRow = nx ? '<tr class="flat io-plan"><td><b>' + WD[wdIdx(nx.date)] + ' ' + dlabel(nx.date) + '</b> <span class="pill">Plan</span></td><td class="n muted">·</td><td class="n io-out"><b>' + fmt(nx.out_c, 1) + '</b></td><td class="n muted">·</td><td class="n muted">·</td></tr>' : '';
+  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' + nxRow +
+    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today progress</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b></td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
   renderIOAvg(fAll);
 }
 
@@ -1544,8 +1555,8 @@ function renderPlan() {
   const sp = ['Front load', 'Even', 'Back load'][c.split];
   $('planSub').textContent = '';
   $('planKpis').innerHTML =
-    kpi('Outstanding (no LC)', fmt(P1.pool.length + P1.parked.length) + ' <small>orders</small>', fmt(outC + parkC, 1) + ' CBM · ' + fmt((outC + parkC) * S.cpc) + ' case IDs' + (P1.parked.length ? ' · ' + fmt(parkC, 1) + ' CBM suspended, not planned' : '')) +
-    kpi('Planned', fmt(planned.c, 1) + ' <small>CBM</small>', 'customer ' + fmt(planned.f, 1) + ' · STO ' + fmt(planned.s, 1) + ' · later ' + fmt(laterC, 1) + ' (ship date after target)' + (missC ? ' · not placed ' + fmt(missC, 1) : '')) +
+    kpi('Outstanding (no LC)', fmt(P1.pool.length + P1.parked.length) + ' <small>orders</small>', fmt(outC + parkC, 1) + ' CBM · ' + fmt((outC + parkC) * S.cpc) + ' case IDs') +
+    kpi('Planned', fmt(planned.c, 1) + ' <small>CBM</small>', 'customer ' + fmt(planned.f, 1) + ' · STO ' + fmt(planned.s, 1) + ' · later ' + fmt(laterC, 1) + (missC ? ' · not placed ' + fmt(missC, 1) : '')) +
     '<div data-k="trucks"></div>' +
     kpi('SLA risk', pct(P1.pool.length ? risk.length / P1.pool.length : 0) + ' <small>of orders</small>', fmt(risk.length) + ' orders · ' + fmt(lateAtPlan) + ' pushed late · ' + fmt(P1.miss.length) + ' not placed · ' + fmt(already) + ' already late', risk.length ? 'red' : '');
   $('planDay').innerHTML = '<thead><tr><th>Day</th><th class="n">Customer CBM</th><th class="n">STO CBM</th><th class="n">Total CBM</th><th class="n">Case IDs</th><th class="n">Cont 40ft</th><th>Heat</th><th class="n">Pushed late</th></tr></thead><tbody>' +
@@ -1614,7 +1625,7 @@ function renderHeat(P1, ld) {
 function renderMP() {
   const roles = (S.os.mp && S.os.mp.roles) || [], c = planCfg();
   const days = []; for (let i = 0; i < c.days; i++) days.push(addDays(planStart(), i));
-  $('mpSub').textContent = 'DC total (DK + LK) · heads per day';
+  $('mpSub').textContent = '';
   $('mpTbl').innerHTML = '<thead><tr><th>Role</th><th class="n">Rate / person / day</th>' + days.map((d) => '<th class="n">' + WD[wdIdx(d)] + ' ' + dlabel(d) + '</th>').join('') + '</tr></thead><tbody>' +
     roles.map((r) => '<tr class="flat"><td><b>' + esc(r.role) + '</b></td><td class="n muted">' + fmt(r.rate) + ' ' + UNIT[r.unit] + '</td>' + days.map((d) => { const h = mpHeads(d, r.role); return '<td class="n"><input type="number" min="0" data-d="' + d + '" data-r="' + esc(r.role) + '" value="' + (h === null ? '' : h) + '" class="' + (h === null ? '' : 'has') + '"></td>'; }).join('') + '</tr>').join('') +
     '<tr class="grp"><td>Total headcount</td><td></td>' + days.map((d) => { const t = roles.reduce((x, r) => x + (mpHeads(d, r.role) || 0), 0); return '<td class="n" id="mpT_' + d + '">' + (t ? fmt(t) : '·') + '</td>'; }).join('') + '</tr></tbody>';
