@@ -83,7 +83,7 @@ td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
 .sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
 .t .io-out{background:rgba(24,169,153,.12);color:#0f7f73}
-table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}#ioTbl td.io-out{white-space:nowrap}.io-tg{font-weight:600;opacity:.75;font-size:12px}.io-tgl{cursor:pointer;text-decoration:underline dotted}.io-tgl:hover{opacity:1}
+table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}.grid2.io-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}#ioTbl td,#ioTbl th{padding-left:5px;padding-right:5px}@media (max-width:1400px){#ioTbl tr.io-today td:first-child{white-space:normal}#ioTbl tr.io-today .pill{display:inline-block;margin-top:2px}}#ioTbl td.io-out{white-space:nowrap}#ioTbl .io-tg{display:block;line-height:1.2;margin-top:1px}#ioTbl th,#ioLCTbl th{z-index:3}.io-tg{font-weight:600;opacity:.75;font-size:12px}#ioLCTbl tr.io-tot th{top:33px;font-weight:800;color:var(--hi,var(--navy));border-bottom:2px solid var(--line)}table.t thead th.io-out{background:linear-gradient(rgba(24,169,153,.16),rgba(24,169,153,.16)),var(--soft)!important}#ioLCTbl,#ioTbl{border-collapse:separate;border-spacing:0}.io-tgl{cursor:pointer;text-decoration:underline dotted}.io-tgl:hover{opacity:1}
 html[data-theme=dark] table.t tbody tr.io-today td{background:rgba(248,215,0,.10)}
 table.t tbody tr.io-plan td{font-style:italic;border-bottom:2px dashed var(--line)}table.t tbody tr.io-plan td.io-out{background:repeating-linear-gradient(135deg,rgba(24,169,153,.10) 0 6px,rgba(24,169,153,.20) 6px 12px)}
 .ioavg{display:flex;gap:14px;align-items:center;font-size:13px;margin-right:12px;white-space:nowrap}.ioavg b{font-size:15px}
@@ -309,7 +309,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
         <div class="kpis" id="osKpis"></div>
         <div class="card sec" style="margin-top:0;margin-bottom:12px">
           <div class="maphead"><div class="grow"><h3>Daily in vs out</h3><div class="muted" id="ioSub"></div></div><div class="ioavg" id="ioAvg"></div><span class="seg" id="ioAvgSeg"><button data-v="W" class="on">Weekly</button><button data-v="M">Monthly</button></span></div>
-          <div class="grid2">
+          <div class="grid2 io-grid">
             <div class="chartbox"><canvas id="ioChart"></canvas></div>
             <div class="tbl" style="max-height:330px"><table class="t" id="ioTbl"></table></div>
           </div>
@@ -1322,8 +1322,8 @@ function renderIO() {
   });
   const rows = f.slice().reverse();
   const nxRow = nx ? '<tr class="flat io-plan"><td><b>' + WD[wdIdx(nx.date)] + ' ' + dlabel(nx.date) + '</b> <span class="pill">Plan</span></td><td class="n muted">·</td><td class="n io-out"><b>' + fmt(nx.out_c, 1) + '</b></td><td class="n muted">·</td><td class="n muted">·</td></tr>' : '';
-  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out' + (tg ? ' <span class="io-tg">/ target</span>' : '') + '</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' + nxRow +
-    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today progress</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b>' + (i === 0 && tg ? '<span class="io-tg io-tgl" title="Show LCs"> / ' + fmt(tg.out_c, 1) + (tg.out_c ? ' · ' + Math.round(100 * x.out_c / tg.out_c) + '%' : '') + '</span>' : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
+  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' + nxRow +
+    rows.map((x, i) => { const net = x.in_c - x.out_c; return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today progress</span>' : '') + '</td><td class="n">' + fmt(x.in_c, 1) + '</td><td class="n io-out"><b>' + fmt(x.out_c, 1) + '</b>' + (i === 0 && tg ? '<div class="io-tg io-tgl" title="Show LCs">target ' + fmt(tg.out_c, 1) + (tg.out_c ? ' · ' + Math.round(100 * x.out_c / tg.out_c) + '%' : '') + '</div>' : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + fmt(x.open_c, 1) + '</b></td></tr>'; }).join('') + '</tbody>';
   renderIOAvg(fAll);
   if (!$('ioLC').classList.contains('hidden')) renderIOLC();
 }
@@ -1332,11 +1332,13 @@ function renderIOLC() {
   const tg = S.os && S.os.target;
   if (!tg) { $('ioLC').classList.add('hidden'); return; }
   const sum = (rows, f) => rows.reduce((x, r) => x + (r[f] || 0), 0);
-  const L = (tg.lcs || []).slice().sort((a, b) => a.area.localeCompare(b.area) || a.lc.localeCompare(b.lc));
+  const L = (tg.lcs || []).filter((g) => g && g.lc).slice().sort((a, b) => a.area.localeCompare(b.area) || a.lc.localeCompare(b.lc));
   $('ioLCTitle').textContent = 'Target out ' + WD[wdIdx(tg.date)] + ' ' + dlabel(tg.date) + ' · ' + fmt(L.length) + ' LC · ' + fmt(sum(L, 'cbm'), 1) + ' CBM · out ' + fmt(sum(L, 'out_c'), 1) + ' CBM';
-  $('ioLCTbl').innerHTML = '<thead><tr><th>LC</th><th>Area</th><th>Destinations</th><th class="n">Orders</th><th class="n">Target CBM</th><th class="n">Out orders</th><th class="n io-out">Out CBM</th><th class="n">Remaining CBM</th><th class="n">%</th></tr></thead><tbody>' +
-    L.map((g) => { const r = g.cbm - g.out_c, pc = g.cbm ? Math.round(100 * g.out_c / g.cbm) : 0; return '<tr class="flat"><td><b>' + esc(g.lc) + '</b></td><td>' + esc(g.area) + '</td><td class="nm">' + esc(g.dests) + '</td><td class="n">' + fmt(g.orders) + '</td><td class="n">' + fmt(g.cbm, 1) + '</td><td class="n">' + fmt(g.out_o) + '</td><td class="n io-out"><b>' + fmt(g.out_c, 1) + '</b></td><td class="n ' + (r > 0.05 ? 'st-late' : 'olf-ok') + '">' + fmt(r, 1) + '</td><td class="n">' + pc + '%</td></tr>'; }).join('') +
-    '<tr class="grp"><td>Total</td><td></td><td></td><td class="n">' + fmt(sum(L, 'orders')) + '</td><td class="n">' + fmt(sum(L, 'cbm'), 1) + '</td><td class="n">' + fmt(sum(L, 'out_o')) + '</td><td class="n">' + fmt(sum(L, 'out_c'), 1) + '</td><td class="n">' + fmt(sum(L, 'cbm') - sum(L, 'out_c'), 1) + '</td><td></td></tr></tbody>';
+  if (!tg.lcs) { $('ioLCTitle').textContent = 'Update Code.gs (New version) to see the LC list'; $('ioLCTbl').innerHTML = ''; return; }
+  const tC = sum(L, 'cbm'), tO = sum(L, 'out_c');
+  $('ioLCTbl').innerHTML = '<thead><tr><th>LC</th><th>Area</th><th>Destinations</th><th class="n">Orders</th><th class="n">Target CBM</th><th class="n">Out orders</th><th class="n io-out">Out CBM</th><th class="n">Remaining CBM</th><th class="n">%</th></tr>' +
+    '<tr class="io-tot"><th>Total · ' + fmt(L.length) + ' LC</th><th></th><th></th><th class="n">' + fmt(sum(L, 'orders')) + '</th><th class="n">' + fmt(tC, 1) + '</th><th class="n">' + fmt(sum(L, 'out_o')) + '</th><th class="n io-out">' + fmt(tO, 1) + '</th><th class="n">' + fmt(tC - tO, 1) + '</th><th class="n">' + (tC ? Math.round(100 * tO / tC) : 0) + '%</th></tr></thead><tbody>' +
+    L.map((g) => { const r = g.cbm - g.out_c, pc = g.cbm ? Math.round(100 * g.out_c / g.cbm) : 0; return '<tr class="flat"><td><b>' + esc(g.lc) + '</b></td><td>' + esc(g.area) + '</td><td class="nm" title="' + esc(g.dests) + '">' + esc(g.dests) + '</td><td class="n">' + fmt(g.orders) + '</td><td class="n">' + fmt(g.cbm, 1) + '</td><td class="n">' + fmt(g.out_o) + '</td><td class="n io-out"><b>' + fmt(g.out_c, 1) + '</b></td><td class="n ' + (r > 0.05 ? 'st-late' : 'olf-ok') + '">' + fmt(r, 1) + '</td><td class="n">' + pc + '%</td></tr>'; }).join('') + '</tbody>';
 }
 
 function renderIOAvg(fAll) {
