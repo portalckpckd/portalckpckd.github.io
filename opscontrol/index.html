@@ -934,14 +934,32 @@ function renderTrend(A) {
   const prevLine = days.map((d, i) => byP[addDays(pr.from, i)] || 0);
   const showPrev = prevOk();
   $('trendTitle').textContent = 'Daily ' + unit() + (S.sel ? ' · ' + (S.sel.label || S.sel.key) : '');
-  $('trendSub').textContent = showPrev ? 'Dashed = previous period' : '';
+  const todayJ = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+  const marks = [addDays(todayJ, -1), todayJ].map((d) => days.indexOf(d)).filter((i) => i >= 0);
+  const refOf = (i) => (showPrev && prevLine[i] > 0 ? prevLine[i] : i > 0 ? totals[i - 1] : 0);
+  $('trendSub').textContent = (showPrev ? 'Dashed = previous period · ' : '') + (marks.length ? '% = vs ' + (showPrev ? 'previous period' : 'day before') + ' · today is partial' : '');
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const markPlugin = { id: 'pctMarks', afterDatasetsDraw(ch) {
+    const ctx = ch.ctx, xs = ch.scales.x, ys = ch.scales.y;
+    marks.forEach((i) => {
+      const ref = refOf(i); if (!ref) return;
+      const ch1 = (totals[i] - ref) / ref, txt = (Math.round(ch1 * 100) === 0 ? '■ 0%' : (ch1 > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(ch1 * 100)) + '%');
+      const x = xs.getPixelForValue(i), y = ys.getPixelForValue(Math.max(totals[i], showPrev ? prevLine[i] : 0)) - 10;
+      ctx.save(); ctx.font = '800 12px Nunito Sans, sans-serif'; const w = ctx.measureText(txt).width + 12;
+      ctx.fillStyle = ch1 >= 0 ? (dark ? '#143323' : '#e3f4ea') : (dark ? '#3b1520' : '#fde4e9');
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - 16, w, 18, 9); else ctx.rect(x - w / 2, y - 16, w, 18); ctx.fill();
+      ctx.fillStyle = ch1 >= 0 ? (dark ? '#7fe0a6' : '#1b7a43') : (dark ? '#ff8da1' : '#c4153a');
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y - 7); ctx.restore();
+    });
+  } };
   if (S.charts.trend) S.charts.trend.destroy();
   S.charts.trend = new Chart($('trendChart'), {
     data: { labels: days.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: [
       ...groups.map((g, i) => ({ type: 'bar', label: g, data: days.map((d) => (by[d] || {})[g] || 0), backgroundColor: GC[g] || extra[i % extra.length], stack: 's' })),
-      ...(showPrev ? [{ type: 'line', label: 'Previous period (total)', data: prevLine, borderColor: P().prev, borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5, tension: 0 }] : [])] },
+      ...(showPrev ? [{ type: 'line', label: 'Previous period (total)', data: prevLine, borderColor: dark ? 'rgba(255,255,255,.9)' : '#1d2b3a', backgroundColor: dark ? '#ffffff' : '#1d2b3a', borderDash: [7, 4], pointRadius: 2.5, pointHoverRadius: 4, borderWidth: 2.5, tension: 0, order: -1 }] : [])] },
+    plugins: [markPlugin],
     options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y, dp()), footer: (it) => 'Total: ' + fmt(totals[it[0].dataIndex], dp()) } } },
-      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, title: { display: true, text: unit() } } } }
+      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, grace: '12%', title: { display: true, text: unit() } } } }
   });
   const sum = [0, 0, 0, 0, 0, 0, 0], cnt = [0, 0, 0, 0, 0, 0, 0];
   days.forEach((d, i) => { sum[wdIdx(d)] += totals[i]; cnt[wdIdx(d)]++; });
