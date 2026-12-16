@@ -1372,7 +1372,7 @@ function buildPlan() {
   const isFlex = (o) => o.group === 'STO' || o.group === 'Flow Thru';
   const inProc = (o) => ['rp', 'pc', 'st', 'ld'].includes(o.stage);
   const contOk = (o, i) => !o.cont || o.cont.has(wdIdx(dates[i]));
-  pool.filter((o) => inProc(o) || !isFlex(o)).forEach((o) => {
+  pool.filter((o) => inProc(o) || !isFlex(o) || o.stage === 'ns').forEach((o) => {
     const L = lim[o.area];
     if (inProc(o)) return place(o, 0, 'In process');
     let i0 = 0;
@@ -1380,9 +1380,9 @@ function buildPlan() {
     if (i0 >= L) return;
     let i = i0;
     if (o.area === 'LK' && o.cont) { let j = i0; while (j < L && !contOk(o, j)) j++; if (j < L) i = j; }
-    place(o, i, o.area === 'LK' && o.cont && contOk(o, i) ? 'Contdate' : 'Customer date');
+    place(o, i, o.stage === 'ns' ? 'Store date (pending)' : o.area === 'LK' && o.cont && contOk(o, i) ? 'Contdate' : 'Customer date');
   });
-  const flex = pool.filter((o) => !o.plan && isFlex(o) && !inProc(o));
+  const flex = pool.filter((o) => !o.plan && isFlex(o) && !inProc(o) && o.stage !== 'ns');
   const totCases = pool.reduce((x, o) => x + (o.cases || 0), 0);
   const fallback = Math.max(1, totCases / Math.max(1, Math.max(c.dk, c.lk)));
   const capCases = (i) => { const rs = days[i].cap.roles.filter((r) => r.unit === 'cases'); return rs.length ? Math.max(1, Math.min(...rs.map((r) => r.cap))) : fallback; };
