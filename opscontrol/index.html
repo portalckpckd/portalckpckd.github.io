@@ -53,7 +53,7 @@ select:focus,input:focus{border-color:var(--navy)}
 .today{margin-bottom:16px}
 .daygrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
 .today h4{margin:0 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
-.chartbox.sm{height:300px}.tcell{white-space:normal!important;min-width:110px;line-height:1.35;font-size:12px;vertical-align:top}.tcell b{font-size:13px}.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.h4c{margin:0;font-size:13px;color:var(--muted);text-transform:uppercase}.grid2.simgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:12px;align-items:stretch}.grid2.bkgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}.simcard{min-width:0}.simk{margin:4px 0 8px}.simk .kpi .v{font-size:19px}.simcard .maphead .grow{flex-basis:100%}.simcard input.sim{width:100%;min-width:44px;max-width:70px}.simcard #simTbl td,.simcard #simTbl th{padding-left:4px;padding-right:4px}.stack{display:flex;flex-direction:column;gap:12px}.stack>.card{margin:0}.simcard .chartbox.xs{height:300px}.simcard .maphead{flex-wrap:wrap}.chartbox.xs{height:190px;margin-bottom:8px}.num.w80{width:80px}input.sim{width:64px;text-align:right;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit}input.sim.has{border-color:#d99a00;background:rgba(248,215,0,.12)}.pill.est{background:rgba(152,135,239,.18);color:#7d6ae0;font-size:10.5px;padding:1px 6px}.kpi.pulse{animation:kpulse 1.4s ease-in-out infinite}@keyframes kpulse{0%,100%{box-shadow:0 0 0 0 rgba(227,30,67,.0)}50%{box-shadow:0 0 0 6px rgba(227,30,67,.28)}}.hot-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e31e43;margin-right:6px;animation:kblink 1s steps(2,start) infinite;vertical-align:1px}@keyframes kblink{to{visibility:hidden}}.gbar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:0 0 12px}.gbar .stamp{margin-left:auto}
+.chartbox.sm{height:300px}.daygrid.one{display:block}.daygrid.one .dayleft .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tcell{white-space:normal!important;min-width:110px;line-height:1.35;font-size:12px;vertical-align:top}.tcell b{font-size:13px}.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.h4c{margin:0;font-size:13px;color:var(--muted);text-transform:uppercase}.grid2.simgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:12px;align-items:stretch}.grid2.bkgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}.simcard{min-width:0}.simk{margin:4px 0 8px}.simk .kpi .v{font-size:19px}.simcard .maphead .grow{flex-basis:100%}.simcard input.sim{width:100%;min-width:44px;max-width:70px}.simcard #simTbl td,.simcard #simTbl th{padding-left:4px;padding-right:4px}.stack{display:flex;flex-direction:column;gap:12px}.stack>.card{margin:0}.simcard .chartbox.xs{height:300px}.simcard .maphead{flex-wrap:wrap}.chartbox.xs{height:190px;margin-bottom:8px}.num.w80{width:80px}input.sim{width:64px;text-align:right;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;font:inherit}input.sim.has{border-color:#d99a00;background:rgba(248,215,0,.12)}.pill.est{background:rgba(152,135,239,.18);color:#7d6ae0;font-size:10.5px;padding:1px 6px}.kpi.pulse{animation:kpulse 1.4s ease-in-out infinite}@keyframes kpulse{0%,100%{box-shadow:0 0 0 0 rgba(227,30,67,.0)}50%{box-shadow:0 0 0 6px rgba(227,30,67,.28)}}.hot-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e31e43;margin-right:6px;animation:kblink 1s steps(2,start) infinite;vertical-align:1px}@keyframes kblink{to{visibility:hidden}}.gbar{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:0 0 12px}.gbar .stamp{margin-left:auto}
 .inl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--muted)}
 .fbar{display:flex;height:28px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin-bottom:8px}
 .fbar div{height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden}
@@ -251,15 +251,9 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <div class="grow"><h3 id="dayTitle">Today</h3><div class="muted" id="daySub"></div></div>
           <label class="inl">Day<input type="date" id="fDay"></label>
         </div>
-        <div class="daygrid">
+        <div class="daygrid one">
           <div class="dayleft"><div class="kpis" id="dayKpis"></div><h4 id="hourTitle">Interfaced per hour</h4><div class="chartbox sm"><canvas id="hourChart"></canvas></div></div>
-          <div class="dayright">
-            <div class="maphead" style="margin-bottom:8px"><div class="grow"><h4 id="lcTitle" style="margin:0">LC monitor</h4><div class="muted" id="lcSub"></div></div><button class="btn" id="lcExport">Export LC CSV</button></div>
-            <div class="kpis" id="lcKpis"></div>
-            <div class="tbl"><table class="t" id="lcDays"></table></div>
-          </div>
         </div>
-        <div id="lcListWrap" class="hidden" style="margin-top:14px"><div class="maphead"><div class="grow"><h4 style="margin:0;font-size:13px;color:var(--muted);text-transform:uppercase" id="lcListTitle"></h4></div><button class="btn" id="lcListClose">Close</button></div><div class="tbl" style="max-height:420px"><table class="t" id="lcList"></table></div></div>
       </div>
 
       <div class="card" style="margin-top:12px">
@@ -577,7 +571,8 @@ function aggregate() {
     if (S.f.area !== 'ALL' && area !== S.f.area) return;
     const date = d.date[r[0]], dest = d.dest[r[2]];
     if (date >= S.f.from && date <= S.f.to) {
-      const grp0 = (S.type[d.type[r[3]]] || { group: 'Other' }).group, kk = date + '|' + dest + '|' + area + '|' + grp0, m = io[r[1]];
+      const tn0 = String(d.type[r[3]] || '').toUpperCase(), gb = (S.type[d.type[r[3]]] || { group: 'Other' }).group;
+      const grp0 = /TUGU|ECOMMERCE|E-COMMERCE/.test(tn0) || /^E-Commerce|^Customer/.test(gb) ? 'Customer' : gb === 'STO' || gb === 'Flow Thru' ? 'STO' : 'Other', kk = date + '|' + dest + '|' + area + '|' + grp0, m = io[r[1]];
       const z = m[kk] || (m[kk] = Object.assign(blank(), { date, dest, area, grp: grp0 }));
       z.orders += r[5]; z.lines += r[6]; z.cbm += r[7]; z.trucks += r[7] / cap(area);
     }
@@ -929,8 +924,8 @@ function renderTrend(A) {
   (A.dailyDue || []).filter(inSel).forEach((r) => { dueBy[r.date] = (dueBy[r.date] || 0) + M(r); });
   (A.dailyOnTime || []).filter(inSel).forEach((r) => { okBy[r.date] = (okBy[r.date] || 0) + M(r); });
   if (S.f.basis !== 'OUT') A.dailyPrev.filter(inSel).forEach((r) => { byP[r.date] = (byP[r.date] || 0) + M(r); });
-  const groups = Object.keys(gTot).filter((g) => gTot[g] > 0).sort((a, b) => gTot[b] - gTot[a]);
-  const GC = { 'Customer': P().dk, 'STO': P().lk, 'Flow Thru': '#f8d700', 'E-Commerce': '#18a999', 'E-Commerce 3PL': '#8e6bd8', 'Other': '#9aa3ad' };
+  const groups = ['Customer', 'STO', 'Other'];
+  const GC = { 'Customer': P().dk, 'STO': P().lk, 'Other': '#9aa3ad' };
   const extra = ['#e07b00', '#5bc0de', '#c2185b'];
   const totals = days.map((d) => groups.reduce((x, g) => x + ((by[d] || {})[g] || 0), 0));
   const outs = days.map((d) => okBy[d] || 0), dues = days.map((d) => dueBy[d] || 0), miss = days.map((d, i) => Math.max(0, dues[i] - outs[i]));
@@ -947,7 +942,7 @@ function renderTrend(A) {
   $('trendMarks').innerHTML = '';
   const rowsM = marks.map((i) => {
     const rin = showPrev && prevLine[i] > 0 ? prevLine[i] : i > 0 ? totals[i - 1] : 0;
-    return { i, lab: (days[i] === todayJ ? 'Today ' : 'Latest ') + WD[wdIdx(days[i])] + ' ' + dlabel(days[i]), vin: totals[i], rin, vout: outs[i], due: dues[i] };
+    return { i, lab: (days[i] === todayJ ? 'Today ' : 'Latest ') + WD[wdIdx(days[i])] + ' ' + dlabel(days[i]), vin: totals[i], rin, vout: outs[i], rout: i > 0 ? outs[i - 1] : 0 };
   });
   const markPlugin = { id: 'ioMarks',
     beforeDatasetsDraw(ch) {
@@ -962,8 +957,8 @@ function renderTrend(A) {
       const segs = rowsM.map((r) => {
         const sg = [[r.lab + '   ', F('800'), txt, null], ['In ' + fmt(r.vin, dp()) + ' ', F('600'), mut, null]];
         if (r.rin) { const v = (r.vin - r.rin) / r.rin; sg.push([arrow(v), F('800'), null, v >= 0]); }
-        sg.push(['   Out on time ' + fmt(r.vout, dp()) + ' / ' + fmt(r.due, dp()) + ' due ', F('600'), mut, null]);
-        if (r.due) { const v = r.vout / r.due; sg.push([Math.round(v * 100) + '%', F('800'), null, v >= 0.9]); }
+        sg.push(['   Out ' + fmt(r.vout, dp()) + ' ', F('600'), mut, null]);
+        if (r.rout) { const v = (r.vout - r.rout) / r.rout; sg.push([arrow(v), F('800'), null, v >= 0]); }
         return sg;
       });
       ctx.save();
@@ -991,13 +986,12 @@ function renderTrend(A) {
   if (S.charts.trend) S.charts.trend.destroy();
   S.charts.trend = new Chart($('trendChart'), {
     data: { labels: days.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: [
-      { type: 'bar', label: 'Out on time (by RSD)', data: outs, backgroundColor: '#18a999', stack: 'due', order: 1 },
-      { type: 'bar', label: 'Due, not out on time', data: miss, backgroundColor: dark ? 'rgba(255,90,120,.30)' : 'rgba(227,30,67,.22)', borderColor: dark ? '#ff5a78' : '#e31e43', borderWidth: 1.5, borderDash: [4, 3], stack: 'due', order: 1 },
+      { type: 'bar', label: 'Out (by RSD)', data: outs, backgroundColor: '#18a999', stack: 'out', order: 1 },
       ...(showPrev ? [{ type: 'line', label: 'Previous period in', data: prevLine, borderColor: dark ? 'rgba(255,255,255,.85)' : '#1d2b3a', backgroundColor: dark ? '#ffffff' : '#1d2b3a', borderDash: [7, 4], pointRadius: 2, borderWidth: 2.5, tension: 0, order: -1 }] : []),
-      ...groups.map((g, i) => ({ type: 'bar', label: g + ' in', data: days.map((d) => (by[d] || {})[g] || 0), backgroundColor: GC[g] || extra[i % extra.length], stack: 's', order: 1 }))] },
+      ...groups.map((g, i) => ({ type: 'bar', label: g + ' In', data: days.map((d) => (by[d] || {})[g] || 0), backgroundColor: GC[g] || extra[i % extra.length], stack: 's', order: 1 }))] },
     plugins: [markPlugin],
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y, dp()), footer: (it) => { const i = it[0].dataIndex; return 'Interface ' + fmt(totals[i], dp()) + ' · Due ' + fmt(dues[i], dp()) + ' · Out on time ' + fmt(outs[i], dp()) + (dues[i] ? ' (' + Math.round(100 * outs[i] / dues[i]) + '%)' : ''); } } } },
-      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, beginAtZero: true, suggestedMax: Math.max(1, ...totals, ...dues, ...(showPrev ? prevLine : [0])) * (rowsM.length ? 1.45 : 1.1), title: { display: true, text: unit() } } } }
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: (c) => c.dataset.label + ': ' + fmt(c.parsed.y, dp()), footer: (it) => { const i = it[0].dataIndex, n = totals[i] - outs[i]; return 'In ' + fmt(totals[i], dp()) + ' · Out ' + fmt(outs[i], dp()) + ' · Net ' + (n > 0 ? '+' : '') + fmt(n, dp()); } } } },
+      scales: { x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 16 } }, y: { stacked: true, beginAtZero: true, suggestedMax: Math.max(1, ...totals, ...outs, ...(showPrev ? prevLine : [0])) * (rowsM.length ? 1.45 : 1.1), title: { display: true, text: unit() } } } }
   });
 }
 
@@ -1821,7 +1815,6 @@ async function loadDay() {
     S.day = r;
     if (r.date && !$('fDay').value) $('fDay').value = r.date;
     renderDay();
-    loadLC();
   } catch (e) { showMsg(esc(e.message)); }
 }
 
@@ -1961,7 +1954,6 @@ seg('fBasis', (v) => { S.f.basis = v; if ($('fPreset').value !== 'custom') apply
 seg('fMetric', (v) => { S.f.metric = v; render(); renderDay(); });
 seg('mMode', (v) => { S.mode = v; renderMap(S.A); });
 document.querySelectorAll('#mLayers button').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.v; S.layers[k] = !S.layers[k]; b.classList.toggle('on', S.layers[k]); renderMap(S.A); }));
-$('lcListClose').addEventListener('click', () => { $('lcListWrap').classList.add('hidden'); renderLC(); });
 $('fGroup').addEventListener('change', (e) => { S.f.group = e.target.value; render(); loadDay(); });
 $('fDay').addEventListener('change', (e) => { S.dayDate = e.target.value; loadDay(); });
 $('vSwitch').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
@@ -1979,7 +1971,6 @@ $('mpCopy').addEventListener('click', mpCopy);
 $('mpSave').addEventListener('click', mpSave);
 $('pSave').addEventListener('click', savePlanCfg);
 $('pExport').addEventListener('click', exportPlan);
-$('lcExport').addEventListener('click', exportLC);
 $('dbBtn').addEventListener('click', syncDb);
 $('tExport').addEventListener('click', exportTrucks);
 if ($('osExport')) $('osExport').addEventListener('click', exportList);
