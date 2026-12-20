@@ -345,7 +345,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
         <div class="card">
           <h3>Import order export</h3>
           <p class="muted lead">WMS order export (CSV)</p>
-          <div class="row"><input type="file" id="ordFile" accept=".csv,text/csv"><button class="btn pri" id="ordBtn">Upload</button></div>
+          <div class="row"><input type="file" id="ordFile" accept=".csv,text/csv" multiple><button class="btn pri" id="ordBtn">Upload</button></div>
           <p class="muted" id="ordMsg"></p>
         </div>
         <div class="card">
@@ -1097,22 +1097,36 @@ function rollup(data) {
 function parseFile(file) { return new Promise((res, rej) => Papa.parse(file, { skipEmptyLines: true, complete: (r) => res(r.data), error: rej })); }
 
 async function uploadOrders() {
-  const file = $('ordFile').files[0];
-  if (!file) { $('ordMsg').textContent = 'Choose a CSV file first.'; return; }
+  const files = Array.from($('ordFile').files || []);
+  if (!files.length) { $('ordMsg').textContent = 'Choose a CSV file first.'; return; }
   $('ordBtn').disabled = true;
+  const done = [];
   try {
-    $('ordMsg').textContent = 'Reading file…';
-    const data = await parseFile(file);
-    const orders = rollup(data);
-    const id = 'I' + Date.now();
-    const size = 3000;
-    for (let i = 0; i < orders.length; i += size) {
-      $('ordMsg').textContent = 'Uploading ' + fmt(Math.min(orders.length, i + size)) + ' / ' + fmt(orders.length) + ' orders…';
-      await api('stage', { import_id: id, orders: orders.slice(i, i + size) });
+    const jobs = [];
+    for (let k = 0; k < files.length; k++) {
+      $('ordMsg').textContent = 'Reading file ' + (k + 1) + ' / ' + files.length + ' (' + files[k].name + ')…';
+      const data = await parseFile(files[k]);
+      let orders;
+      try { orders = rollup(data); } catch (e) { throw new Error(files[k].name + ': ' + e.message); }
+      const last = orders.reduce((m, o) => { const d = o.editdate || o.adddate || ''; return d > m ? d : m; }, '');
+      jobs.push({ file: files[k], data, orders, last });
     }
-    $('ordMsg').textContent = 'Saving and rebuilding daily totals… (can take a minute)';
-    const r = await api('commit', { import_id: id, file: file.name, lines: data.length - 1 });
-    $('ordMsg').textContent = 'Done: ' + fmt(data.length - 1) + ' lines → ' + fmt(r.orders) + ' orders (' + fmt(r.added) + ' new, ' + fmt(r.updated) + ' updated). ' + fmt(r.total) + ' orders stored.' + (orders.warn && orders.warn.length ? ' Note: column not found, related numbers will be empty: ' + orders.warn.join(', ') + '.' : '');
+    jobs.sort((x, y) => x.last.localeCompare(y.last));
+    const size = 3000;
+    for (let k = 0; k < jobs.length; k++) {
+      const j = jobs[k], tag = jobs.length > 1 ? 'File ' + (k + 1) + ' / ' + jobs.length + ' (' + j.file.name + '): ' : '';
+      const id = 'I' + Date.now() + '_' + k;
+      for (let i = 0; i < j.orders.length; i += size) {
+        $('ordMsg').textContent = tag + 'uploading ' + fmt(Math.min(j.orders.length, i + size)) + ' / ' + fmt(j.orders.length) + ' orders…';
+        await api('stage', { import_id: id, orders: j.orders.slice(i, i + size) });
+      }
+      $('ordMsg').textContent = tag + 'saving and rebuilding daily totals… (can take a minute)';
+      let r;
+      try { r = await api('commit', { import_id: id, file: j.file.name, lines: j.data.length - 1 }); } catch (e) { throw new Error(j.file.name + ': ' + e.message + (done.length ? ' (earlier files were saved: ' + done.join(', ') + ')' : '')); }
+      done.push(j.file.name);
+      $('ordMsg').textContent = tag + 'done: ' + fmt(r.orders) + ' orders (' + fmt(r.added) + ' new, ' + fmt(r.updated) + ' updated). ' + fmt(r.total) + ' orders stored.' + (j.orders.warn && j.orders.warn.length ? ' Note: column not found, related numbers will be empty: ' + j.orders.warn.join(', ') + '.' : '');
+    }
+    if (jobs.length > 1) $('ordMsg').textContent += ' All ' + jobs.length + ' files imported, oldest first.';
     $('ordFile').value = '';
     S.flowKey = ''; S.dayDate = ''; $('fDay').value = '';
     clearCache();
