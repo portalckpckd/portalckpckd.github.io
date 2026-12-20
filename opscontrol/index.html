@@ -285,9 +285,9 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
       </div>
       <div id="v-os" class="hidden">
         <div class="muted lead" id="osSub"></div>
-        <div class="kpis k3" id="osKpis"></div>
+        <div class="kpis k4" id="osKpis"></div>
         <div class="card sec" style="margin-top:0;margin-bottom:12px">
-          <div class="maphead"><div class="grow"><h3>Outstanding</h3><div class="muted" id="ioSub"></div></div><span class="seg multi" id="ioView"><button data-v="in" class="on">CBM In</button><button data-v="out" class="on">CBM Out</button><button data-v="os" class="on">Outstanding</button></span><div class="ioavg" id="ioAvg"></div><span class="seg" id="ioAvgSeg"><button data-v="W" class="on">Weekly</button><button data-v="M">Monthly</button></span></div>
+          <div class="maphead"><div class="grow"><h3>Outstanding</h3><div class="muted" id="ioSub"></div></div><span class="seg multi" id="ioView"><button data-v="in" class="on">CBM In</button><button data-v="out" class="on">CBM Out</button><button data-v="os" class="on">Outstanding + Planned</button></span><div class="ioavg" id="ioAvg"></div><span class="seg" id="ioAvgSeg"><button data-v="W" class="on">Weekly</button><button data-v="M">Monthly</button></span></div>
           <div class="grid2 io-grid">
             <div class="chartbox"><canvas id="ioChart"></canvas></div>
             <div class="tbl"><table class="t" id="ioTbl"></table></div>
@@ -1276,7 +1276,8 @@ function renderOS() {
   S.osTot = { o: OS.length, c: sum(OS, 'cbm'), k: sum(OS, 'cases') };
   $('osSub').innerHTML = esc('Last import ' + (r.last_import || '—')) + (stale.length ? ' · <span class="st-late">' + fmt(stale.length) + ' orders not in latest import</span>' : '');
   const card = (label, rows, cls, sub) => kpi(label, fmt(rows.length) + ' <small>orders</small>', fmt(sum(rows, 'cbm'), 1) + ' CBM' + (sub ? ' · ' + sub : ''), cls);
-  $('osKpis').innerHTML = card('Outstanding', OS, '') + card('Outstanding (late SLA)', late, late.length ? 'red' : '', late.length ? 'oldest ' + fmt(Math.max(0, ...late.map((o) => o.daysLate))) + ' days' : '') + card('Suspended', susp, '');
+  const inPlan = R.filter((o) => !isOS(o) && o.state !== 'susp');
+  $('osKpis').innerHTML = card('Outstanding (Created Internally + Not Started)', OS, '') + card('Outstanding (Already in Plan)', inPlan, '') + card('Outstanding (Late SLA)', late, late.length ? 'red' : '', late.length ? 'oldest ' + fmt(Math.max(0, ...late.map((o) => o.daysLate))) + ' days' : '') + card('Suspended', susp, '');
   renderIO();
   const months = [...new Set(R.map((o) => o.month).filter(Boolean))].sort();
   $('osMonth').innerHTML = '<thead><tr><th>Month</th><th class="n">Outstanding orders</th><th class="n">Outstanding CBM</th><th class="n">Late</th><th class="n">of which in LC</th><th class="n">Total CBM</th></tr></thead><tbody>' +
@@ -1293,24 +1294,25 @@ function renderIO() {
   const row = (d) => Object.assign({ date: d, in: 0, ok: 0, due: 0 }, D[d] || {}, { open: openBy[d] });
   const d30 = []; for (let i = 29; i >= 0; i--) d30.push(addDays(asof, -i));
   const C = d30.map(row), tmr = addDays(asof, 1), T1 = row(tmr);
-  $('ioSub').textContent = '';
+  { const RR = S.osRows || [], sm = (a) => a.reduce((x, o) => x + o.cbm, 0), os = RR.filter(isOS), su = RR.filter((o) => o.state === 'susp'), pl = RR.filter((o) => !isOS(o) && o.state !== 'susp');
+    $('ioSub').innerHTML = 'Today ' + fmt(sm(RR), 1) + ' CBM = Created Internally + Not Started <b>' + fmt(sm(os), 1) + '</b> + Already in Plan <b>' + fmt(sm(pl), 1) + '</b>' + (su.length ? ' + Suspended <b>' + fmt(sm(su), 1) + '</b>' : ''); }
   const inCol = S.f.area === 'DK' ? P().dk : S.f.area === 'ALL' ? '#d99a00' : P().lk, ti = C.length - 1;
   const todayMark = { id: 'ioToday', beforeDatasetsDraw(c) { const xs = c.scales.x, ca = c.chartArea, w = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) || 20, ctx = c.ctx; ctx.save(); ctx.fillStyle = dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.22)'; ctx.fillRect(xs.getPixelForValue(ti) - w / 2, ca.top, w, ca.bottom - ca.top); ctx.restore(); } };
   const showIO = V.in || V.out, showOS = V.os;
   const ds = [];
   if (V.in) ds.push({ type: 'bar', label: 'CBM In', data: C.map((x) => x.in), backgroundColor: inCol, yAxisID: 'y', order: 2 });
   if (V.out) ds.push({ type: 'bar', label: 'CBM Out (by RSD)', data: C.map((x) => x.ok), backgroundColor: '#18a999', yAxisID: 'y', order: 2 });
-  if (showOS) ds.push({ type: 'line', label: 'Outstanding CBM (end of day)', data: C.map((x) => x.open === undefined ? null : x.open), borderColor: '#f8d700', backgroundColor: dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.18)', fill: !showIO, yAxisID: showIO ? 'y2' : 'y', tension: 0, pointRadius: 2, order: 1 });
+  if (showOS) ds.push({ type: 'line', label: 'Outstanding + Planned CBM (end of day)', data: C.map((x) => x.open === undefined ? null : x.open), borderColor: '#f8d700', backgroundColor: dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.18)', fill: !showIO, yAxisID: showIO ? 'y2' : 'y', tension: 0, pointRadius: 2, order: 1 });
   if (S.charts.io) S.charts.io.destroy();
   S.charts.io = new Chart($('ioChart'), {
     data: { labels: d30.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: ds },
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } }, y: { beginAtZero: true, title: { display: true, text: showIO ? 'CBM per day' : 'Outstanding CBM' } }, y2: { display: showIO && showOS, beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding CBM' } } } },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } }, y: { beginAtZero: true, title: { display: true, text: showIO ? 'CBM per day' : 'Outstanding + Planned CBM' } }, y2: { display: showIO && showOS, beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding + Planned CBM' } } } },
     plugins: [todayMark]
   });
   const prog = (x) => x.due ? '<div class="io-tg">' + fmt(x.ok, 1) + ' / ' + fmt(x.due, 1) + ' due · <b>' + Math.round(100 * x.ok / x.due) + '%</b></div>' : '';
   const R7 = C.slice(-7).reverse();
   const nxRow = '<tr class="flat io-plan"><td><b>' + WD[wdIdx(tmr)] + ' ' + dlabel(tmr) + '</b> <span class="pill">H+1 Progress</span></td><td class="n muted">·</td><td class="n io-out"><b>' + fmt(T1.ok, 1) + '</b>' + prog(T1) + '</td><td class="n muted">·</td><td class="n muted">·</td></tr>';
-  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' + nxRow +
+  $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding + Planned CBM</th></tr></thead><tbody>' + nxRow +
     R7.map((x, i) => { const net = x.in - x.ok;
       return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today Progress</span>' : '') + '</td><td class="n">' + fmt(x.in, 1) + '</td><td class="n io-out"><b>' + fmt(x.ok, 1) + '</b>' + (i === 0 ? prog(x) : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + (x.open === undefined ? '·' : fmt(x.open, 1)) + '</b></td></tr>'; }).join('') + '</tbody>';
   renderIOAvg();
