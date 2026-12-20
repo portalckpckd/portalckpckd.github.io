@@ -1218,7 +1218,7 @@ function mapOS(r, area) {
 
 function fetchOS() {
   if (S.osAll) return Promise.resolve();
-  if (!S.osPromise) S.osPromise = Promise.all([api('outstanding', { area: 'DK' }), api('outstanding', { area: 'LK' })]).then(([dk, lk]) => { prepOS(dk, lk); return api('flow', { from: addDays(dk.asof, -31), to: addDays(dk.asof, 1) }).then((f) => { S.osFlow = f; }, () => { S.osFlow = { dict: { date: [], dest: [], type: [], area: [] }, rows: [] }; }); }).catch((e) => { S.osPromise = null; throw e; });
+  if (!S.osPromise) S.osPromise = Promise.all([api('outstanding', { area: 'DK' }), api('outstanding', { area: 'LK' })]).then(([dk, lk]) => { prepOS(dk, lk); return api('flow', { from: addDays(dk.asof, -31), to: addDays(dk.asof, 90) }).then((f) => { S.osFlow = f; }, () => { S.osFlow = { dict: { date: [], dest: [], type: [], area: [] }, rows: [] }; }); }).catch((e) => { S.osPromise = null; throw e; });
   return S.osPromise;
 }
 
@@ -1307,21 +1307,24 @@ function renderIO() {
   document.querySelectorAll('#ioView button').forEach((b) => b.classList.toggle('on', !!V[b.dataset.v]));
   const openBy = {}; (S.os.flow || []).forEach((x) => { openBy[x.date] = x.open_c; });
   const row = (d) => Object.assign({ date: d, in: 0, ok: 0, due: 0 }, D[d] || {}, { open: openBy[d] });
-  const d30 = []; for (let i = 29; i >= 0; i--) d30.push(addDays(asof, -i));
-  const C = d30.map(row), tmr = addDays(asof, 1), T1 = row(tmr);
+  const d30 = []; for (let i = 13; i >= 0; i--) d30.push(addDays(asof, -i));
+  const C = d30.map(row), tmr = addDays(asof, 1), T1 = row(tmr), T2 = row(addDays(asof, 2));
+  const T3 = { in: 0, ok: 0, due: 0 }; Object.keys(D).forEach((d) => { if (d > addDays(asof, 2)) { T3.ok += D[d].ok; T3.due += D[d].due; } });
+  const F = [T1, T2, T3], fl = [['H+1', dlabel(tmr)], ['H+2', dlabel(addDays(asof, 2))], ['H+3+', 'later']];
   { const RR = S.osRows || [], sm = (a) => a.reduce((x, o) => x + o.cbm, 0), os = RR.filter(isOS), su = RR.filter((o) => o.state === 'susp'), pl = RR.filter((o) => !isOS(o) && o.state !== 'susp');
     $('ioSub').innerHTML = 'Today ' + fmt(sm(RR), 1) + ' CBM = Created Internally + Not Started <b>' + fmt(sm(os), 1) + '</b> + Already in Plan <b>' + fmt(sm(pl), 1) + '</b>' + (su.length ? ' + Suspended <b>' + fmt(sm(su), 1) + '</b>' : ''); }
   const inCol = S.f.area === 'DK' ? P().dk : S.f.area === 'ALL' ? '#d99a00' : P().lk, ti = C.length - 1;
   const todayMark = { id: 'ioToday', beforeDatasetsDraw(c) { const xs = c.scales.x, ca = c.chartArea, w = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) || 20, ctx = c.ctx; ctx.save(); ctx.fillStyle = dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.22)'; ctx.fillRect(xs.getPixelForValue(ti) - w / 2, ca.top, w, ca.bottom - ca.top); ctx.restore(); } };
   const showIO = V.in || V.out, showOS = V.os;
   const ds = [];
-  if (V.in) ds.push({ type: 'bar', label: 'CBM In', data: C.map((x) => x.in), backgroundColor: inCol, yAxisID: 'y', order: 2 });
-  if (V.out) ds.push({ type: 'bar', label: 'CBM Out (by RSD)', data: C.map((x) => x.ok), backgroundColor: '#18a999', yAxisID: 'y', order: 2 });
-  if (showOS) ds.push({ type: 'line', label: 'Outstanding + Planned CBM (end of day)', data: C.map((x) => x.open === undefined ? null : x.open), borderColor: '#f8d700', backgroundColor: dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.18)', fill: !showIO, yAxisID: showIO ? 'y2' : 'y', tension: 0, pointRadius: 2, order: 1 });
+  if (V.in) ds.push({ type: 'bar', label: 'CBM In', data: C.map((x) => x.in).concat([null, null, null]), backgroundColor: inCol, yAxisID: 'y', order: 2, stack: 'i' });
+  if (V.out) ds.push({ type: 'bar', label: 'CBM Out (by RSD)', data: C.map((x) => x.ok).concat(F.map((x) => x.ok)), backgroundColor: '#18a999', yAxisID: 'y', order: 2, stack: 'o' },
+    { type: 'bar', label: 'Due by RSD, not out yet', data: C.map((x, i) => i === ti ? Math.max(0, x.due - x.ok) : null).concat(F.map((x) => Math.max(0, x.due - x.ok))), backgroundColor: dark ? 'rgba(24,169,153,.22)' : 'rgba(24,169,153,.20)', borderColor: '#18a999', borderWidth: 1.5, borderDash: [4, 3], yAxisID: 'y', order: 2, stack: 'o' });
+  if (showOS) ds.push({ type: 'line', label: 'Outstanding + Planned CBM (end of day)', data: C.map((x) => x.open === undefined ? null : x.open).concat([null, null, null]), borderColor: '#f8d700', backgroundColor: dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.18)', fill: !showIO, yAxisID: showIO ? 'y2' : 'y', tension: 0, pointRadius: 2, order: 1 });
   if (S.charts.io) S.charts.io.destroy();
   S.charts.io = new Chart($('ioChart'), {
-    data: { labels: d30.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: ds },
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } }, y: { beginAtZero: true, title: { display: true, text: showIO ? 'CBM per day' : 'Outstanding + Planned CBM' } }, y2: { display: showIO && showOS, beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding + Planned CBM' } } } },
+    data: { labels: d30.map((d, i) => i === ti ? ['Today', dlabel(d)] : [WD[wdIdx(d)], dlabel(d)]).concat(fl), datasets: ds },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: (c) => ({ size: 10.5, weight: c.index > ti ? '700' : '400' }) } }, y: { beginAtZero: true, title: { display: true, text: showIO ? 'CBM per day' : 'Outstanding + Planned CBM' } }, y2: { display: showIO && showOS, beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding + Planned CBM' } } } },
     plugins: [todayMark]
   });
   const prog = (x) => x.due ? '<div class="io-tg">' + fmt(x.ok, 1) + ' / ' + fmt(x.due, 1) + ' due · <b>' + Math.round(100 * x.ok / x.due) + '%</b></div>' : '';
