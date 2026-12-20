@@ -287,7 +287,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
         <div class="muted lead" id="osSub"></div>
         <div class="kpis k3" id="osKpis"></div>
         <div class="card sec" style="margin-top:0;margin-bottom:12px">
-          <div class="maphead"><div class="grow"><h3>Outstanding</h3><div class="muted" id="ioSub"></div></div><div class="ioavg" id="ioAvg"></div><span class="seg" id="ioAvgSeg"><button data-v="W" class="on">Weekly</button><button data-v="M">Monthly</button></span></div>
+          <div class="maphead"><div class="grow"><h3>Outstanding</h3><div class="muted" id="ioSub"></div></div><span class="seg multi" id="ioView"><button data-v="in" class="on">CBM In</button><button data-v="out" class="on">CBM Out</button><button data-v="os" class="on">Outstanding</button></span><div class="ioavg" id="ioAvg"></div><span class="seg" id="ioAvgSeg"><button data-v="W" class="on">Weekly</button><button data-v="M">Monthly</button></span></div>
           <div class="grid2 io-grid">
             <div class="chartbox"><canvas id="ioChart"></canvas></div>
             <div class="tbl"><table class="t" id="ioTbl"></table></div>
@@ -1262,7 +1262,7 @@ function osDaily(areaArg) {
   (F.rows || []).forEach((r) => {
     const ar = F.dict.area[r[4]], t = S.type[F.dict.type[r[3]]] || { scope: true, truck: true };
     if (!(t.scope && t.truck) || (a !== 'ALL' && ar !== a)) return;
-    const d = F.dict.date[r[0]], x = out[d] || (out[d] = { in: 0, ok: 0, due: 0 });
+    const d0 = F.dict.date[r[0]], d = ar === 'DK' && (r[1] === 2 || r[1] === 3) ? addDays(d0, 1) : d0, x = out[d] || (out[d] = { in: 0, ok: 0, due: 0 });
     if (r[1] === 0) x.in += r[7]; else if (r[1] === 3) x.ok += r[7]; else if (r[1] === 2) x.due += r[7];
   });
   return out;
@@ -1287,29 +1287,32 @@ function renderOS() {
 }
 
 function renderIO() {
-  const asof = S.os.asof, D = osDaily(), dark = document.documentElement.dataset.theme === 'dark';
+  const asof = S.os.asof, D = osDaily(), dark = document.documentElement.dataset.theme === 'dark', V = S.ioView || (S.ioView = { in: true, out: true, os: true });
+  document.querySelectorAll('#ioView button').forEach((b) => b.classList.toggle('on', !!V[b.dataset.v]));
   const openBy = {}; (S.os.flow || []).forEach((x) => { openBy[x.date] = x.open_c; });
-  const days = []; for (let i = 6; i >= 0; i--) days.push(addDays(asof, -i));
   const row = (d) => Object.assign({ date: d, in: 0, ok: 0, due: 0 }, D[d] || {}, { open: openBy[d] });
-  const R7 = days.map(row), nx = S.os.next, tmr = addDays(asof, 1);
+  const d30 = []; for (let i = 29; i >= 0; i--) d30.push(addDays(asof, -i));
+  const C = d30.map(row), tmr = addDays(asof, 1), T1 = row(tmr);
   $('ioSub').textContent = '';
-  const inCol = S.f.area === 'DK' ? P().dk : S.f.area === 'ALL' ? '#d99a00' : P().lk;
-  const labels = days.concat([tmr]).map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), ti = days.length - 1;
+  const inCol = S.f.area === 'DK' ? P().dk : S.f.area === 'ALL' ? '#d99a00' : P().lk, ti = C.length - 1;
   const todayMark = { id: 'ioToday', beforeDatasetsDraw(c) { const xs = c.scales.x, ca = c.chartArea, w = (xs.getPixelForValue(1) - xs.getPixelForValue(0)) || 20, ctx = c.ctx; ctx.save(); ctx.fillStyle = dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.22)'; ctx.fillRect(xs.getPixelForValue(ti) - w / 2, ca.top, w, ca.bottom - ca.top); ctx.restore(); } };
+  const showIO = V.in || V.out, showOS = V.os;
+  const ds = [];
+  if (V.in) ds.push({ type: 'bar', label: 'CBM In', data: C.map((x) => x.in), backgroundColor: inCol, yAxisID: 'y', order: 2 });
+  if (V.out) ds.push({ type: 'bar', label: 'CBM Out (by RSD)', data: C.map((x) => x.ok), backgroundColor: '#18a999', yAxisID: 'y', order: 2 });
+  if (showOS) ds.push({ type: 'line', label: 'Outstanding CBM (end of day)', data: C.map((x) => x.open === undefined ? null : x.open), borderColor: '#f8d700', backgroundColor: dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.18)', fill: !showIO, yAxisID: showIO ? 'y2' : 'y', tension: 0, pointRadius: 2, order: 1 });
   if (S.charts.io) S.charts.io.destroy();
   S.charts.io = new Chart($('ioChart'), {
-    data: { labels, datasets: [
-      { type: 'bar', label: 'CBM Interface', data: R7.map((x) => x.in).concat([null]), backgroundColor: inCol, yAxisID: 'y', order: 2 },
-      { type: 'bar', label: 'CBM out on time (by RSD)', data: R7.map((x) => x.ok).concat([null]), backgroundColor: '#18a999', yAxisID: 'y', order: 2, stack: 'o' },
-      { type: 'bar', label: 'Planned out (LC)', data: R7.map(() => null).concat([nx ? nx.out_c : null]), backgroundColor: 'rgba(24,169,153,.28)', borderColor: '#18a999', borderWidth: 1.5, yAxisID: 'y', order: 2, stack: 'o' },
-      { type: 'line', label: 'Outstanding CBM (end of day)', data: R7.map((x) => x.open === undefined ? null : x.open).concat([null]), borderColor: '#f8d700', backgroundColor: '#f8d700', yAxisID: 'y2', tension: 0, pointRadius: 3, order: 1 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { display: true, text: 'CBM per day' } }, y2: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding CBM' } } } },
+    data: { labels: d30.map((d) => WD[wdIdx(d)] + ' ' + dlabel(d)), datasets: ds },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 10 } }, y: { beginAtZero: true, title: { display: true, text: showIO ? 'CBM per day' : 'Outstanding CBM' } }, y2: { display: showIO && showOS, beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding CBM' } } } },
     plugins: [todayMark]
   });
-  const nxRow = '<tr class="flat io-plan"><td><b>' + WD[wdIdx(tmr)] + ' ' + dlabel(tmr) + '</b> <span class="pill">Plan</span></td><td class="n muted">·</td><td class="n io-out"><b>' + (nx ? fmt(nx.out_c, 1) : '·') + '</b></td><td class="n muted">·</td><td class="n muted">·</td></tr>';
+  const prog = (x) => x.due ? '<div class="io-tg">' + fmt(x.ok, 1) + ' / ' + fmt(x.due, 1) + ' due · <b>' + Math.round(100 * x.ok / x.due) + '%</b></div>' : '';
+  const R7 = C.slice(-7).reverse();
+  const nxRow = '<tr class="flat io-plan"><td><b>' + WD[wdIdx(tmr)] + ' ' + dlabel(tmr) + '</b> <span class="pill">H+1 Progress</span></td><td class="n muted">·</td><td class="n io-out"><b>' + fmt(T1.ok, 1) + '</b>' + prog(T1) + '</td><td class="n muted">·</td><td class="n muted">·</td></tr>';
   $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding CBM</th></tr></thead><tbody>' + nxRow +
-    R7.slice().reverse().map((x, i) => { const net = x.in - x.ok;
-      return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today progress</span>' : '') + '</td><td class="n">' + fmt(x.in, 1) + '</td><td class="n io-out"><b>' + fmt(x.ok, 1) + '</b>' + (i === 0 && x.due ? '<div class="io-tg">due ' + fmt(x.due, 1) + ' · ' + Math.round(100 * x.ok / x.due) + '%</div>' : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + (x.open === undefined ? '·' : fmt(x.open, 1)) + '</b></td></tr>'; }).join('') + '</tbody>';
+    R7.map((x, i) => { const net = x.in - x.ok;
+      return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today Progress</span>' : '') + '</td><td class="n">' + fmt(x.in, 1) + '</td><td class="n io-out"><b>' + fmt(x.ok, 1) + '</b>' + (i === 0 ? prog(x) : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + (x.open === undefined ? '·' : fmt(x.open, 1)) + '</b></td></tr>'; }).join('') + '</tbody>';
   renderIOAvg();
 }
 
@@ -1959,6 +1962,7 @@ $('fDay').addEventListener('change', (e) => { S.dayDate = e.target.value; loadDa
 $('vSwitch').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
 if ($('osTabs')) $('osTabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.osTab = b.dataset.v; document.querySelectorAll('#osTabs button').forEach((x) => x.classList.toggle('on', x === b)); renderOSList(); });
 ['pStart', 'pFull'].forEach((id) => $(id).addEventListener('change', () => { if (S.osRows) { renderMP(); renderPlan(); renderOSList(); } }));
+$('ioView').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; const V = S.ioView || (S.ioView = { in: true, out: true, os: true }); V[b.dataset.v] = !V[b.dataset.v]; if (!V.in && !V.out && !V.os) V[b.dataset.v] = true; if (S.os) renderIO(); });
 $('ioAvgSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.ioAvg = b.dataset.v; try { localStorage.setItem('opsc_ioavg', S.ioAvg); } catch (x) {} if (S.os) renderIOAvg(S.os.flow || []); });
 try { S.ioAvg = localStorage.getItem('opsc_ioavg') || 'W'; } catch (x) { S.ioAvg = 'W'; }
 $('mpTbl').addEventListener('change', mpInput);
