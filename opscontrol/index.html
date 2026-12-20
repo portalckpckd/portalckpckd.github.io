@@ -218,7 +218,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
     <div class="div"></div>
     <div><h1>DC Operational Control</h1><p id="sub">Order Planning · Booking Scope</p></div>
     <nav id="nav" class="hidden"><button data-t="DK" class="on">Dalam Kota (DK)</button><button data-t="LK">Luar Kota (LK)</button><button data-t="ALL">All (DK + LK)</button><button data-t="data">Data</button></nav>
-    <div class="who" id="whoBox"><button class="theme" id="themeBtn">Dark mode</button><span class="hidden" id="who"><span class="chip" id="whoName"></span> <button id="logout">Log out</button></span></div>
+    <div class="who" id="whoBox"><button class="theme hidden" id="refreshBtn" title="Reload the latest data from the server">↻ Refresh data</button><button class="theme" id="themeBtn">Dark mode</button><span class="hidden" id="who"><span class="chip" id="whoName"></span> <button id="logout">Log out</button></span></div>
   </div>
 </div></header>
 
@@ -453,7 +453,7 @@ function clearCache() { S.cache = {}; S.osAll = null; S.osPromise = null; S.lc =
 function saveSession() { try { localStorage.setItem('opsc_s', JSON.stringify({ token: S.token, name: S.name, role: S.role, dc: S.dc })); } catch (e) {} }
 function loadSession() { try { const s = JSON.parse(localStorage.getItem('opsc_s') || 'null'); if (s && s.token) Object.assign(S, s); } catch (e) {} }
 function logout() { S.token = null; try { localStorage.removeItem('opsc_s'); } catch (e) {} showLogin(); }
-function showLogin() { $('nav').classList.add('hidden'); $('app').classList.add('hidden'); $('who').classList.add('hidden'); $('loginBox').classList.remove('hidden'); $('pin').value = ''; $('pin').focus(); }
+function showLogin() { $('nav').classList.add('hidden'); $('app').classList.add('hidden'); $('who').classList.add('hidden'); $('refreshBtn').classList.add('hidden'); $('loginBox').classList.remove('hidden'); $('pin').value = ''; $('pin').focus(); }
 
 async function doLogin() {
   const pin = $('pin').value.trim();
@@ -468,7 +468,7 @@ async function doLogin() {
 }
 
 async function showApp() {
-  $('loginBox').classList.add('hidden'); $('app').classList.remove('hidden'); $('nav').classList.remove('hidden'); $('who').classList.remove('hidden');
+  $('loginBox').classList.add('hidden'); $('app').classList.remove('hidden'); $('nav').classList.remove('hidden'); $('who').classList.remove('hidden'); $('refreshBtn').classList.remove('hidden');
   $('whoName').textContent = S.name + ' · ' + S.role;
   document.querySelector('nav button[data-t="data"]').classList.toggle('hidden', S.role === 'Viewer');
   rankTabs();
@@ -496,6 +496,21 @@ async function loadMeta() {
     setTimeout(() => { fetchOS().catch(() => {}); }, 800);
   } catch (e) { showMsg(esc(e.message)); }
   busy(false);
+}
+
+async function refreshData() {
+  const b = $('refreshBtn');
+  if (b.disabled) return;
+  b.disabled = true; b.textContent = 'Refreshing…';
+  const keepSim = S.sim;
+  try {
+    clearCache(); S.sim = keepSim; S.flowKey = ''; S.dayDate = ''; $('fDay').value = '';
+    await loadMeta();
+    if (S.view === 'os') await loadOS();
+    if ($('t-data') && !$('t-data').classList.contains('hidden')) loadLog();
+    b.textContent = '✓ Updated';
+  } catch (e) { showMsg(esc(e.message)); b.textContent = '↻ Refresh data'; }
+  setTimeout(() => { b.textContent = '↻ Refresh data'; b.disabled = false; }, 1500);
 }
 
 function buildGroupSelect() {
@@ -1314,7 +1329,7 @@ function renderIO() {
   const nxRow = '<tr class="flat io-plan"><td><b>' + WD[wdIdx(tmr)] + ' ' + dlabel(tmr) + '</b> <span class="pill">H+1 Progress</span></td><td class="n muted">·</td><td class="n io-out"><b>' + fmt(T1.ok, 1) + '</b>' + prog(T1) + '</td><td class="n muted">·</td><td class="n muted">·</td></tr>';
   $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding + Planned CBM</th></tr></thead><tbody>' + nxRow +
     R7.map((x, i) => { const net = x.in - x.ok;
-      return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today Progress</span>' : '') + '</td><td class="n">' + fmt(x.in, 1) + '</td><td class="n io-out"><b>' + fmt(x.ok, 1) + '</b>' + (i === 0 ? prog(x) : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + (x.open === undefined ? '·' : fmt(x.open, 1)) + '</b></td></tr>'; }).join('') + '</tbody>';
+      return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today Progress</span>' : i <= 2 ? ' <span class="pill">H-' + i + '</span>' : '') + '</td><td class="n">' + fmt(x.in, 1) + '</td><td class="n io-out"><b>' + fmt(x.ok, 1) + '</b>' + (i <= 2 ? prog(x) : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + (x.open === undefined ? '·' : fmt(x.open, 1)) + '</b></td></tr>'; }).join('') + '</tbody>';
   renderIOAvg();
 }
 
@@ -1996,6 +2011,7 @@ $('fPreset').addEventListener('change', () => { applyPreset(); loadFlow(); });
 $('pinBtn').addEventListener('click', doLogin);
 $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
 $('logout').addEventListener('click', logout);
+$('refreshBtn').addEventListener('click', refreshData);
 $('themeBtn').addEventListener('click', () => applyTheme(DARK() ? 'light' : 'dark'));
 $('ordBtn').addEventListener('click', uploadOrders);
 $('stBtn').addEventListener('click', uploadStores);
