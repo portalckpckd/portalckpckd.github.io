@@ -1062,7 +1062,7 @@ function rollup(data) {
   if (miss.length) throw new Error('Import stopped. Missing column' + (miss.length > 1 ? 's' : '') + ': ' + miss.join(', ') + '. Check the WMS export layout; nothing was changed.');
   const OPT = { editdate: 'EDITDATE (needed for out on time)', lc_no: 'NO LC DC / ROUTE', shipped: 'SHIPPEDCOMPLETEDATE', suspend: 'SUSPENDINDICATOR', caseid: 'CASEID', area: 'AREAPENGIRIMAN', orig_rsd: 'ORIGINALREQUESTSHIPDATE' };
   const warn = Object.keys(OPT).filter((f) => ix[f] === undefined).map((f) => OPT[f]);
-  const bad = {}, seen = {}, sample = {};
+  const bad = {}, seen = {}, sample = {}, iSku = head.indexOf('SKU'), iDes = head.indexOf('DESCR'), iGrp = head.indexOf('SKUGROUP');
   const by = new Map();
   for (let r = 1; r < data.length; r++) {
     const row = data[r];
@@ -1071,6 +1071,7 @@ function rollup(data) {
     let o = by.get(key);
     if (!o) { o = { orderkey: key, lines: 0 }; SUMS.forEach((f) => { o[f] = 0; }); by.set(key, o); }
     o.lines++;
+    if (iSku >= 0) { const k = String(row[iSku] || '').trim(); if (k) { const m = o._sk || (o._sk = {}), L = m[k] || (m[k] = [k, String(row[iDes] || '').trim(), String(row[iGrp] || '').trim(), 0, 0]); L[3] += Number(String(row[ix.qty_booked] || 0).replace(/,/g, '')) || 0; L[4] += Number(String(row[ix.cbm] || 0).replace(/,/g, '')) || 0; } }
     for (const f of Object.keys(ix)) {
       if (f === 'orderkey') continue;
       const v = row[ix[f]];
@@ -1092,6 +1093,7 @@ function rollup(data) {
     o.cbm_shipped = Math.round(o.cbm_shipped * 1000) / 1000;
     o.cases = o._cs ? o._cs.size : 0;
     delete o._cs; delete o.caseid;
+    if (o._sk) { o.skus = Object.values(o._sk).map((x) => [x[0], x[1], x[2], Math.round(x[3] * 100) / 100, Math.round(x[4] * 1000) / 1000]); delete o._sk; }
     delete o.tp; delete o.consignee; delete o.cname; delete o.tpname;
     out.push(o);
   }
@@ -1306,10 +1308,30 @@ function renderOS() {
 }
 
 function openOD(title, rows) {
-  S.od = { title, rows: rows.slice().sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || b.cbm - a.cbm) };
+  S.od = { kind: 'order', title, rows: rows.slice().sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || b.cbm - a.cbm) };
   $('odQ').value = ''; $('odWrap').classList.remove('hidden'); renderOD();
 }
+async function openSku(dest, area) {
+  const day = S.day && S.day.date, nm = ((S.store[dest] || {}).name || '').replace(/^ST HCIR\s+/, '');
+  S.od = { kind: 'sku', title: 'SKU interfaced · ' + dest + ' ' + nm + ' · ' + dlabel(day), rows: [] };
+  $('odQ').value = ''; $('odWrap').classList.remove('hidden'); $('odSub').textContent = 'Loading…'; $('odTitle').textContent = S.od.title; $('odTbl').innerHTML = '';
+  try {
+    const types = Object.keys(S.type).filter(typeIn);
+    const r = await api('skus', { date: day, dest, area: S.f.area === 'ALL' ? area : S.f.area, types });
+    S.od.rows = r.rows.map((x) => ({ sku: x[0], descr: x[1], group: x[2], orders: x[3], qty: x[4], cbm: x[5] }));
+    S.od.orders = r.orders;
+    renderOD();
+  } catch (e) { $('odSub').textContent = e.message; }
+}
 function renderOD() {
+  if (S.od.kind === 'sku') {
+    const q = $('odQ').value.trim().toLowerCase(), all = S.od.rows, rows = q ? all.filter((x) => [x.sku, x.descr, x.group].join(' ').toLowerCase().includes(q)) : all, tot = rows.reduce((t, x) => t + x.cbm, 0);
+    $('odTitle').textContent = S.od.title;
+    $('odSub').textContent = all.length ? fmt(rows.length) + ' SKU · ' + fmt(S.od.orders) + ' orders · ' + fmt(tot, 1) + ' CBM' + (q ? ' (filtered from ' + fmt(all.length) + ' SKU)' : '') : 'No SKU lines stored for this day yet. Import the monitoring order file again with the new Code.gs.';
+    $('odTbl').innerHTML = '<thead><tr><th>SKU</th><th>Description</th><th>SKU group</th><th class="n">Orders</th><th class="n">Qty</th><th class="n">CBM</th><th class="n">% of CBM</th></tr></thead><tbody>' +
+      rows.slice(0, 1500).map((x) => '<tr class="flat"><td><b>' + esc(x.sku) + '</b></td><td>' + esc(x.descr) + '</td><td class="muted">' + esc(x.group) + '</td><td class="n">' + fmt(x.orders) + '</td><td class="n">' + fmt(x.qty) + '</td><td class="n"><b>' + fmt(x.cbm, 2) + '</b></td><td class="n muted">' + (tot ? Math.round(100 * x.cbm / tot) + '%' : '') + '</td></tr>').join('') + '</tbody>';
+    return;
+  }
   const q = $('odQ').value.trim().toLowerCase(), all = S.od.rows;
   const rows = q ? all.filter((o) => [o.orderkey, o.externorder, o.dest, o.destName, o.lc_no, o.type, o.status].join(' ').toLowerCase().includes(q)) : all;
   $('odTitle').textContent = S.od.title;
@@ -1877,7 +1899,7 @@ async function renderSpike() {
     $('spSub').textContent = dlabel(day) + ' vs 28-day average · ' + fmt(rows.length) + ' store' + (rows.length === 1 ? '' : 's');
     $('spTbl').innerHTML = '<thead><tr><th>Booking store</th><th>Type</th><th class="n">Today CBM</th><th class="n">Avg/day</th><th class="n">Spike</th></tr></thead><tbody>' +
       (rows.length ? rows.map((a) => { const nm = ((S.store[a.dest] || {}).name || '').replace(/^ST HCIR\s+/, ''), gs = Object.keys(a.g).sort((x, y) => a.g[y] - a.g[x]);
-        return '<tr class="flat"><td><b>' + esc(a.dest) + '</b>' + (S.f.area === 'ALL' ? ' <span class="pill">' + esc(a.area) + '</span>' : '') + '<div class="muted" style="font-size:11.5px">' + esc(nm) + '</div></td><td>' + gs.map((g) => '<span class="pill">' + esc(g) + '</span>').join(' ') + '</td><td class="n"><b>' + fmt(a.today, 1) + '</b><div class="muted" style="font-size:11.5px">' + fmt(a.ord) + ' orders</div></td><td class="n muted">' + (a.avg ? fmt(a.avg, 1) : '·') + '</td><td class="n"><span class="pill ' + (a.avg && a.today / a.avg < 4 ? 'yel' : 'red') + '">' + (a.avg ? '×' + fmt(a.today / a.avg, 1) : 'New') + '</span></td></tr>'; }).join('') : '<tr><td colspan="5" class="muted">No spike</td></tr>') + '</tbody>';
+        return '<tr class="flat clkrow" data-dest="' + esc(a.dest) + '" data-area="' + esc(a.area) + '"><td><b>' + esc(a.dest) + '</b>' + (S.f.area === 'ALL' ? ' <span class="pill">' + esc(a.area) + '</span>' : '') + '<div class="muted" style="font-size:11.5px">' + esc(nm) + '</div></td><td>' + gs.map((g) => '<span class="pill">' + esc(g) + '</span>').join(' ') + '</td><td class="n"><b>' + fmt(a.today, 1) + '</b><div class="muted" style="font-size:11.5px">' + fmt(a.ord) + ' orders</div></td><td class="n muted">' + (a.avg ? fmt(a.avg, 1) : '·') + '</td><td class="n"><span class="pill ' + (a.avg && a.today / a.avg < 4 ? 'yel' : 'red') + '">' + (a.avg ? '×' + fmt(a.today / a.avg, 1) : 'New') + '</span></td></tr>'; }).join('') : '<tr><td colspan="5" class="muted">No spike</td></tr>') + '</tbody>';
   } catch (e) { $('spTbl').innerHTML = '<tbody><tr><td class="muted">' + esc(e.message) + '</td></tr></tbody>'; }
 }
 
@@ -2033,7 +2055,8 @@ $('odClose').addEventListener('click', () => $('odWrap').classList.add('hidden')
 $('odWrap').addEventListener('click', (e) => { if (e.target === $('odWrap')) $('odWrap').classList.add('hidden'); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('odWrap').classList.add('hidden'); });
 $('odQ').addEventListener('input', renderOD);
-$('odExport').addEventListener('click', () => { if (!S.od) return; csvDownload(S.od.title.replace(/[^\w]+/g, '_') + '.csv', ['orderkey', 'externorder', 'area', 'type', 'status', 'store', 'store_name', 'adddate', 'rsd', 'deadline', 'days_late', 'lc_no', 'cbm'], S.od.rows.map((o) => [o.orderkey, o.externorder, o.area, o.type, o.status, o.dest, o.destName, String(o.adddate || '').slice(0, 10), o.rsd, o.deadline, o.daysLate || 0, o.lc_no, o.cbm])); });
+$('spTbl').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-dest]'); if (!tr) return; openSku(tr.dataset.dest, tr.dataset.area); });
+$('odExport').addEventListener('click', () => { if (!S.od) return; if (S.od.kind === 'sku') { csvDownload(S.od.title.replace(/[^\w]+/g, '_') + '.csv', ['sku', 'descr', 'sku_group', 'orders', 'qty', 'cbm'], S.od.rows.map((x) => [x.sku, x.descr, x.group, x.orders, x.qty, x.cbm])); return; } csvDownload(S.od.title.replace(/[^\w]+/g, '_') + '.csv', ['orderkey', 'externorder', 'area', 'type', 'status', 'store', 'store_name', 'adddate', 'rsd', 'deadline', 'days_late', 'lc_no', 'cbm'], S.od.rows.map((o) => [o.orderkey, o.externorder, o.area, o.type, o.status, o.dest, o.destName, String(o.adddate || '').slice(0, 10), o.rsd, o.deadline, o.daysLate || 0, o.lc_no, o.cbm])); });
 $('ioView').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; const V = S.ioView || (S.ioView = { in: true, out: true, os: true }); V[b.dataset.v] = !V[b.dataset.v]; if (!V.in && !V.out && !V.os) V[b.dataset.v] = true; if (S.os) renderIO(); });
 $('ioAvgSeg').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.ioAvg = b.dataset.v; try { localStorage.setItem('opsc_ioavg', S.ioAvg); } catch (x) {} if (S.os) renderIOAvg(S.os.flow || []); });
 try { S.ioAvg = localStorage.getItem('opsc_ioavg') || 'W'; } catch (x) { S.ioAvg = 'W'; }
