@@ -1034,12 +1034,22 @@ async function loadLog() {
   } catch (e) { showMsg(esc(e.message)); }
 }
 
+let DMY = false;
+function dateOrder(data, cols) {
+  let dmy = 0, mdy = 0;
+  for (let r = 1; r < data.length && r < 20000; r++) for (const c of cols) {
+    const m = String(data[r][c] || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/\d{4}/);
+    if (!m) continue;
+    if (+m[1] > 12) dmy++; else if (+m[2] > 12) mdy++;
+  }
+  return dmy > mdy;
+}
 function parseDT(v) {
   const s = String(v || '').trim();
   let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
   let y, mo, d, h = 0, mi = 0;
   if (m) {
-    y = +m[3]; mo = +m[1]; d = +m[2]; h = m[4] ? +m[4] : 0; mi = m[5] ? +m[5] : 0;
+    y = +m[3]; mo = DMY ? +m[2] : +m[1]; d = DMY ? +m[1] : +m[2]; h = m[4] ? +m[4] : 0; mi = m[5] ? +m[5] : 0;
     if (m[7] && m[7].toUpperCase() === 'PM' && h < 12) h += 12;
     if (m[7] && m[7].toUpperCase() === 'AM' && h === 12) h = 0;
   } else {
@@ -1056,6 +1066,7 @@ function rollup(data) {
   const head = data[0].map(normH);
   const ix = {};
   Object.keys(COLS).forEach((f) => { for (const a of COLS[f]) { const i = head.indexOf(a); if (i >= 0) { ix[f] = i; break; } } });
+  DMY = dateOrder(data, DATES.filter((f) => ix[f] !== undefined).map((f) => ix[f]));
   const NEED = { orderkey: 'ORDERKEY', type: 'TYPE', status: 'STATUS', adddate: 'ADDDATE', rsd: 'REQ SHIP DATE', cbm: 'CUBE / CBMORIGINALQTY' };
   const miss = Object.keys(NEED).filter((f) => ix[f] === undefined).map((f) => NEED[f]);
   if (ix.tp === undefined && ix.consignee === undefined) miss.push('STOREBOOKING or SHIPTO');
@@ -1100,7 +1111,7 @@ function rollup(data) {
   if (!out.length) throw new Error('Import stopped. The file has no order rows.');
   const DN = { adddate: 'ADDDATE', rsd: 'REQ SHIP DATE', editdate: 'EDITDATE' };
   const badF = ['adddate', 'rsd', 'editdate'].filter((f) => seen[f] && bad[f] / seen[f] > 0.02);
-  if (badF.length) throw new Error('Import stopped. Dates not readable in ' + badF.map((f) => DN[f] + ' (' + fmt(bad[f]) + ' of ' + fmt(seen[f]) + ', e.g. "' + sample[f] + '")').join('; ') + '. Expected M/D/YYYY or YYYY-MM-DD; nothing was changed.');
+  if (badF.length) throw new Error('Import stopped. Dates not readable in ' + badF.map((f) => DN[f] + ' (' + fmt(bad[f]) + ' of ' + fmt(seen[f]) + ', e.g. "' + sample[f] + '")').join('; ') + '. Expected D/M/YYYY, M/D/YYYY or YYYY-MM-DD; nothing was changed.');
   const noAdd = out.filter((o) => !o.adddate).length;
   if (noAdd / out.length > 0.02) throw new Error('Import stopped. ' + fmt(noAdd) + ' orders have an empty ADDDATE; nothing was changed.');
   out.warn = warn;
