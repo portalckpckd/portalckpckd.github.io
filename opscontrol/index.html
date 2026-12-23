@@ -97,6 +97,10 @@ td.cd{background:rgba(2,56,118,.06)}
 #heatTbl td.cell span{display:block;margin-top:2px}
 #heatTbl td.cell span.heat{display:inline-block;margin:0}
 #mpTbl input{width:64px;text-align:right;padding:5px 7px}
+.fx input,.fx select{padding:5px 7px;font:inherit;font-size:13px;width:100%;min-width:90px}
+.fx select{border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text)}
+.fx .w1{max-width:110px}
+.fx tr.dirty td{background:rgba(255,193,7,.08)}
 #mpTbl input.has{border-color:var(--navy);font-weight:800}
 .heat{display:inline-block;min-width:48px;padding:2px 6px;border-radius:6px;font-weight:800;text-align:center}
 .heat.h0{background:#e3f4ea;color:#1b7a43}.heat.h1{background:var(--warn);color:var(--warnT)}.heat.h2{background:#fde4e9;color:var(--red)}
@@ -284,7 +288,6 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
         </div>
       </div>
       </div>
-      <div id="odWrap" class="odwrap hidden"><div class="odbox card"><div class="maphead"><div class="grow"><h3 id="odTitle" style="margin:0"></h3><div class="muted" id="odSub"></div></div><input id="odQ" class="odq" placeholder="Search order, store, LC…"><button class="btn" id="odExport">Export CSV</button><button class="btn" id="odClose">Close</button></div><div class="tbl" style="max-height:calc(100vh - 220px)"><table class="t" id="odTbl"></table></div></div></div>
       <div id="v-os" class="hidden">
         <div class="muted lead" id="osSub"></div>
         <div class="kpis k4" id="osKpis"></div>
@@ -359,9 +362,12 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
         </div>
       </div>
       <div class="card" style="margin-top:12px">
-        <h3>Destinations without a location</h3>
-        
-        <div class="tbl" style="max-height:360px"><table class="t" id="unmTbl"></table></div>
+        <div class="maphead"><div class="grow"><h3 style="margin:0">Repair destinations</h3><div class="muted" id="fxSub"></div></div><button class="btn pri" id="fxSave">Save repairs</button></div>
+        <p class="muted" id="fxMsg"></p>
+        <h4 class="h4c" style="margin:10px 0 6px">Blank destination · by order type</h4>
+        <div class="tbl fx" style="max-height:300px"><table class="t" id="fxBlank"></table></div>
+        <h4 class="h4c" style="margin:14px 0 6px">Sites without name or location</h4>
+        <div class="tbl fx" style="max-height:420px"><table class="t" id="unmTbl"></table></div>
       </div>
       <div class="card" style="margin-top:12px">
         <h3>Import log</h3>
@@ -371,6 +377,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
   </div>
   <footer>DC Operational Control · Order Planning</footer>
 </div>
+<div id="odWrap" class="odwrap hidden"><div class="odbox card"><div class="maphead"><div class="grow"><h3 id="odTitle" style="margin:0"></h3><div class="muted" id="odSub"></div></div><input id="odQ" class="odq" placeholder="Search order, store, LC…"><button class="btn" id="odExport">Export CSV</button><button class="btn" id="odClose">Close</button></div><div class="tbl" style="max-height:calc(100vh - 220px)"><table class="t" id="odTbl"></table></div></div></div>
 <div class="loading hidden" id="loading">Loading…</div>
 
 <script>
@@ -1013,18 +1020,52 @@ function renderTrend(A) {
 }
 
 function renderUnmapped(A) {
-  const g = {};
+  const g = {}, blank = {}, rules = (S.meta.settings && S.meta.settings.DEST_FIX) || {};
+  const d = S.flow.dict;
+  S.flow.rows.forEach((r) => {
+    if (r[1] !== 0 || d.dest[r[2]]) return;
+    const date = d.date[r[0]], area = d.area[r[4]], type = d.type[r[3]];
+    if (date < S.f.from || date > S.f.to || (S.f.area !== 'ALL' && area !== S.f.area)) return;
+    const x = blank[type] || (blank[type] = { type, orders: 0, cbm: 0 }); x.orders += r[5]; x.cbm += r[7];
+  });
   A.cur.forEach((r) => {
+    if (!r.dest) return;
     const s = S.store[r.dest];
-    if (s && s.province && s.lat !== null) return;
-    const a = g[r.dest] || (g[r.dest] = { dest: r.dest, name: s ? s.name : '', orders: 0, cbm: 0 });
+    if (s && s.name && s.province && s.lat !== null) return;
+    const a = g[r.dest] || (g[r.dest] = { dest: r.dest, orders: 0, cbm: 0 });
     a.orders += r.orders; a.cbm += r.cbm;
   });
-  const rows = Object.values(g).sort((a, b) => b.cbm - a.cbm);
-  $('unmTbl').innerHTML = rows.length ? '<thead><tr><th>Destination code</th><th>Name</th><th class="n">Orders</th><th class="n">CBM</th></tr></thead><tbody>' +
-    rows.map((r) => '<tr><td><b>' + esc(r.dest || '(blank)') + '</b></td><td>' + esc(r.name || '') + '</td><td class="n">' + fmt(r.orders) + '</td><td class="n">' + fmt(r.cbm, 1) + '</td></tr>').join('') + '</tbody>'
-    : '<tbody><tr><td class="muted">Everything in this period has a location.</td></tr></tbody>';
+  const bl = Object.values(blank).sort((a, b) => b.cbm - a.cbm), rows = Object.values(g).sort((a, b) => b.cbm - a.cbm);
+  $('fxSub').textContent = fmt(bl.reduce((t, x) => t + x.orders, 0)) + ' orders with blank destination · ' + fmt(rows.length) + ' sites missing name or location · ' + dlabel(S.f.from) + ' – ' + dlabel(S.f.to);
+  const areaSel = (v) => '<select data-f="area"><option value=""></option>' + ['DK', 'LK'].map((x) => '<option' + (String(v || '').toUpperCase() === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
+  $('fxBlank').innerHTML = bl.length ? '<thead><tr><th>Order type</th><th class="n">Orders</th><th class="n">CBM</th><th>Set destination code</th><th>Name</th><th>City</th><th>Area</th></tr></thead><tbody>' +
+    bl.map((x) => { const d = rules[x.type] || '', st = S.store[d] || {}; return '<tr class="flat clkrow" data-type="' + esc(x.type) + '"><td><b>' + esc(x.type) + '</b> <span class="muted">· details</span></td><td class="n">' + fmt(x.orders) + '</td><td class="n">' + fmt(x.cbm, 1) + '</td><td><input class="w1" type="text" data-f="dest" value="' + esc(d) + '" placeholder="e.g. TUGU"></td><td><input type="text" data-f="name" value="' + esc(st.name || '') + '"></td><td><input type="text" data-f="city" value="' + esc(st.city || '') + '"></td><td>' + areaSel(st.area) + '</td></tr>'; }).join('') + '</tbody>'
+    : '<tbody><tr><td class="muted">No blank destinations in this period.</td></tr></tbody>';
+  $('unmTbl').innerHTML = rows.length ? '<thead><tr><th>Site code</th><th class="n">Orders</th><th class="n">CBM</th><th>Name</th><th>City</th><th>Area</th><th>Missing</th></tr></thead><tbody>' +
+    rows.map((r) => { const s = S.store[r.dest] || {}, miss = [!s.name ? 'name' : '', !(s.province && s.lat !== null) ? 'location' : ''].filter(Boolean).join(', '); return '<tr class="flat clkrow" data-code="' + esc(r.dest) + '"><td><b>' + esc(r.dest) + '</b> <span class="muted">· details</span></td><td class="n">' + fmt(r.orders) + '</td><td class="n">' + fmt(r.cbm, 1) + '</td><td><input type="text" data-f="store_name" value="' + esc(s.name || '') + '"></td><td><input type="text" data-f="city" value="' + esc(s.city || '') + '"></td><td>' + areaSel(s.area) + '</td><td class="st-late">' + miss + '</td></tr>'; }).join('') + '</tbody>'
+    : '<tbody><tr><td class="muted">Every site in this period has a name and location.</td></tr></tbody>';
 }
+['fxBlank', 'unmTbl'].forEach((id) => $(id).addEventListener('input', (e) => { const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); }));
+['fxBlank', 'unmTbl'].forEach((id) => $(id).addEventListener('change', (e) => { const tr = e.target.closest('tr'); if (tr) tr.classList.add('dirty'); }));
+async function saveRepairs() {
+  const val = (tr, f) => { const el = tr.querySelector('[data-f="' + f + '"]'); return el ? el.value.trim() : ''; };
+  const sites = [...document.querySelectorAll('#unmTbl tr.dirty')].map((tr) => ({ store_code: tr.dataset.code, store_name: val(tr, 'store_name'), city: val(tr, 'city'), area: val(tr, 'area'), manual: 1 }));
+  const rules = [...document.querySelectorAll('#fxBlank tr.dirty')].map((tr) => ({ type: tr.dataset.type, dest: val(tr, 'dest'), name: val(tr, 'name'), city: val(tr, 'city'), area: val(tr, 'area') }));
+  if (!sites.length && !rules.length) { $('fxMsg').textContent = 'Nothing changed yet. Type in the table first.'; return; }
+  $('fxSave').disabled = true; $('fxMsg').textContent = 'Saving…';
+  try {
+    const msg = [];
+    if (sites.length) { const r = await api('saveStores', { rows: sites }); msg.push(fmt(r.saved) + ' sites saved'); if (r.no_city && r.no_city.length) msg.push('city not recognised, no map location: ' + r.no_city.join(', ')); }
+    if (rules.length) { const r = await api('fixBlankDest', { rules }); msg.push(fmt(r.fixed) + ' blank orders got a destination'); }
+    $('fxMsg').textContent = 'Done: ' + msg.join(' · ') + '.';
+    clearCache(); S.flowKey = '';
+    await loadMeta(); if (S.view === 'os') loadOS();
+  } catch (e) { $('fxMsg').textContent = 'Failed: ' + e.message; }
+  $('fxSave').disabled = false;
+}
+$('fxSave').addEventListener('click', saveRepairs);
+$('fxBlank').addEventListener('click', (e) => { if (e.target.closest('input,select')) return; const tr = e.target.closest('tr[data-type]'); if (!tr) return; openOrders('Blank destination · ' + tr.dataset.type + ' · ' + dlabel(S.f.from) + ' – ' + dlabel(S.f.to), { dest: '', type: tr.dataset.type }); });
+$('unmTbl').addEventListener('click', (e) => { if (e.target.closest('input,select')) return; const tr = e.target.closest('tr[data-code]'); if (!tr) return; openOrders('Orders · ' + tr.dataset.code + ' · ' + dlabel(S.f.from) + ' – ' + dlabel(S.f.to), { dest: tr.dataset.code }); });
 
 async function loadLog() {
   try {
@@ -1338,6 +1379,16 @@ function renderOS() {
 function openOD(title, rows) {
   S.od = { kind: 'order', title, rows: rows.slice().sort((a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999') || b.cbm - a.cbm) };
   $('odQ').value = ''; $('odWrap').classList.remove('hidden'); renderOD();
+}
+async function openOrders(title, q) {
+  S.od = { kind: 'order', title, rows: [] };
+  $('odQ').value = ''; $('odWrap').classList.remove('hidden'); $('odTitle').textContent = title; $('odSub').textContent = 'Loading…'; $('odTbl').innerHTML = '';
+  try {
+    const r = await api('orderList', Object.assign({ from: S.f.from, to: S.f.to, area: S.f.area, types: Object.keys(S.type).filter(typeIn) }, q));
+    S.od.rows = r.rows.map((x) => ({ orderkey: x[0], externorder: x[1], area: x[2], type: x[3], status: x[4], dest: x[5], destName: x[5] ? ((S.store[x[5]] || {}).name || '') : x[6], adddate: x[7], rsd: x[8], deadline: x[8], lc_no: x[9], cbm: x[10] }))
+      .sort((a, b) => String(b.adddate).localeCompare(String(a.adddate)) || b.cbm - a.cbm);
+    renderOD();
+  } catch (e) { $('odSub').textContent = e.message; }
 }
 async function openSku(dest, area) {
   const day = S.day && S.day.date, nm = ((S.store[dest] || {}).name || '').replace(/^ST HCIR\s+/, '');
