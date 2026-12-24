@@ -100,7 +100,7 @@ td.cd{background:rgba(2,56,118,.06)}
 .fx input,.fx select{padding:5px 7px;font:inherit;font-size:13px;width:100%;min-width:90px}
 .fx select{border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text)}
 .fx .w1{max-width:110px}
-.fx tr.dirty td{background:rgba(255,193,7,.08)}
+.fx tr.dirty td{background:rgba(255,193,7,.08)}.fx a.fxd{cursor:pointer;color:#4a7dff;font-size:12px;margin-left:6px}.fx .btn.fxtg{padding:1px 7px;min-width:0}.fx .btn.fxsg{padding:2px 8px;font-size:11.5px;margin-left:6px;border-color:#18a999;color:#18a999}
 #mpTbl input.has{border-color:var(--navy);font-weight:800}
 .heat{display:inline-block;min-width:48px;padding:2px 6px;border-radius:6px;font-weight:800;text-align:center}
 .heat.h0{background:#e3f4ea;color:#1b7a43}.heat.h1{background:var(--warn);color:var(--warnT)}.heat.h2{background:#fde4e9;color:var(--red)}
@@ -1019,15 +1019,52 @@ function renderTrend(A) {
   });
 }
 
-function renderUnmapped(A) {
-  const g = {}, blank = {}, rules = (S.meta.settings && S.meta.settings.DEST_FIX) || {};
-  const d = S.flow.dict;
-  S.flow.rows.forEach((r) => {
-    if (r[1] !== 0 || d.dest[r[2]]) return;
-    const date = d.date[r[0]], area = d.area[r[4]], type = d.type[r[3]];
-    if (date < S.f.from || date > S.f.to || (S.f.area !== 'ALL' && area !== S.f.area)) return;
-    const x = blank[type] || (blank[type] = { type, orders: 0, cbm: 0 }); x.orders += r[5]; x.cbm += r[7];
+function fxArea(v) { return '<select data-f="area"><option value=""></option>' + ['DK', 'LK'].map((x) => '<option' + (String(v || '').toUpperCase() === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>'; }
+const FX_STRIP = /^(ST\s+)?(HCIR|HCI|INFORMA|SELMA|AZKO|ACE|TOYS KINGDOM|CHATIME|WH HCI|WH|NDC|RDC|SDC|DC|TOKO|PT\.?)\s+/;
+function fxSuggest(cn) {
+  if (!cn) return null;
+  if (!S.fxIdx) {
+    S.fxIdx = [];
+    Object.values(S.store).forEach((st) => { let k = String(st.name || '').toUpperCase().trim(); for (let i = 0; i < 3; i++) k = k.replace(FX_STRIP, ''); k = k.trim(); if (k.length >= 5) S.fxIdx.push([k, st.code, st.name]); });
+    const first = {};
+    S.fxIdx.forEach((x) => { const w = x[0].split(/\s+/)[0]; if (w.length >= 6 && w !== x[0]) (first[w] = first[w] || []).push(x); });
+    Object.keys(first).forEach((w) => { if (first[w].length === 1 && !S.fxIdx.some((x) => x[0] === w)) S.fxIdx.push([w, first[w][0][1], first[w][0][2]]); });
+    S.fxIdx.sort((a, b) => b[0].length - a[0].length);
+  }
+  const c = ' ' + cn.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
+  const hit = S.fxIdx.find((x) => c.includes(' ' + x[0].replace(/[^A-Z0-9]+/g, ' ') + ' '));
+  return hit ? { code: hit[1], name: hit[2] } : null;
+}
+async function loadBlank() {
+  const key = [S.f.from, S.f.to, S.f.area, Object.keys(S.type).filter(typeIn).join(','), S.meta.last_import].join('|');
+  if (S.fxKey === key && S.fxRows) { renderBlank(); return; }
+  S.fxKey = key; $('fxBlank').innerHTML = '<tbody><tr><td class="muted">Loading…</td></tr></tbody>';
+  try { S.fxRows = (await api('blankGroups', { from: S.f.from, to: S.f.to, area: S.f.area, types: Object.keys(S.type).filter(typeIn) })).rows; renderBlank(); }
+  catch (e) { $('fxBlank').innerHTML = '<tbody><tr><td class="st-late">' + esc(e.message) + '</td></tr></tbody>'; }
+}
+function renderBlank() {
+  const rules = (S.meta.settings && S.meta.settings.DEST_FIX) || {}, T = {};
+  S.fxOpen = S.fxOpen || {};
+  (S.fxRows || []).forEach((x) => { const t = T[x[0]] || (T[x[0]] = { type: x[0], orders: 0, cbm: 0, cust: [] }); t.orders += x[2]; t.cbm += x[3]; t.cust.push({ cn: x[1], orders: x[2], cbm: x[3], last: x[4] }); });
+  const types = Object.values(T).sort((a, b) => b.cbm - a.cbm), tot = types.reduce((t, x) => t + x.orders, 0);
+  $('fxSub').textContent = fmt(tot) + ' orders with blank destination · ' + fmt(S.fxSites || 0) + ' sites missing name or location · ' + dlabel(S.f.from) + ' – ' + dlabel(S.f.to);
+  if (!types.length) { $('fxBlank').innerHTML = '<tbody><tr><td class="muted">No blank destinations in this period.</td></tr></tbody>'; return; }
+  const inputs = (d) => { const st = S.store[d] || {}; return '<td><input class="w1" type="text" data-f="dest" value="' + esc(d) + '"></td><td><input type="text" data-f="name" value="' + esc(st.name || '') + '"></td><td><input type="text" data-f="city" value="' + esc(st.city || '') + '"></td><td>' + fxArea(st.area) + '</td>'; };
+  let h = '<thead><tr><th>Order type · customer</th><th class="n">Orders</th><th class="n">CBM</th><th>Destination code</th><th>Name</th><th>City</th><th>Area</th></tr></thead><tbody>';
+  types.forEach((t) => {
+    const endCust = /TUGU|ECOMMERCE|E-COMMERCE/i.test(t.type) || /^E-Commerce|^Customer/.test((S.type[t.type] || {}).group || ''), open = !!S.fxOpen[t.type], sug = endCust ? 0 : t.cust.filter((c) => fxSuggest(c.cn)).length;
+    h += '<tr class="flat" data-type="' + esc(t.type) + '" data-cn=""><td><button class="btn fxtg" data-tg="' + esc(t.type) + '">' + (open ? '▾' : '▸') + '</button> <b>' + esc(t.type) + '</b> <span class="muted">· ' + (endCust ? 'end customers · one code for the whole type' : 'all customers') + ' · ' + fmt(t.cust.length) + ' names' + (sug ? ' · <b>' + fmt(sug) + ' matched a site</b>' : '') + '</span> <a class="fxd">details</a></td><td class="n">' + fmt(t.orders) + '</td><td class="n">' + fmt(t.cbm, 1) + '</td>' + inputs(rules[t.type] || '') + '</tr>';
+    if (!open) return;
+    t.cust.sort((a, b) => b.cbm - a.cbm).slice(0, 300).forEach((c) => {
+      const own = rules[t.type + '|' + c.cn] || '', sg = endCust ? null : fxSuggest(c.cn);
+      h += '<tr class="flat" data-type="' + esc(t.type) + '" data-cn="' + esc(c.cn) + '"><td style="padding-left:40px">' + esc(c.cn || '(no customer name)') + (sg && !own ? ' <button class="btn fxsg" data-code="' + esc(sg.code) + '">use ' + esc(sg.code) + ' · ' + esc(sg.name) + '</button>' : '') + ' <a class="fxd">details</a></td><td class="n">' + fmt(c.orders) + '</td><td class="n">' + fmt(c.cbm, 2) + '</td>' + inputs(own) + '</tr>';
+    });
+    if (t.cust.length > 300) h += '<tr><td colspan="7" class="muted" style="padding-left:40px">Showing top 300 customers by CBM</td></tr>';
   });
+  $('fxBlank').innerHTML = h + '</tbody>';
+}
+function renderUnmapped(A) {
+  const g = {};
   A.cur.forEach((r) => {
     if (!r.dest) return;
     const s = S.store[r.dest];
@@ -1035,12 +1072,10 @@ function renderUnmapped(A) {
     const a = g[r.dest] || (g[r.dest] = { dest: r.dest, orders: 0, cbm: 0 });
     a.orders += r.orders; a.cbm += r.cbm;
   });
-  const bl = Object.values(blank).sort((a, b) => b.cbm - a.cbm), rows = Object.values(g).sort((a, b) => b.cbm - a.cbm);
-  $('fxSub').textContent = fmt(bl.reduce((t, x) => t + x.orders, 0)) + ' orders with blank destination · ' + fmt(rows.length) + ' sites missing name or location · ' + dlabel(S.f.from) + ' – ' + dlabel(S.f.to);
-  const areaSel = (v) => '<select data-f="area"><option value=""></option>' + ['DK', 'LK'].map((x) => '<option' + (String(v || '').toUpperCase() === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select>';
-  $('fxBlank').innerHTML = bl.length ? '<thead><tr><th>Order type</th><th class="n">Orders</th><th class="n">CBM</th><th>Set destination code</th><th>Name</th><th>City</th><th>Area</th></tr></thead><tbody>' +
-    bl.map((x) => { const d = rules[x.type] || '', st = S.store[d] || {}; return '<tr class="flat clkrow" data-type="' + esc(x.type) + '"><td><b>' + esc(x.type) + '</b> <span class="muted">· details</span></td><td class="n">' + fmt(x.orders) + '</td><td class="n">' + fmt(x.cbm, 1) + '</td><td><input class="w1" type="text" data-f="dest" value="' + esc(d) + '" placeholder="e.g. TUGU"></td><td><input type="text" data-f="name" value="' + esc(st.name || '') + '"></td><td><input type="text" data-f="city" value="' + esc(st.city || '') + '"></td><td>' + areaSel(st.area) + '</td></tr>'; }).join('') + '</tbody>'
-    : '<tbody><tr><td class="muted">No blank destinations in this period.</td></tr></tbody>';
+  const rows = Object.values(g).sort((a, b) => b.cbm - a.cbm);
+  S.fxSites = rows.length;
+  if (!$('t-data').classList.contains('hidden')) loadBlank();
+  const areaSel = fxArea;
   $('unmTbl').innerHTML = rows.length ? '<thead><tr><th>Site code</th><th class="n">Orders</th><th class="n">CBM</th><th>Name</th><th>City</th><th>Area</th><th>Missing</th></tr></thead><tbody>' +
     rows.map((r) => { const s = S.store[r.dest] || {}, miss = [!s.name ? 'name' : '', !(s.province && s.lat !== null) ? 'location' : ''].filter(Boolean).join(', '); return '<tr class="flat clkrow" data-code="' + esc(r.dest) + '"><td><b>' + esc(r.dest) + '</b> <span class="muted">· details</span></td><td class="n">' + fmt(r.orders) + '</td><td class="n">' + fmt(r.cbm, 1) + '</td><td><input type="text" data-f="store_name" value="' + esc(s.name || '') + '"></td><td><input type="text" data-f="city" value="' + esc(s.city || '') + '"></td><td>' + areaSel(s.area) + '</td><td class="st-late">' + miss + '</td></tr>'; }).join('') + '</tbody>'
     : '<tbody><tr><td class="muted">Every site in this period has a name and location.</td></tr></tbody>';
@@ -1050,7 +1085,7 @@ function renderUnmapped(A) {
 async function saveRepairs() {
   const val = (tr, f) => { const el = tr.querySelector('[data-f="' + f + '"]'); return el ? el.value.trim() : ''; };
   const sites = [...document.querySelectorAll('#unmTbl tr.dirty')].map((tr) => ({ store_code: tr.dataset.code, store_name: val(tr, 'store_name'), city: val(tr, 'city'), area: val(tr, 'area'), manual: 1 }));
-  const rules = [...document.querySelectorAll('#fxBlank tr.dirty')].map((tr) => ({ type: tr.dataset.type, dest: val(tr, 'dest'), name: val(tr, 'name'), city: val(tr, 'city'), area: val(tr, 'area') }));
+  const rules = [...document.querySelectorAll('#fxBlank tr.dirty')].map((tr) => ({ type: tr.dataset.type, cname: tr.dataset.cn || '', dest: val(tr, 'dest'), name: val(tr, 'name'), city: val(tr, 'city'), area: val(tr, 'area') }));
   if (!sites.length && !rules.length) { $('fxMsg').textContent = 'Nothing changed yet. Type in the table first.'; return; }
   $('fxSave').disabled = true; $('fxMsg').textContent = 'Saving…';
   try {
@@ -1058,13 +1093,19 @@ async function saveRepairs() {
     if (sites.length) { const r = await api('saveStores', { rows: sites }); msg.push(fmt(r.saved) + ' sites saved'); if (r.no_city && r.no_city.length) msg.push('city not recognised, no map location: ' + r.no_city.join(', ')); }
     if (rules.length) { const r = await api('fixBlankDest', { rules }); msg.push(fmt(r.fixed) + ' blank orders got a destination'); }
     $('fxMsg').textContent = 'Done: ' + msg.join(' · ') + '.';
-    clearCache(); S.flowKey = '';
+    clearCache(); S.flowKey = ''; S.fxKey = ''; S.fxIdx = null;
     await loadMeta(); if (S.view === 'os') loadOS();
   } catch (e) { $('fxMsg').textContent = 'Failed: ' + e.message; }
   $('fxSave').disabled = false;
 }
 $('fxSave').addEventListener('click', saveRepairs);
-$('fxBlank').addEventListener('click', (e) => { if (e.target.closest('input,select')) return; const tr = e.target.closest('tr[data-type]'); if (!tr) return; openOrders('Blank destination · ' + tr.dataset.type + ' · ' + dlabel(S.f.from) + ' – ' + dlabel(S.f.to), { dest: '', type: tr.dataset.type }); });
+$('fxBlank').addEventListener('click', (e) => {
+  const tg = e.target.closest('.fxtg'); if (tg) { S.fxOpen[tg.dataset.tg] = !S.fxOpen[tg.dataset.tg]; renderBlank(); return; }
+  const sg = e.target.closest('.fxsg'); if (sg) { const tr = sg.closest('tr'), st = S.store[sg.dataset.code] || {}; tr.querySelector('[data-f=dest]').value = sg.dataset.code; tr.querySelector('[data-f=name]').value = st.name || ''; tr.querySelector('[data-f=city]').value = st.city || ''; tr.querySelector('[data-f=area]').value = String(st.area || '').toUpperCase(); tr.classList.add('dirty'); sg.remove(); return; }
+  if (!e.target.closest('.fxd')) return;
+  const tr = e.target.closest('tr[data-type]'), cn = tr.dataset.cn;
+  openOrders('Blank destination · ' + tr.dataset.type + (cn ? ' · ' + cn : '') + ' · ' + dlabel(S.f.from) + ' – ' + dlabel(S.f.to), cn ? { dest: '', type: tr.dataset.type, cname: cn } : { dest: '', type: tr.dataset.type });
+});
 $('unmTbl').addEventListener('click', (e) => { if (e.target.closest('input,select')) return; const tr = e.target.closest('tr[data-code]'); if (!tr) return; openOrders('Orders · ' + tr.dataset.code + ' · ' + dlabel(S.f.from) + ' – ' + dlabel(S.f.to), { dest: tr.dataset.code }); });
 
 async function loadLog() {
@@ -1937,7 +1978,7 @@ function setTab(t) {
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('t-scope').classList.toggle('hidden', t === 'data');
   $('t-data').classList.toggle('hidden', t !== 'data');
-  if (t === 'data') { loadLog(); return; }
+  if (t === 'data') { loadLog(); if (S.flow) loadBlank(); return; }
   S.f.area = t; S.sel = null;
   $('sub').textContent = 'Order Planning · ' + (S.dc || 'DC') + ' · ' + ({ DK: 'Dalam Kota', LK: 'Luar Kota', ALL: 'All (DK + LK)' })[t];
   $('scopeTitle').textContent = 'Booking scope · ' + ({ DK: 'Dalam Kota (DK)', LK: 'Luar Kota (LK)', ALL: 'All (DK + LK)' })[t];
