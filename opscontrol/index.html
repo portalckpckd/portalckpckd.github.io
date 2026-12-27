@@ -83,7 +83,7 @@ td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
 .sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
 .t .io-out{background:rgba(24,169,153,.12);color:#0f7f73}
-table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}.grid2.io-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}.io-grid>.chartbox{height:auto;min-height:320px}.io-grid>.tbl{display:flex}.io-grid>.tbl>#ioTbl{height:100%}.io-right{display:flex;flex-direction:column;gap:12px}.tpbox{margin-top:12px}#tpTbl td,#tpTbl th{padding:4px 9px}#tpTbl td.n small{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:6px}#tpTbl td.n small.blk{display:block;margin:0}#tpTbl td.tp-dn{background:rgba(24,169,153,.13);color:#12805c;font-weight:700}#tpTbl td.tp-dn small{color:#12805c}#tpTbl .tp-td{background:rgba(248,215,0,.07)}#tpTbl tr.tp-pc td{border-bottom:none}#tpTbl td.n.clk{cursor:pointer}#tpTbl td.n.clk:hover{outline:1px solid #4a7dff;outline-offset:-1px}#tpTbl th small{display:block;font-weight:500;font-size:11px;color:var(--muted)}#tpTbl .tp-sep{border-left:2px solid var(--line)}#tpTbl th.tp-ar{border-bottom:1px solid var(--line)}#ioTbl td,#ioTbl th{padding-left:5px;padding-right:5px}@media (max-width:1400px){#ioTbl tr.io-today td:first-child{white-space:normal}#ioTbl tr.io-today .pill{display:inline-block;margin-top:2px}}#ioTbl td.io-out{white-space:nowrap}#ioTbl .io-tg{display:block;line-height:1.2;margin-top:1px}#ioTbl th,#ioLCTbl th{z-index:3}.io-tg{font-weight:600;opacity:.75;font-size:12px}#ioLCTbl tr.io-tot th{top:33px;font-weight:800;color:var(--hi,var(--navy));border-bottom:2px solid var(--line)}table.t thead th.io-out{background:linear-gradient(rgba(24,169,153,.16),rgba(24,169,153,.16)),var(--soft)!important}#ioLCTbl,#ioTbl{border-collapse:separate;border-spacing:0}.pill.sw{background:rgba(124,92,255,.18);color:#9887ef}.io-tgl{cursor:pointer;text-decoration:underline dotted}.io-tgl:hover{opacity:1}
+table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}.grid2.io-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}.io-grid>.chartbox{height:auto;min-height:320px}.io-grid>.tbl{display:flex}.io-grid>.tbl>#ioTbl{height:100%}.io-right{display:flex;flex-direction:column;gap:12px}.tpbox{margin-top:12px}#tpTbl td,#tpTbl th{padding:4px 9px}#tpTbl td.n small{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:6px}#tpTbl td.n small.blk{display:block;margin:0}#tpTbl td.tp-dn{background:rgba(24,169,153,.13);color:#12805c;font-weight:700}#tpTbl td.tp-dn small{color:#12805c}#tpTbl .tp-td{background:rgba(248,215,0,.07)}#tpTbl tr.tp-pc td{border-bottom:none}#tpTbl td.n.clk{cursor:pointer}#tpTbl td.n.clk:hover{outline:1px solid #4a7dff;outline-offset:-1px}#tpTbl th small{display:block;font-weight:500;font-size:11px;color:var(--muted)}#tpTbl .tp-sep{border-left:2px solid var(--line)}#tpTbl .tp-sep2{border-left:1px dashed var(--line)}#tpTbl th.tp-ar{border-bottom:1px solid var(--line)}#ioTbl td,#ioTbl th{padding-left:5px;padding-right:5px}@media (max-width:1400px){#ioTbl tr.io-today td:first-child{white-space:normal}#ioTbl tr.io-today .pill{display:inline-block;margin-top:2px}}#ioTbl td.io-out{white-space:nowrap}#ioTbl .io-tg{display:block;line-height:1.2;margin-top:1px}#ioTbl th,#ioLCTbl th{z-index:3}.io-tg{font-weight:600;opacity:.75;font-size:12px}#ioLCTbl tr.io-tot th{top:33px;font-weight:800;color:var(--hi,var(--navy));border-bottom:2px solid var(--line)}table.t thead th.io-out{background:linear-gradient(rgba(24,169,153,.16),rgba(24,169,153,.16)),var(--soft)!important}#ioLCTbl,#ioTbl{border-collapse:separate;border-spacing:0}.pill.sw{background:rgba(124,92,255,.18);color:#9887ef}.io-tgl{cursor:pointer;text-decoration:underline dotted}.io-tgl:hover{opacity:1}
 html[data-theme=dark] table.t tbody tr.io-today td{background:rgba(248,215,0,.10)}
 table.t tbody tr.io-plan td{font-style:italic;border-bottom:2px dashed var(--line)}table.t tbody tr.io-plan td.io-out{background:repeating-linear-gradient(135deg,rgba(24,169,153,.10) 0 6px,rgba(24,169,153,.20) 6px 12px)}
 .ioavg{display:flex;gap:14px;align-items:center;font-size:13px;margin-right:12px;white-space:nowrap}.ioavg b{font-size:15px}
@@ -1232,10 +1232,10 @@ async function loadAuto(r) {
     r = r || await api('autoStatus', {});
     $('auFolder').value = r.folder || '';
     $('auOn').textContent = r.trigger ? 'Auto: on' : 'Auto: off'; $('auOn').className = 'pill ' + (r.trigger ? 'est' : 'red');
-    const src = r.data_src === 'drive' ? 'Drive (robot)' : r.data_src === 'manual' ? 'Manual upload' : '—';
+    const src = r.data_src === 'drive' ? 'Drive (robot)' : r.data_src === 'manual' ? 'Manual upload' : 'Unknown (before tracking)';
     const ts = (v) => v ? v.slice(8, 10) + '/' + v.slice(5, 7) + ' ' + v.slice(11, 16) : '—';
     $('auKpi').innerHTML = '<div class="kpi"><div class="l">Data in use</div><div class="v">' + esc(src) + '</div><div class="s">' + esc(r.data_file || '') + '</div></div>' +
-      '<div class="kpi"><div class="l">Data up to</div><div class="v">' + esc(ts(r.data_asof)) + '</div><div class="s">imported ' + esc(ts(r.data_at)) + '</div></div>' +
+      '<div class="kpi"><div class="l">' + (r.data_src === 'drive' ? 'Robot saved file at' : r.data_src === 'manual' ? 'Uploaded at' : 'Last import at') + '</div><div class="v">' + esc(ts(r.data_time)) + '</div><div class="s">newer Drive file replaces it</div></div>' +
       '<div class="kpi"><div class="l">Last Drive check</div><div class="v">' + esc(ts(r.last_check)) + '</div><div class="s">' + (r.trigger ? 'every 15 min' : 'run setupAutoImport once') + '</div></div>';
     $('auMsg').textContent = r.last_result || '';
   } catch (e) { $('auMsg').textContent = e.message; }
@@ -1252,7 +1252,7 @@ $('auBtn').addEventListener('click', async () => {
 $('auSaveF').addEventListener('click', async () => { try { loadAuto(await api('autoFolder', { folder: $('auFolder').value })); } catch (e) { $('auMsg').textContent = e.message; } });
 
 async function uploadOrders() {
-  const files = Array.from($('ordFile').files || []);
+  const clicked = Date.now(), files = Array.from($('ordFile').files || []);
   if (!files.length) { $('ordMsg').textContent = 'Choose a CSV file first.'; return; }
   $('ordBtn').disabled = true;
   const done = [];
@@ -1277,7 +1277,7 @@ async function uploadOrders() {
       }
       $('ordMsg').textContent = tag + 'saving and rebuilding daily totals… (can take a minute)';
       let r;
-      try { r = await api('commit', { import_id: id, file: j.file.name, lines: j.data.length - 1, asof: j.last, source: 'manual' }); } catch (e) { throw new Error(j.file.name + ': ' + e.message + (done.length ? ' (earlier files were saved: ' + done.join(', ') + ')' : '')); }
+      try { r = await api('commit', { import_id: id, file: j.file.name, lines: j.data.length - 1, time: clicked, source: 'manual' }); } catch (e) { throw new Error(j.file.name + ': ' + e.message + (done.length ? ' (earlier files were saved: ' + done.join(', ') + ')' : '')); }
       done.push(j.file.name);
       $('ordMsg').textContent = tag + 'done: ' + fmt(r.orders) + ' orders (' + fmt(r.added) + ' new, ' + fmt(r.updated) + ' updated). ' + fmt(r.total) + ' orders stored.' + (j.orders.warn && j.orders.warn.length ? ' Note: column not found, related numbers will be empty: ' + j.orders.warn.join(', ') + '.' : '');
     }
@@ -1538,31 +1538,36 @@ async function loadTask() {
 }
 const TP_ST = ['CREATED INTERNALLY', 'NOT STARTED', 'DID NOT ALLOCATE', 'PRE-ALLOCATED', 'PART ALLOCATED', 'ALLOCATED', 'RELEASED', 'PART PICKED', 'PICKED COMPLETE', 'STAGED', 'IN LOADING', 'LOADED', 'SHIPPED COMPLETE'];
 const tpDone = (area, st) => area === 'DK' ? (st === 'LOADED' || st === 'SHIPPED COMPLETE') : st === 'SHIPPED COMPLETE';
+function tpGrp(type) {
+  const tn = String(type || '').toUpperCase(), gb = (S.type[type] || { group: 'Other' }).group || '';
+  return /TUGU|ECOMMERCE|E-COMMERCE/.test(tn) || /^E-Commerce|^Customer/.test(gb) ? 'C' : 'S';
+}
 function renderTask() {
-  const T = S.tp, cols = T.cols.map((c, i) => ({ i, area: c[0], rsd: c[1], day: ['H-1', 'H', 'H+1'][i >> 1] })).filter((c) => S.f.area === 'ALL' || c.area === S.f.area).sort((a, b) => (a.area === b.area ? a.i - b.i : a.area === 'DK' ? -1 : 1));
+  const T = S.tp, base = T.cols.map((c, i) => ({ i, area: c[0], rsd: c[1], day: ['H-1', 'H', 'H+1'][i >> 1] })).filter((c) => S.f.area === 'ALL' || c.area === S.f.area).sort((a, b) => (a.area === b.area ? a.i - b.i : a.area === 'DK' ? -1 : 1));
+  const cols = []; base.forEach((c) => ['C', 'S'].forEach((g) => cols.push(Object.assign({ g, k: c.i + g }, c))));
   const M = {}, nice = {};
-  T.rows.forEach((r) => { if (!typeIn(r[1])) return; const st = r[2].toUpperCase(); nice[st] = r[2]; const k = r[0] + '|' + st, a = M[k] || (M[k] = { od: 0, cbm: 0 }); a.od += r[3]; a.cbm += r[4]; });
+  T.rows.forEach((r) => { if (!typeIn(r[1])) return; const st = r[2].toUpperCase(); nice[st] = r[2]; const k = r[0] + tpGrp(r[1]) + '|' + st, a = M[k] || (M[k] = { od: 0, cbm: 0 }); a.od += r[3]; a.cbm += r[4]; });
   const sts = Object.keys(nice).sort((a, b) => (TP_ST.indexOf(a) < 0 ? 50 : TP_ST.indexOf(a)) - (TP_ST.indexOf(b) < 0 ? 50 : TP_ST.indexOf(b)));
+  const sep = (c, j) => (j && cols[j - 1].area !== c.area ? ' tp-sep' : j && cols[j - 1].i !== c.i ? ' tp-sep2' : '') + (c.day === 'H' ? ' tp-td' : '');
   const cell = (v, cls, attrs) => '<td class="n ' + cls + (v && v.od ? ' clk' : '') + '"' + (attrs || '') + '>' + (v && v.od ? '<b>' + fmt(v.od) + '</b><small>' + fmt(v.cbm, 1) + '</small>' : '<span class="muted">·</span>') + '</td>';
   const tot = {}, dn = {};
-  cols.forEach((c) => { tot[c.i] = { od: 0, cbm: 0 }; dn[c.i] = { od: 0, cbm: 0 }; sts.forEach((st) => { const v = M[c.i + '|' + st]; if (!v) return; tot[c.i].od += v.od; tot[c.i].cbm += v.cbm; if (tpDone(c.area, st)) { dn[c.i].od += v.od; dn[c.i].cbm += v.cbm; } }); });
-  const days = [...new Set(cols.map((c) => c.day))];
+  cols.forEach((c) => { tot[c.k] = { od: 0, cbm: 0 }; dn[c.k] = { od: 0, cbm: 0 }; sts.forEach((st) => { const v = M[c.k + '|' + st]; if (!v) return; tot[c.k].od += v.od; tot[c.k].cbm += v.cbm; if (tpDone(c.area, st)) { dn[c.k].od += v.od; dn[c.k].cbm += v.cbm; } }); });
   const areas = [...new Set(cols.map((c) => c.area))];
-  let h = '<thead><tr><th rowspan="2" style="vertical-align:middle">Status<small><b>OD</b> · CBM</small></th>' + areas.map((a) => '<th colspan="' + cols.filter((c) => c.area === a).length + '" class="tp-ar" style="text-align:center">' + (a === 'DK' ? 'DK · Dalam Kota' : 'LK · Luar Kota') + '</th>').join('') + '</tr><tr>' +
-    cols.map((c, j) => '<th class="n ' + (c.day === 'H' ? 'tp-td' : '') + (j && cols[j - 1].area !== c.area ? ' tp-sep' : '') + '">' + (c.day === 'H' ? 'H · today' : c.day) + '<small>RSD ' + dlabel(c.rsd) + '</small></th>').join('') + '</tr></thead><tbody>';
-  sts.forEach((st) => { h += '<tr class="flat"><td>' + esc(nice[st]) + '</td>' + cols.map((c) => cell(M[c.i + '|' + st], (tpDone(c.area, st) && M[c.i + '|' + st] ? 'tp-dn ' : '') + (c.day === 'H' ? 'tp-td' : ''), ' data-c="' + c.i + '" data-st="' + esc(nice[st]) + '"')).join('') + '</tr>'; });
-  if (!sts.length) h += '<tr><td colspan="5" class="muted">No orders with these RSD dates.</td></tr>';
-  h += '<tr class="flat"><td><b>Total</b></td>' + cols.map((c) => cell(tot[c.i], c.day === 'H' ? 'tp-td' : '', ' data-c="' + c.i + '"')).join('') + '</tr>';
+  let h = '<thead><tr><th rowspan="3" style="vertical-align:middle">Status<small><b>OD</b> · CBM</small></th>' + areas.map((a, ai) => '<th colspan="' + cols.filter((c) => c.area === a).length + '" class="tp-ar' + (ai ? ' tp-sep' : '') + '" style="text-align:center">' + (a === 'DK' ? 'DK · Dalam Kota' : 'LK · Luar Kota') + '</th>').join('') + '</tr><tr>' +
+    base.map((c, j) => '<th colspan="2" class="' + (c.day === 'H' ? 'tp-td' : '') + (j && base[j - 1].area !== c.area ? ' tp-sep' : j ? ' tp-sep2' : '') + '" style="text-align:center">' + (c.day === 'H' ? 'H · today' : c.day) + ' <small style="display:inline">RSD ' + dlabel(c.rsd) + '</small></th>').join('') + '</tr><tr>' +
+    cols.map((c, j) => '<th class="n' + sep(c, j) + '">' + (c.g === 'C' ? 'Cust' : 'STO/GRW') + '</th>').join('') + '</tr></thead><tbody>';
+  sts.forEach((st) => { h += '<tr class="flat"><td>' + esc(nice[st]) + '</td>' + cols.map((c, j) => { const v = M[c.k + '|' + st]; return cell(v, (tpDone(c.area, st) && v ? 'tp-dn' : '') + sep(c, j), ' data-c="' + c.i + '" data-g="' + c.g + '" data-st="' + esc(nice[st]) + '"'); }).join('') + '</tr>'; });
+  if (!sts.length) h += '<tr><td colspan="13" class="muted">No orders with these RSD dates.</td></tr>';
+  h += '<tr class="flat"><td><b>Total</b></td>' + cols.map((c, j) => cell(tot[c.k], sep(c, j), ' data-c="' + c.i + '" data-g="' + c.g + '"')).join('') + '</tr>';
   const pc = (a, b) => b ? Math.round(100 * a / b) : 0, col = (p) => p >= 90 ? 'olf-ok' : p >= 50 ? 'st-warn' : 'st-late';
-  h += '<tr class="flat tp-pc"><td><b>Done</b></td>' + cols.map((c) => { const po = pc(dn[c.i].od, tot[c.i].od), pcb = pc(dn[c.i].cbm, tot[c.i].cbm); return '<td class="n ' + (c.day === 'H' ? 'tp-td' : '') + '"><b class="' + col(po) + '">' + po + '%</b><small class="' + col(pcb) + '">' + pcb + '%</small></td>'; }).join('') + '</tr></tbody>';
+  h += '<tr class="flat tp-pc"><td><b>Done</b></td>' + cols.map((c, j) => { if (!tot[c.k].od) return '<td class="n' + sep(c, j) + '"><span class="muted">·</span></td>'; const po = pc(dn[c.k].od, tot[c.k].od), pcb = pc(dn[c.k].cbm, tot[c.k].cbm); return '<td class="n' + sep(c, j) + '"><b class="' + col(po) + '">' + po + '%</b><small class="' + col(pcb) + '">' + pcb + '%</small></td>'; }).join('') + '</tr></tbody>';
   $('tpTbl').innerHTML = h;
-  const sepI = cols.findIndex((c, j) => j && cols[j - 1].area !== c.area);
-  if (sepI > 0) $('tpTbl').querySelectorAll('tbody tr').forEach((tr) => { if (tr.children[sepI + 1]) tr.children[sepI + 1].classList.add('tp-sep'); });
 }
 $('tpTbl').addEventListener('click', (e) => {
   const td = e.target.closest('td.clk'); if (!td) return;
-  const c = S.tp.cols[+td.dataset.c], st = td.dataset.st;
-  openOrders(['H-1', 'H', 'H+1'][+td.dataset.c >> 1] + ' task · ' + c[0] + ' · RSD ' + dlabel(c[1]) + (st ? ' · ' + st : ''), Object.assign({ from: '', to: '', area: c[0], rsd: c[1] }, st ? { status: st } : {}));
+  const c = S.tp.cols[+td.dataset.c], st = td.dataset.st, g = td.dataset.g;
+  const types = Object.keys(S.type).filter((t) => typeIn(t) && tpGrp(t) === g);
+  openOrders(['H-1', 'H', 'H+1'][+td.dataset.c >> 1] + ' task · ' + c[0] + ' · ' + (g === 'C' ? 'Cust' : 'STO/GRW') + ' · RSD ' + dlabel(c[1]) + (st ? ' · ' + st : ''), Object.assign({ from: '', to: '', area: c[0], rsd: c[1], types }, st ? { status: st } : {}));
 });
 function renderIOAvg() {
   const mode = S.ioAvg || 'W', n = mode === 'M' ? 30 : 7, D = osDaily(), asof = S.os.asof;
