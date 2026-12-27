@@ -360,6 +360,12 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <div class="row"><input type="file" id="stFile" accept=".csv,text/csv"><button class="btn pri" id="stBtn">Upload</button></div>
           <p class="muted" id="stMsg"></p>
         </div>
+        <div class="card">
+          <div class="maphead"><div class="grow"><h3 style="margin:0">Auto import from Google Drive</h3><p class="muted lead" style="margin:2px 0 0">Robot file in the Drive folder, checked every 15 minutes</p></div><span class="pill" id="auOn"></span></div>
+          <div class="row"><input type="text" id="auFolder" placeholder="Drive folder link or ID" style="flex:1;min-width:240px"><button class="btn" id="auSaveF">Save folder</button><button class="btn pri" id="auBtn">Check Drive now</button></div>
+          <div class="kpis k3 simk" id="auKpi"></div>
+          <p class="muted" id="auMsg"></p>
+        </div>
       </div>
       <div class="card" style="margin-top:12px">
         <div class="maphead"><div class="grow"><h3 style="margin:0">Repair destinations</h3><div class="muted" id="fxSub"></div></div><button class="btn pri" id="fxSave">Save repairs</button></div>
@@ -512,6 +518,7 @@ async function refreshData() {
   if (b.disabled) return;
   b.disabled = true; b.textContent = 'Refreshing…';
   const keepSim = S.sim;
+  try { await api('bust'); } catch (e) {}
   try {
     clearCache(); S.sim = keepSim; S.flowKey = ''; S.dayDate = ''; $('fDay').value = '';
     await loadMeta();
@@ -1204,7 +1211,7 @@ function rollup(data) {
     o.cases = o._cs ? o._cs.size : 0;
     delete o._cs; delete o.caseid;
     if (o._sk) { o.skus = Object.values(o._sk).map((x) => [x[0], x[1], x[2], Math.round(x[3] * 100) / 100, Math.round(x[4] * 1000) / 1000]); delete o._sk; }
-    delete o.tp; delete o.consignee; delete o.cname; delete o.tpname;
+    delete o.tp; delete o.consignee; delete o.tpname;
     out.push(o);
   }
   if (!out.length) throw new Error('Import stopped. The file has no order rows.');
@@ -1218,6 +1225,30 @@ function rollup(data) {
 }
 
 function parseFile(file) { return new Promise((res, rej) => Papa.parse(file, { skipEmptyLines: true, complete: (r) => res(r.data), error: rej })); }
+
+async function loadAuto(r) {
+  try {
+    r = r || await api('autoStatus', {});
+    $('auFolder').value = r.folder || '';
+    $('auOn').textContent = r.trigger ? 'Auto: on' : 'Auto: off'; $('auOn').className = 'pill ' + (r.trigger ? 'est' : 'red');
+    const src = r.data_src === 'drive' ? 'Drive (robot)' : r.data_src === 'manual' ? 'Manual upload' : '—';
+    const ts = (v) => v ? v.slice(8, 10) + '/' + v.slice(5, 7) + ' ' + v.slice(11, 16) : '—';
+    $('auKpi').innerHTML = '<div class="kpi"><div class="l">Data in use</div><div class="v">' + esc(src) + '</div><div class="s">' + esc(r.data_file || '') + '</div></div>' +
+      '<div class="kpi"><div class="l">Data up to</div><div class="v">' + esc(ts(r.data_asof)) + '</div><div class="s">imported ' + esc(ts(r.data_at)) + '</div></div>' +
+      '<div class="kpi"><div class="l">Last Drive check</div><div class="v">' + esc(ts(r.last_check)) + '</div><div class="s">' + (r.trigger ? 'every 15 min' : 'run setupAutoImport once') + '</div></div>';
+    $('auMsg').textContent = r.last_result || '';
+  } catch (e) { $('auMsg').textContent = e.message; }
+}
+$('auBtn').addEventListener('click', async () => {
+  $('auBtn').disabled = true; $('auMsg').textContent = 'Checking the Drive folder… (an import can take a minute)';
+  try {
+    const r = await api('autoCheck', {});
+    if (r.status) loadAuto(r.status); else $('auMsg').textContent = r.result;
+    if (/^Imported/.test(r.result)) { S.flowKey = ''; S.dayDate = ''; clearCache(); await loadMeta(); loadLog(); if (S.view === 'os') loadOS(); }
+  } catch (e) { $('auMsg').textContent = 'Failed: ' + e.message; }
+  $('auBtn').disabled = false;
+});
+$('auSaveF').addEventListener('click', async () => { try { loadAuto(await api('autoFolder', { folder: $('auFolder').value })); } catch (e) { $('auMsg').textContent = e.message; } });
 
 async function uploadOrders() {
   const files = Array.from($('ordFile').files || []);
@@ -1245,7 +1276,7 @@ async function uploadOrders() {
       }
       $('ordMsg').textContent = tag + 'saving and rebuilding daily totals… (can take a minute)';
       let r;
-      try { r = await api('commit', { import_id: id, file: j.file.name, lines: j.data.length - 1 }); } catch (e) { throw new Error(j.file.name + ': ' + e.message + (done.length ? ' (earlier files were saved: ' + done.join(', ') + ')' : '')); }
+      try { r = await api('commit', { import_id: id, file: j.file.name, lines: j.data.length - 1, asof: j.last, source: 'manual' }); } catch (e) { throw new Error(j.file.name + ': ' + e.message + (done.length ? ' (earlier files were saved: ' + done.join(', ') + ')' : '')); }
       done.push(j.file.name);
       $('ordMsg').textContent = tag + 'done: ' + fmt(r.orders) + ' orders (' + fmt(r.added) + ' new, ' + fmt(r.updated) + ' updated). ' + fmt(r.total) + ' orders stored.' + (j.orders.warn && j.orders.warn.length ? ' Note: column not found, related numbers will be empty: ' + j.orders.warn.join(', ') + '.' : '');
     }
@@ -1253,7 +1284,7 @@ async function uploadOrders() {
     $('ordFile').value = '';
     S.flowKey = ''; S.dayDate = ''; $('fDay').value = '';
     clearCache();
-    await loadMeta(); loadLog(); if (S.view === 'os') loadOS();
+    await loadMeta(); loadLog(); loadAuto(); if (S.view === 'os') loadOS();
   } catch (e) { $('ordMsg').textContent = 'Failed: ' + e.message; }
   $('ordBtn').disabled = false;
 }
@@ -1978,7 +2009,7 @@ function setTab(t) {
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
   $('t-scope').classList.toggle('hidden', t === 'data');
   $('t-data').classList.toggle('hidden', t !== 'data');
-  if (t === 'data') { loadLog(); if (S.flow) loadBlank(); return; }
+  if (t === 'data') { loadLog(); loadAuto(); if (S.flow) loadBlank(); return; }
   S.f.area = t; S.sel = null;
   $('sub').textContent = 'Order Planning · ' + (S.dc || 'DC') + ' · ' + ({ DK: 'Dalam Kota', LK: 'Luar Kota', ALL: 'All (DK + LK)' })[t];
   $('scopeTitle').textContent = 'Booking scope · ' + ({ DK: 'Dalam Kota (DK)', LK: 'Luar Kota (LK)', ALL: 'All (DK + LK)' })[t];
