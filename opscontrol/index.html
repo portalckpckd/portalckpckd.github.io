@@ -83,7 +83,7 @@ td.cell{font-size:12px;line-height:1.25}
 td.cell b{display:block}
 .sq{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
 .t .io-out{background:rgba(24,169,153,.12);color:#0f7f73}
-table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}.grid2.io-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}#ioTbl td,#ioTbl th{padding-left:5px;padding-right:5px}@media (max-width:1400px){#ioTbl tr.io-today td:first-child{white-space:normal}#ioTbl tr.io-today .pill{display:inline-block;margin-top:2px}}#ioTbl td.io-out{white-space:nowrap}#ioTbl .io-tg{display:block;line-height:1.2;margin-top:1px}#ioTbl th,#ioLCTbl th{z-index:3}.io-tg{font-weight:600;opacity:.75;font-size:12px}#ioLCTbl tr.io-tot th{top:33px;font-weight:800;color:var(--hi,var(--navy));border-bottom:2px solid var(--line)}table.t thead th.io-out{background:linear-gradient(rgba(24,169,153,.16),rgba(24,169,153,.16)),var(--soft)!important}#ioLCTbl,#ioTbl{border-collapse:separate;border-spacing:0}.pill.sw{background:rgba(124,92,255,.18);color:#9887ef}.io-tgl{cursor:pointer;text-decoration:underline dotted}.io-tgl:hover{opacity:1}
+table.t tbody tr.io-today td{background:rgba(248,215,0,.18)}table.t tbody tr.io-today td:first-child{box-shadow:inset 4px 0 0 #f8d700}#ioTbl td:first-child{white-space:nowrap}.grid2.io-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}.io-grid>.chartbox{height:auto;min-height:320px}.io-grid>.tbl{display:flex}.io-grid>.tbl>#ioTbl{height:100%}.io-right{display:flex;flex-direction:column;gap:12px}.tpbox{margin-top:12px}#tpTbl td,#tpTbl th{padding:4px 9px}#tpTbl td.n small{font-size:11.5px;color:var(--muted);font-weight:500;margin-left:6px}#tpTbl td.n small.blk{display:block;margin:0}#tpTbl td.tp-dn{background:rgba(24,169,153,.13);color:#12805c;font-weight:700}#tpTbl td.tp-dn small{color:#12805c}#tpTbl .tp-td{background:rgba(248,215,0,.07)}#tpTbl tr.tp-pc td{border-bottom:none}#tpTbl td.n.clk{cursor:pointer}#tpTbl td.n.clk:hover{outline:1px solid #4a7dff;outline-offset:-1px}#tpTbl th small{display:block;font-weight:500;font-size:11px;color:var(--muted)}#tpTbl .tp-sep{border-left:2px solid var(--line)}#tpTbl th.tp-ar{border-bottom:1px solid var(--line)}#ioTbl td,#ioTbl th{padding-left:5px;padding-right:5px}@media (max-width:1400px){#ioTbl tr.io-today td:first-child{white-space:normal}#ioTbl tr.io-today .pill{display:inline-block;margin-top:2px}}#ioTbl td.io-out{white-space:nowrap}#ioTbl .io-tg{display:block;line-height:1.2;margin-top:1px}#ioTbl th,#ioLCTbl th{z-index:3}.io-tg{font-weight:600;opacity:.75;font-size:12px}#ioLCTbl tr.io-tot th{top:33px;font-weight:800;color:var(--hi,var(--navy));border-bottom:2px solid var(--line)}table.t thead th.io-out{background:linear-gradient(rgba(24,169,153,.16),rgba(24,169,153,.16)),var(--soft)!important}#ioLCTbl,#ioTbl{border-collapse:separate;border-spacing:0}.pill.sw{background:rgba(124,92,255,.18);color:#9887ef}.io-tgl{cursor:pointer;text-decoration:underline dotted}.io-tgl:hover{opacity:1}
 html[data-theme=dark] table.t tbody tr.io-today td{background:rgba(248,215,0,.10)}
 table.t tbody tr.io-plan td{font-style:italic;border-bottom:2px dashed var(--line)}table.t tbody tr.io-plan td.io-out{background:repeating-linear-gradient(135deg,rgba(24,169,153,.10) 0 6px,rgba(24,169,153,.20) 6px 12px)}
 .ioavg{display:flex;gap:14px;align-items:center;font-size:13px;margin-right:12px;white-space:nowrap}.ioavg b{font-size:15px}
@@ -106,7 +106,7 @@ td.cd{background:rgba(2,56,118,.06)}
 .heat.h0{background:#e3f4ea;color:#1b7a43}.heat.h1{background:var(--warn);color:var(--warnT)}.heat.h2{background:#fde4e9;color:var(--red)}
 html[data-theme=dark] .heat.h0{background:#143323;color:#7fe0a6}html[data-theme=dark] .heat.h2{background:#3b1520;color:#ff8da1}
 html[data-theme=dark] td.cd{background:rgba(91,156,255,.10)}
-.olf-ok{color:var(--ok)}
+.olf-ok{color:var(--ok)}.st-warn{color:#b7791f}
 .olf-mid{color:#c77700}
 .olf-low{color:var(--red)}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;position:relative;overflow:hidden}
@@ -297,6 +297,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
             <div class="chartbox"><canvas id="ioChart"></canvas></div>
             <div class="tbl"><table class="t" id="ioTbl"></table></div>
           </div>
+          <div class="tpbox"><div class="tbl"><table class="t" id="tpTbl"></table></div></div>
         </div>
         <div class="grid2 sec2 bkgrid">
           <div class="stack">
@@ -1508,24 +1509,61 @@ function renderIO() {
   const showIO = V.in || V.out, showOS = V.os;
   const ds = [];
   if (V.in) ds.push({ type: 'bar', label: 'CBM In', data: C.map((x) => x.in).concat([null, null, null]), backgroundColor: inCol, yAxisID: 'y', order: 2, stack: 'i' });
-  if (V.out) ds.push({ type: 'bar', label: 'CBM Out (by RSD)', data: C.map((x) => x.ok).concat(F.map((x) => x.ok)), backgroundColor: '#18a999', yAxisID: 'y', order: 2, stack: 'o' },
-    { type: 'bar', label: 'Due by RSD, not out yet', data: C.map((x, i) => i === ti ? Math.max(0, x.due - x.ok) : null).concat(F.map((x) => Math.max(0, x.due - x.ok))), backgroundColor: dark ? 'rgba(24,169,153,.22)' : 'rgba(24,169,153,.20)', borderColor: '#18a999', borderWidth: 1.5, borderDash: [4, 3], yAxisID: 'y', order: 2, stack: 'o' });
-  if (showOS) ds.push({ type: 'line', label: 'Outstanding + Planned CBM (end of day)', data: C.map((x) => x.open === undefined ? null : x.open).concat([null, null, null]), borderColor: '#f8d700', backgroundColor: dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.18)', fill: !showIO, yAxisID: showIO ? 'y2' : 'y', tension: 0, pointRadius: 2, order: 1 });
+  if (V.out) ds.push({ type: 'bar', label: 'CBM Out', data: C.map((x) => x.ok).concat(F.map((x) => x.ok)), backgroundColor: '#18a999', yAxisID: 'y', order: 2, stack: 'o' },
+    { type: 'bar', label: 'Due, not out yet', data: C.map((x, i) => i === ti ? Math.max(0, x.due - x.ok) : null).concat(F.map((x) => Math.max(0, x.due - x.ok))), backgroundColor: dark ? 'rgba(24,169,153,.22)' : 'rgba(24,169,153,.20)', borderColor: '#18a999', borderWidth: 1.5, borderDash: [4, 3], yAxisID: 'y', order: 2, stack: 'o' });
+  if (showOS) ds.push({ type: 'line', label: 'Outstanding + Planned', data: C.map((x) => x.open === undefined ? null : x.open).concat([null, null, null]), borderColor: '#f8d700', backgroundColor: dark ? 'rgba(248,215,0,.12)' : 'rgba(248,215,0,.18)', fill: !showIO, yAxisID: showIO ? 'y2' : 'y', tension: 0, pointRadius: 2, order: 1 });
   if (S.charts.io) S.charts.io.destroy();
   S.charts.io = new Chart($('ioChart'), {
     data: { labels: d30.map((d, i) => i === ti ? ['Today', dlabel(d)] : [WD[wdIdx(d)], dlabel(d)]).concat(fl), datasets: ds },
-    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: (c) => ({ size: 10.5, weight: c.index > ti ? '700' : '400' }) } }, y: { beginAtZero: true, title: { display: true, text: showIO ? 'CBM per day' : 'Outstanding + Planned CBM' } }, y2: { display: showIO && showOS, beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding + Planned CBM' } } } },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 12, boxHeight: 10, padding: 10, font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false, font: (c) => ({ size: 10.5, weight: c.index > ti ? '700' : '400' }) } }, y: { beginAtZero: true, title: { display: true, text: showIO ? 'CBM per day' : 'Outstanding + Planned CBM' } }, y2: { display: showIO && showOS, beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Outstanding + Planned CBM' } } } },
     plugins: [todayMark]
   });
   const prog = (x) => x.due ? '<div class="io-tg">' + fmt(x.ok, 1) + ' / ' + fmt(x.due, 1) + ' due · <b>' + Math.round(100 * x.ok / x.due) + '%</b></div>' : '';
-  const R7 = C.slice(-7).reverse();
-  const nxRow = '<tr class="flat io-plan"><td><b>' + WD[wdIdx(tmr)] + ' ' + dlabel(tmr) + '</b> <span class="pill">H+1 Progress</span></td><td class="n muted">·</td><td class="n io-out"><b>' + fmt(T1.ok, 1) + '</b>' + prog(T1) + '</td><td class="n muted">·</td><td class="n muted">·</td></tr>';
+  const R7 = C.slice(-3).reverse();
+  const fRow = (T, d, lab) => '<tr class="flat io-plan"><td><b>' + WD[wdIdx(d)] + ' ' + dlabel(d) + '</b> <span class="pill">' + lab + '</span></td><td class="n muted">·</td><td class="n io-out"><b>' + fmt(T.ok, 1) + '</b>' + prog(T) + '</td><td class="n muted">·</td><td class="n muted">·</td></tr>';
+  const nxRow = fRow(T2, addDays(asof, 2), 'H+2') + fRow(T1, tmr, 'H+1 Progress');
   $('ioTbl').innerHTML = '<thead><tr><th>Day</th><th class="n"><span class="sq" style="background:' + inCol + '"></span>CBM Interface</th><th class="n io-out"><span class="sq" style="background:#18a999"></span>CBM out</th><th class="n">Net CBM</th><th class="n">Outstanding + Planned CBM</th></tr></thead><tbody>' + nxRow +
     R7.map((x, i) => { const net = x.in - x.ok;
       return '<tr class="flat' + (i === 0 ? ' io-today' : '') + '"><td><b>' + WD[wdIdx(x.date)] + ' ' + dlabel(x.date) + '</b>' + (i === 0 ? ' <span class="pill tdy">Today Progress</span>' : i <= 2 ? ' <span class="pill">H-' + i + '</span>' : '') + '</td><td class="n">' + fmt(x.in, 1) + '</td><td class="n io-out"><b>' + fmt(x.ok, 1) + '</b>' + (i <= 2 ? prog(x) : '') + '</td><td class="n ' + (net > 0 ? 'st-late' : 'olf-ok') + '">' + (net > 0 ? '▲ +' : net < 0 ? '▼ ' : '') + fmt(net, 1) + '</td><td class="n"><b>' + (x.open === undefined ? '·' : fmt(x.open, 1)) + '</b></td></tr>'; }).join('') + '</tbody>';
   renderIOAvg();
+  loadTask();
 }
 
+async function loadTask() {
+  const asof = S.os && S.os.asof; if (!asof) return;
+  try {
+    if (!S.tp || S.tp.asof !== asof) S.tp = await capi('taskProgress', { asof });
+    renderTask();
+  } catch (e) { $('tpTbl').innerHTML = '<tbody><tr><td class="st-late">' + esc(e.message) + '</td></tr></tbody>'; }
+}
+const TP_ST = ['CREATED INTERNALLY', 'NOT STARTED', 'DID NOT ALLOCATE', 'PRE-ALLOCATED', 'PART ALLOCATED', 'ALLOCATED', 'RELEASED', 'PART PICKED', 'PICKED COMPLETE', 'STAGED', 'IN LOADING', 'LOADED', 'SHIPPED COMPLETE'];
+const tpDone = (area, st) => area === 'DK' ? (st === 'LOADED' || st === 'SHIPPED COMPLETE') : st === 'SHIPPED COMPLETE';
+function renderTask() {
+  const T = S.tp, cols = T.cols.map((c, i) => ({ i, area: c[0], rsd: c[1], day: ['H-1', 'H', 'H+1'][i >> 1] })).filter((c) => S.f.area === 'ALL' || c.area === S.f.area).sort((a, b) => (a.area === b.area ? a.i - b.i : a.area === 'DK' ? -1 : 1));
+  const M = {}, nice = {};
+  T.rows.forEach((r) => { if (!typeIn(r[1])) return; const st = r[2].toUpperCase(); nice[st] = r[2]; const k = r[0] + '|' + st, a = M[k] || (M[k] = { od: 0, cbm: 0 }); a.od += r[3]; a.cbm += r[4]; });
+  const sts = Object.keys(nice).sort((a, b) => (TP_ST.indexOf(a) < 0 ? 50 : TP_ST.indexOf(a)) - (TP_ST.indexOf(b) < 0 ? 50 : TP_ST.indexOf(b)));
+  const cell = (v, cls, attrs) => '<td class="n ' + cls + (v && v.od ? ' clk' : '') + '"' + (attrs || '') + '>' + (v && v.od ? '<b>' + fmt(v.od) + '</b><small>' + fmt(v.cbm, 1) + '</small>' : '<span class="muted">·</span>') + '</td>';
+  const tot = {}, dn = {};
+  cols.forEach((c) => { tot[c.i] = { od: 0, cbm: 0 }; dn[c.i] = { od: 0, cbm: 0 }; sts.forEach((st) => { const v = M[c.i + '|' + st]; if (!v) return; tot[c.i].od += v.od; tot[c.i].cbm += v.cbm; if (tpDone(c.area, st)) { dn[c.i].od += v.od; dn[c.i].cbm += v.cbm; } }); });
+  const days = [...new Set(cols.map((c) => c.day))];
+  const areas = [...new Set(cols.map((c) => c.area))];
+  let h = '<thead><tr><th rowspan="2" style="vertical-align:middle">Status<small><b>OD</b> · CBM</small></th>' + areas.map((a) => '<th colspan="' + cols.filter((c) => c.area === a).length + '" class="tp-ar" style="text-align:center">' + (a === 'DK' ? 'DK · Dalam Kota' : 'LK · Luar Kota') + '</th>').join('') + '</tr><tr>' +
+    cols.map((c, j) => '<th class="n ' + (c.day === 'H' ? 'tp-td' : '') + (j && cols[j - 1].area !== c.area ? ' tp-sep' : '') + '">' + (c.day === 'H' ? 'H · today' : c.day) + '<small>RSD ' + dlabel(c.rsd) + '</small></th>').join('') + '</tr></thead><tbody>';
+  sts.forEach((st) => { h += '<tr class="flat"><td>' + esc(nice[st]) + '</td>' + cols.map((c) => cell(M[c.i + '|' + st], (tpDone(c.area, st) && M[c.i + '|' + st] ? 'tp-dn ' : '') + (c.day === 'H' ? 'tp-td' : ''), ' data-c="' + c.i + '" data-st="' + esc(nice[st]) + '"')).join('') + '</tr>'; });
+  if (!sts.length) h += '<tr><td colspan="5" class="muted">No orders with these RSD dates.</td></tr>';
+  h += '<tr class="flat"><td><b>Total</b></td>' + cols.map((c) => cell(tot[c.i], c.day === 'H' ? 'tp-td' : '', ' data-c="' + c.i + '"')).join('') + '</tr>';
+  const pc = (a, b) => b ? Math.round(100 * a / b) : 0, col = (p) => p >= 90 ? 'olf-ok' : p >= 50 ? 'st-warn' : 'st-late';
+  h += '<tr class="flat tp-pc"><td><b>Done</b></td>' + cols.map((c) => { const po = pc(dn[c.i].od, tot[c.i].od), pcb = pc(dn[c.i].cbm, tot[c.i].cbm); return '<td class="n ' + (c.day === 'H' ? 'tp-td' : '') + '"><b class="' + col(po) + '">' + po + '%</b><small class="' + col(pcb) + '">' + pcb + '%</small></td>'; }).join('') + '</tr></tbody>';
+  $('tpTbl').innerHTML = h;
+  const sepI = cols.findIndex((c, j) => j && cols[j - 1].area !== c.area);
+  if (sepI > 0) $('tpTbl').querySelectorAll('tbody tr').forEach((tr) => { if (tr.children[sepI + 1]) tr.children[sepI + 1].classList.add('tp-sep'); });
+}
+$('tpTbl').addEventListener('click', (e) => {
+  const td = e.target.closest('td.clk'); if (!td) return;
+  const c = S.tp.cols[+td.dataset.c], st = td.dataset.st;
+  openOrders(['H-1', 'H', 'H+1'][+td.dataset.c >> 1] + ' task · ' + c[0] + ' · RSD ' + dlabel(c[1]) + (st ? ' · ' + st : ''), Object.assign({ from: '', to: '', area: c[0], rsd: c[1] }, st ? { status: st } : {}));
+});
 function renderIOAvg() {
   const mode = S.ioAvg || 'W', n = mode === 'M' ? 30 : 7, D = osDaily(), asof = S.os.asof;
   document.querySelectorAll('#ioAvgSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === mode));
