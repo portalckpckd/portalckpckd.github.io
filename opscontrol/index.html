@@ -186,7 +186,7 @@ table.t td.nm{max-width:170px;overflow:hidden;text-overflow:ellipsis}
 .loading{position:fixed;right:20px;bottom:20px;background:var(--navy);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(2,56,118,.25);z-index:2000}
 .lead{margin:3px 0 10px}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
-.who .theme{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.who .theme.newdata{background:#f8d700;color:#14213d;border-color:#f8d700;font-weight:700}.who .theme{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
 html[data-theme=dark]{color-scheme:dark}
 html[data-theme=dark] body{--bg:#0d1522;--card:#152033;--text:#e4eaf4;--muted:#93a2b8;--line:#25344b;--soft:#1c2a40;--warn:#3a3313;--warnT:#f2df8a;--hi:#8db6ff}
 html[data-theme=dark] .card h3,html[data-theme=dark] .kpi .v,html[data-theme=dark] table.t th{color:var(--hi)}
@@ -362,7 +362,7 @@ html[data-theme=dark] input[type=file]{color:var(--text)}
           <p class="muted" id="stMsg"></p>
         </div>
         <div class="card">
-          <div class="maphead"><div class="grow"><h3 style="margin:0">Auto import from Google Drive</h3><p class="muted lead" style="margin:2px 0 0">Robot file in the Drive folder, checked every 15 minutes</p></div><span class="pill" id="auOn"></span></div>
+          <div class="maphead"><div class="grow"><h3 style="margin:0">Auto import from Google Drive</h3><p class="muted lead" style="margin:2px 0 0">Robot file in the Drive folder, checked every minute</p></div><span class="pill" id="auOn"></span></div>
           <div class="row"><input type="text" id="auFolder" placeholder="Drive folder link or ID" style="flex:1;min-width:240px"><button class="btn" id="auSaveF">Save folder</button><button class="btn pri" id="auBtn">Check Drive now</button></div>
           <div class="kpis k3 simk" id="auKpi"></div>
           <p class="muted" id="auMsg"></p>
@@ -514,18 +514,19 @@ async function loadMeta() {
   busy(false);
 }
 
-async function refreshData() {
+async function refreshData(auto) {
   const b = $('refreshBtn');
   if (b.disabled) return;
-  b.disabled = true; b.textContent = 'Refreshing…';
+  b.disabled = true; b.textContent = auto === true ? 'New data…' : 'Refreshing…';
   const keepSim = S.sim;
-  try { await api('bust'); } catch (e) {}
+  if (auto !== true) { try { await api('bust'); } catch (e) {} }
   try {
     clearCache(); S.sim = keepSim; S.flowKey = ''; S.dayDate = ''; $('fDay').value = '';
     await loadMeta();
     if (S.view === 'os') await loadOS();
-    if ($('t-data') && !$('t-data').classList.contains('hidden')) loadLog();
-    b.textContent = '✓ Updated';
+    if ($('t-data') && !$('t-data').classList.contains('hidden')) { loadLog(); loadAuto(); }
+    try { S.ver = (await api('ver')).ver; } catch (e) {}
+    b.textContent = '✓ Updated'; b.classList.remove('newdata');
   } catch (e) { showMsg(esc(e.message)); b.textContent = '↻ Refresh data'; }
   setTimeout(() => { b.textContent = '↻ Refresh data'; b.disabled = false; }, 1500);
 }
@@ -1236,7 +1237,7 @@ async function loadAuto(r) {
     const ts = (v) => v ? v.slice(8, 10) + '/' + v.slice(5, 7) + ' ' + v.slice(11, 16) : '—';
     $('auKpi').innerHTML = '<div class="kpi"><div class="l">Data in use</div><div class="v">' + esc(src) + '</div><div class="s">' + esc(r.data_file || '') + '</div></div>' +
       '<div class="kpi"><div class="l">' + (r.data_src === 'drive' ? 'Robot saved file at' : r.data_src === 'manual' ? 'Uploaded at' : 'Last import at') + '</div><div class="v">' + esc(ts(r.data_time)) + '</div><div class="s">newer Drive file replaces it</div></div>' +
-      '<div class="kpi"><div class="l">Last Drive check</div><div class="v">' + esc(ts(r.last_check)) + '</div><div class="s">' + (r.trigger ? 'every 15 min' : 'run setupAutoImport once') + '</div></div>';
+      '<div class="kpi"><div class="l">Last Drive check</div><div class="v">' + esc(ts(r.last_check)) + '</div><div class="s">' + (r.trigger ? 'every minute' : 'run setupAutoImport once') + '</div></div>';
     $('auMsg').textContent = r.last_result || '';
   } catch (e) { $('auMsg').textContent = e.message; }
 }
@@ -2283,7 +2284,21 @@ $('fPreset').addEventListener('change', () => { applyPreset(); loadFlow(); });
 $('pinBtn').addEventListener('click', doLogin);
 $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
 $('logout').addEventListener('click', logout);
-$('refreshBtn').addEventListener('click', refreshData);
+$('refreshBtn').addEventListener('click', () => refreshData());
+async function pollVer() {
+  if (document.hidden || !S.token || $('app').classList.contains('hidden')) return;
+  try {
+    const r = await api('ver');
+    if (!S.ver) { S.ver = r.ver; return; }
+    if (r.ver === S.ver) return;
+    const busy = !$('odWrap').classList.contains('hidden') || /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '') || document.querySelector('#fxBlank tr.dirty, #unmTbl tr.dirty');
+    if (busy) { const b = $('refreshBtn'); b.textContent = '↻ New data · refresh'; b.classList.add('newdata'); return; }
+    S.ver = r.ver;
+    await refreshData(true);
+  } catch (e) {}
+}
+setInterval(pollVer, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pollVer(); });
 $('themeBtn').addEventListener('click', () => applyTheme(DARK() ? 'light' : 'dark'));
 $('ordBtn').addEventListener('click', uploadOrders);
 $('stBtn').addEventListener('click', uploadStores);
