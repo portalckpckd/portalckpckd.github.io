@@ -525,7 +525,7 @@ async function refreshData(auto) {
     await loadMeta();
     if (S.view === 'os') await loadOS();
     if ($('t-data') && !$('t-data').classList.contains('hidden')) { loadLog(); loadAuto(); }
-    try { S.ver = (await api('ver')).ver; } catch (e) {}
+    try { S.ver = (await api('ver')).ver; S.pendingVer = ''; } catch (e) {}
     b.textContent = '✓ Updated'; b.classList.remove('newdata');
   } catch (e) { showMsg(esc(e.message)); b.textContent = '↻ Refresh data'; }
   setTimeout(() => { b.textContent = '↻ Refresh data'; b.disabled = false; }, 1500);
@@ -2285,19 +2285,27 @@ $('pinBtn').addEventListener('click', doLogin);
 $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
 $('logout').addEventListener('click', logout);
 $('refreshBtn').addEventListener('click', () => refreshData());
+function tpBusy() {
+  const el = document.activeElement || {}, typing = el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|number|)$/.test(el.type || '') && el.value !== undefined && Date.now() - (S.lastKey || 0) < 20000);
+  return !$('odWrap').classList.contains('hidden') || typing || !!document.querySelector('#fxBlank tr.dirty, #unmTbl tr.dirty');
+}
+document.addEventListener('keydown', () => { S.lastKey = Date.now(); }, true);
 async function pollVer() {
   if (document.hidden || !S.token || $('app').classList.contains('hidden')) return;
   try {
-    const r = await api('ver');
-    if (!S.ver) { S.ver = r.ver; return; }
-    if (r.ver === S.ver) return;
-    const busy = !$('odWrap').classList.contains('hidden') || /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '') || document.querySelector('#fxBlank tr.dirty, #unmTbl tr.dirty');
-    if (busy) { const b = $('refreshBtn'); b.textContent = '↻ New data · refresh'; b.classList.add('newdata'); return; }
-    S.ver = r.ver;
+    if (!S.pendingVer) {
+      const r = await api('ver');
+      if (!S.ver) { S.ver = r.ver; return; }
+      if (r.ver === S.ver) return;
+      S.pendingVer = r.ver;
+    }
+    if (tpBusy()) { const b = $('refreshBtn'); b.textContent = '↻ New data · refresh'; b.classList.add('newdata'); return; }
+    S.ver = S.pendingVer; S.pendingVer = '';
     await refreshData(true);
   } catch (e) {}
 }
 setInterval(pollVer, 60000);
+setInterval(() => { if (S.pendingVer && !tpBusy()) pollVer(); }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pollVer(); });
 $('themeBtn').addEventListener('click', () => applyTheme(DARK() ? 'light' : 'dark'));
 $('ordBtn').addEventListener('click', uploadOrders);
