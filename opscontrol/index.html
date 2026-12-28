@@ -472,10 +472,10 @@ function busy(on, t) { $('loading').textContent = t || 'Loading…'; $('loading'
 function showMsg(html, cls) { $('msg').innerHTML = html ? '<div class="' + (cls || 'err') + '">' + html + '</div>' : ''; }
 
 const NET_NAMES = { init: 'Setup', flow: 'Daily flow', day: 'Day detail', outstanding: 'Outstanding', lc: 'Load plan', skus: 'SKU list', orderList: 'Order list', blankGroups: 'Blank destination', imports: 'Import log', taskProgress: 'Task progress', deliveryWeek: 'Delivery check', deliveryCheck: 'Delivery check', slaStatus: 'SLA status', autoStatus: 'Robot status', geo: 'Map' };
-const NET = { id: 0, pend: {}, done: 0, total: 0, fail: [], t0: 0, t: null, at: '' };
+const NET = { id: 0, pend: {}, done: 0, total: 0, fail: [], t0: 0, t: null, at: '', shown: 0 };
 function netStart(a) {
   if (!NET_NAMES[a]) return 0;
-  if (!Object.keys(NET.pend).length && !NET.t) { NET.done = 0; NET.total = 0; NET.fail = []; NET.t0 = Date.now(); }
+  if (!Object.keys(NET.pend).length && !NET.t) { NET.done = 0; NET.total = 0; NET.fail = []; NET.shown = 0; NET.t0 = Date.now(); }
   clearTimeout(NET.t); NET.t = null;
   const id = ++NET.id; NET.pend[id] = a; NET.total++; netShow(); return id;
 }
@@ -491,25 +491,32 @@ function netShow() {
   const el = $('netInfo'); if (!el) return;
   el.classList.remove('busy', 'bad', 'ok');
   if (!NET.total) { el.innerHTML = ''; return; }
-  const busy = Object.keys(NET.pend).length || NET.t, pct = busy ? Math.min(99, Math.round(100 * NET.done / NET.total)) : 100;
-  if (busy) { el.classList.add('busy'); el.innerHTML = '<i class="spin"></i>' + pct + '%'; el.title = 'Loading data'; }
-  else if (NET.fail.length) { el.classList.add('bad'); el.innerHTML = '↻ ' + Math.round(100 * (NET.total - NET.fail.length) / NET.total) + '%'; el.title = 'Some data did not load. Click to try again.'; }
+  const busy = Object.keys(NET.pend).length || NET.t;
+  if (busy) { NET.shown = Math.max(NET.shown, Math.min(99, Math.round(100 * NET.done / NET.total))); el.classList.add('busy'); el.innerHTML = '<i class="spin"></i>' + NET.shown + '%'; el.title = 'Loading data'; }
+  else if (NET.fail.length) { el.classList.add('bad'); el.innerHTML = '↻ ' + Math.max(NET.shown, Math.round(100 * (NET.total - NET.fail.length) / NET.total)) + '%'; el.title = 'Did not load (click to try again):\n' + [...new Set(NET.fail)].join('\n'); }
   else { el.classList.add('ok'); el.innerHTML = '100%'; el.title = 'All data loaded ' + NET.at; }
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function api(action, payload) {
-  const nid = netStart(action), tries = nid ? 4 : 1;
+  const nid = netStart(action), tries = nid ? 3 : 1;
   for (let k = 1; ; k++) {
     try {
-      const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({}, payload || {}, { action, token: S.token })) });
-      const j = await r.json();
-      if (j.expired) { logout(); const e = new Error('Session expired, please sign in again'); e.final = true; throw e; }
-      if (!j.ok) throw new Error(j.error || 'Request failed');
+      let j;
+      try {
+        const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({}, payload || {}, { action, token: S.token })) });
+        j = await r.json();
+      } catch (e) { const x = new Error('No connection to the server'); x.retry = true; throw x; }
+      if (j.expired) { logout(); throw new Error('Session expired, please sign in again'); }
+      if (!j.ok) {
+        const msg = String(j.error || 'Request failed');
+        if (msg === 'Unknown action') throw new Error('The server script is older than this page. Deploy the latest Code.gs as a New version.');
+        const x = new Error(msg); x.retry = /timed out|too many|try again|lock|busy|exceeded|service/i.test(msg); throw x;
+      }
       netEnd(nid);
       return j;
     } catch (e) {
-      if (e.final || k >= tries) { netEnd(nid, e.message || 'failed'); throw e; }
-      await wait(1500 * k);
+      if (!e.retry || k >= tries) { netEnd(nid, e.message || 'failed'); throw e; }
+      await wait(2000 * k);
     }
   }
 }
