@@ -464,7 +464,7 @@ function capi(action, payload) {
   if (!S.cache[key]) S.cache[key] = api(action, payload).catch((e) => { delete S.cache[key]; throw e; });
   return S.cache[key];
 }
-function clearCache() { S.cache = {}; S.osAll = null; S.osPromise = null; S.lc = null; S.osFlow = null; S.sim = null; }
+function clearCache() { S.cache = {}; S.tp = null; S.osAll = null; S.osPromise = null; S.lc = null; S.osFlow = null; S.sim = null; }
 
 function saveSession() { try { localStorage.setItem('opsc_s', JSON.stringify({ token: S.token, name: S.name, role: S.role, dc: S.dc })); } catch (e) {} }
 function loadSession() { try { const s = JSON.parse(localStorage.getItem('opsc_s') || 'null'); if (s && s.token) Object.assign(S, s); } catch (e) {} }
@@ -1567,7 +1567,7 @@ function renderTask() {
 $('tpTbl').addEventListener('click', (e) => {
   const td = e.target.closest('td.clk'); if (!td) return;
   const c = S.tp.cols[+td.dataset.c], st = td.dataset.st, g = td.dataset.g;
-  const types = Object.keys(S.type).filter((t) => typeIn(t) && tpGrp(t) === g);
+  const col = +td.dataset.c, types = [...new Set(S.tp.rows.filter((r) => r[0] === col && typeIn(r[1]) && tpGrp(r[1]) === g).map((r) => r[1]))];
   openOrders(['H-1', 'H', 'H+1'][+td.dataset.c >> 1] + ' task · ' + c[0] + ' · ' + (g === 'C' ? 'Cust' : 'STO/GRW') + ' · RSD ' + dlabel(c[1]) + (st ? ' · ' + st : ''), Object.assign({ from: '', to: '', area: c[0], rsd: c[1], types }, st ? { status: st } : {}));
 });
 function renderIOAvg() {
